@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Little Genius</string>
+    <string name="home_welcome_title">Hello Little Star!</string>
+    <string name="home_welcome_subtitle">What shall we learn today?</string>
+    <string name="home_start_learning">Continue Learning</string>
+    <string name="parent_gate_title">Parent Check</string>
+    <string name="parent_gate_subtitle">Solve this quick math check to enter Parent Dashboard</string>
+    <string name="content_desc_mascot">Bobo the friendly baby elephant mascot</string>
+    <string name="content_desc_home_banner">Montessori preschool sky and clouds</string>
+    <string name="content_desc_celebration">Celebration stars and balloons</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Little Genius",
+  "description": "Interactive preschool learning app for toddlers aged 2-4 covering English ABCD, Hindi Varnamala, numbers, colors, shapes, fruits, vegetables, animals, birds, and gentle learning games.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
