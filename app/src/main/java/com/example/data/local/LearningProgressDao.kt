@@ -18,6 +18,15 @@ interface LearningProgressDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertItemProgress(progress: ItemProgressEntity)
 
+    @Query("SELECT * FROM module_progress")
+    fun observeAllModuleProgress(): Flow<List<ModuleProgressEntity>>
+
+    @Query("SELECT * FROM module_progress WHERE categoryId = :categoryId LIMIT 1")
+    suspend fun getModuleProgress(categoryId: String): ModuleProgressEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertModuleProgress(progress: ModuleProgressEntity)
+
     @Query("SELECT * FROM learning_stats WHERE `key` = 'global' LIMIT 1")
     fun observeGlobalStats(): Flow<LearningStatsEntity?>
 
@@ -29,6 +38,9 @@ interface LearningProgressDao {
 
     @Query("DELETE FROM item_progress")
     suspend fun clearAllProgress()
+
+    @Query("DELETE FROM module_progress")
+    suspend fun clearAllModuleProgress()
 
     @Query("DELETE FROM learning_stats")
     suspend fun clearGlobalStats()

@@ -18,7 +18,9 @@ val appModule = module {
             androidContext(),
             LittleGeniusDatabase::class.java,
             "little_genius_db"
-        ).build()
+        )
+            .addMigrations(LittleGeniusDatabase.MIGRATION_1_2)
+            .build()
     }
 
     single { get<LittleGeniusDatabase>().progressDao() }

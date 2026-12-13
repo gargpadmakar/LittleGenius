@@ -132,6 +132,46 @@ fun MyStarsScreen(
                 unlocked = (summaryByCat[LearningCategory.MULTIPLICATION_TABLES]?.introducedCount ?: 0) >= 3
             ),
             StarStickerBadge(
+                id = "family_heart",
+                title = "Family Heart",
+                requirementText = "Meet 4 family members",
+                illustrationKey = "family_hero",
+                color = colors.secondary,
+                unlocked = (summaryByCat[LearningCategory.MY_FAMILY]?.introducedCount ?: 0) >= 4
+            ),
+            StarStickerBadge(
+                id = "vehicle_driver",
+                title = "Transport Explorer",
+                requirementText = "Explore 5 vehicles",
+                illustrationKey = "car",
+                color = colors.info,
+                unlocked = (summaryByCat[LearningCategory.VEHICLES_TRANSPORT]?.introducedCount ?: 0) >= 5
+            ),
+            StarStickerBadge(
+                id = "good_habits",
+                title = "Habit Hero",
+                requirementText = "Learn 5 habits & routines",
+                illustrationKey = "habit_kind",
+                color = colors.tertiary,
+                unlocked = (summaryByCat[LearningCategory.DAILY_ACTIVITIES_HABITS]?.introducedCount ?: 0) >= 5
+            ),
+            StarStickerBadge(
+                id = "feelings_friend",
+                title = "Feelings Friend",
+                requirementText = "Explore 4 emotions",
+                illustrationKey = "emotion_happy",
+                color = colors.highlight,
+                unlocked = (summaryByCat[LearningCategory.FEELINGS_EMOTIONS]?.introducedCount ?: 0) >= 4
+            ),
+            StarStickerBadge(
+                id = "phonics_pro",
+                title = "Phonics Star",
+                requirementText = "Practice 6 letter sounds",
+                illustrationKey = "phonics_hero",
+                color = colors.lavender,
+                unlocked = (summaryByCat[LearningCategory.PHONICS_SOUNDS]?.introducedCount ?: 0) >= 6
+            ),
+            StarStickerBadge(
                 id = "super_genius",
                 title = "Super Star",
                 requirementText = "Collect 25 stars",

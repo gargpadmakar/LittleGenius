@@ -626,6 +626,17 @@ private fun CategoryProgressRowCard(
                     .fillMaxWidth()
                     .height(10.dp)
             )
+            if (summary.visited || summary.activitiesCompleted > 0 || summary.quizAttempts > 0 || summary.revisionsCompleted > 0) {
+                Text(
+                    text = "Visited • ${summary.activitiesCompleted} activities • ${summary.quizCorrect}/${summary.quizAttempts} quiz • ${summary.revisionsCompleted} revised",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (isSmallPhone) 11.sp else 12.sp
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

@@ -78,6 +78,12 @@ class AppSessionViewModel(
         }
     }
 
+    fun recordModuleVisited(category: LearningCategory) {
+        viewModelScope.launch {
+            repository.recordModuleVisited(category)
+        }
+    }
+
     fun recordCardViewed(
         itemId: String,
         category: LearningCategory,
@@ -99,6 +105,33 @@ class AppSessionViewModel(
     ) {
         viewModelScope.launch {
             repository.recordGameCorrect(itemId, category, starsToAdd)
+        }
+    }
+
+    fun recordQuizAttempt(
+        itemId: String,
+        category: LearningCategory,
+        isCorrect: Boolean,
+        starsToAdd: Int = 2
+    ) {
+        viewModelScope.launch {
+            repository.recordQuizAttempt(itemId, category, isCorrect, starsToAdd)
+        }
+    }
+
+    fun recordActivityCompleted(category: LearningCategory, bonusStars: Int = 2) {
+        viewModelScope.launch {
+            repository.recordActivityCompleted(category, bonusStars)
+        }
+    }
+
+    fun recordRevisionCompleted(
+        itemId: String,
+        category: LearningCategory,
+        starsToAdd: Int = 1
+    ) {
+        viewModelScope.launch {
+            repository.recordRevisionCompleted(itemId, category, starsToAdd)
         }
     }
 

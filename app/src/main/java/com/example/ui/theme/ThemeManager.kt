@@ -51,7 +51,7 @@ class ThemeManager(
     fun preloadSync() {
         if (_isLoaded.value) return
         val initial = runBlocking(dispatcher) {
-            withTimeoutOrNull(150L) {
+            withTimeoutOrNull(45L) {
                 settingsDataStore.readInitialThemePreference()
             }
         }

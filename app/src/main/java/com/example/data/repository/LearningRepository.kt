@@ -3,6 +3,7 @@ package com.example.data.repository
 import com.example.data.local.ItemProgressEntity
 import com.example.data.local.LearningProgressDao
 import com.example.data.local.LearningStatsEntity
+import com.example.data.local.ModuleProgressEntity
 import com.example.data.local.SettingsDataStore
 import com.example.domain.model.CategoryProgressSummary
 import com.example.domain.model.ContinueLearningInfo
@@ -29,11 +30,14 @@ class LearningRepository(
 
     val dashboardStats: Flow<LearningDashboardStats> = combine(
         progressDao.observeAllProgress(),
+        progressDao.observeAllModuleProgress(),
         progressDao.observeGlobalStats()
-    ) { progressList, globalStats ->
+    ) { progressList, moduleList, globalStats ->
         val byCategory = progressList.groupBy { it.categoryId }
+        val moduleByCategory = moduleList.associateBy { it.categoryId }
         val categorySummaries = LearningCategory.entries.map { category ->
             val items = byCategory[category.id].orEmpty()
+            val module = moduleByCategory[category.id]
             val introduced = items.count { it.introducedCount > 0 }
             val recognized = items.count { it.correctCount >= 2 }
             val stars = items.sumOf { it.starsEarned }
@@ -42,7 +46,12 @@ class LearningRepository(
                 introducedCount = introduced,
                 recognizedCount = recognized,
                 totalCount = category.totalItems,
-                starsEarned = stars
+                starsEarned = stars,
+                visited = (module?.visitedCount ?: 0) > 0 || introduced > 0,
+                activitiesCompleted = module?.activitiesCompleted ?: 0,
+                quizAttempts = module?.quizAttempts ?: 0,
+                quizCorrect = module?.quizCorrect ?: 0,
+                revisionsCompleted = module?.revisionsCompleted ?: 0
             )
         }
 
@@ -52,7 +61,8 @@ class LearningRepository(
             it.introducedCount > 0 && (
                 it.categoryId == LearningCategory.ENGLISH_ABCD.id ||
                     it.categoryId == LearningCategory.HINDI_SWAR.id ||
-                    it.categoryId == LearningCategory.HINDI_VYANJAN.id
+                    it.categoryId == LearningCategory.HINDI_VYANJAN.id ||
+                    it.categoryId == LearningCategory.PHONICS_SOUNDS.id
                 )
         }
         val itemsRepeatedlyRecognized = progressList.count { it.correctCount >= 2 }
@@ -65,8 +75,26 @@ class LearningRepository(
             categoriesCompleted = categoriesCompleted,
             totalCategories = LearningCategory.entries.size,
             totalLearningSeconds = globalStats?.totalLearningSeconds ?: 0L,
+            modulesVisitedCount = categorySummaries.count { it.visited },
+            totalActivitiesCompleted = categorySummaries.sumOf { it.activitiesCompleted } + (globalStats?.gamesCompleted ?: 0),
+            totalQuizAttempts = categorySummaries.sumOf { it.quizAttempts },
+            totalQuizCorrect = categorySummaries.sumOf { it.quizCorrect },
+            totalRevisionsCompleted = categorySummaries.sumOf { it.revisionsCompleted },
             categorySummaries = categorySummaries
         )
+    }
+
+    suspend fun recordModuleVisited(category: LearningCategory) {
+        val current = progressDao.getModuleProgress(category.id)
+        val updated = current?.copy(
+            visitedCount = current.visitedCount + 1,
+            lastVisitedMs = System.currentTimeMillis()
+        ) ?: ModuleProgressEntity(
+            categoryId = category.id,
+            visitedCount = 1,
+            lastVisitedMs = System.currentTimeMillis()
+        )
+        progressDao.upsertModuleProgress(updated)
     }
 
     suspend fun recordItemIntroduced(itemId: String, category: LearningCategory) {
@@ -89,28 +117,111 @@ class LearningRepository(
             )
         }
         progressDao.upsertItemProgress(updated)
+        if (progressDao.getModuleProgress(category.id) == null) {
+            recordModuleVisited(category)
+        }
     }
 
-    suspend fun recordGameCorrect(itemId: String, category: LearningCategory, starsToAdd: Int = 2) {
-        val existing = progressDao.getProgressForItem(itemId)
-        val updated = if (existing == null) {
+    suspend fun recordQuizAttempt(
+        itemId: String,
+        category: LearningCategory,
+        isCorrect: Boolean,
+        starsToAdd: Int = 2
+    ) {
+        val existingItem = progressDao.getProgressForItem(itemId)
+        val updatedItem = if (existingItem == null) {
+            ItemProgressEntity(
+                itemId = itemId,
+                categoryId = category.id,
+                introducedCount = 1,
+                correctCount = if (isCorrect) 1 else 0,
+                starsEarned = if (isCorrect) starsToAdd else 0,
+                lastPracticedMs = System.currentTimeMillis(),
+                attemptCount = 1
+            )
+        } else {
+            existingItem.copy(
+                introducedCount = maxOf(1, existingItem.introducedCount),
+                correctCount = existingItem.correctCount + (if (isCorrect) 1 else 0),
+                starsEarned = existingItem.starsEarned + (if (isCorrect) starsToAdd else 0),
+                lastPracticedMs = System.currentTimeMillis(),
+                attemptCount = existingItem.attemptCount + 1
+            )
+        }
+        progressDao.upsertItemProgress(updatedItem)
+
+        val currentModule = progressDao.getModuleProgress(category.id) ?: ModuleProgressEntity(
+            categoryId = category.id,
+            visitedCount = 1
+        )
+        progressDao.upsertModuleProgress(
+            currentModule.copy(
+                visitedCount = maxOf(1, currentModule.visitedCount),
+                quizAttempts = currentModule.quizAttempts + 1,
+                quizCorrect = currentModule.quizCorrect + (if (isCorrect) 1 else 0),
+                lastVisitedMs = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun recordActivityCompleted(category: LearningCategory, bonusStars: Int = 2) {
+        val currentModule = progressDao.getModuleProgress(category.id) ?: ModuleProgressEntity(
+            categoryId = category.id,
+            visitedCount = 1
+        )
+        progressDao.upsertModuleProgress(
+            currentModule.copy(
+                visitedCount = maxOf(1, currentModule.visitedCount),
+                activitiesCompleted = currentModule.activitiesCompleted + 1,
+                lastVisitedMs = System.currentTimeMillis()
+            )
+        )
+        if (bonusStars > 0) {
+            val stats = progressDao.getGlobalStats() ?: LearningStatsEntity()
+            progressDao.upsertGlobalStats(
+                stats.copy(bonusStars = stats.bonusStars + bonusStars)
+            )
+        }
+    }
+
+    suspend fun recordRevisionCompleted(itemId: String, category: LearningCategory, starsToAdd: Int = 1) {
+        val existingItem = progressDao.getProgressForItem(itemId)
+        val updatedItem = if (existingItem == null) {
             ItemProgressEntity(
                 itemId = itemId,
                 categoryId = category.id,
                 introducedCount = 1,
                 correctCount = 1,
                 starsEarned = starsToAdd,
-                lastPracticedMs = System.currentTimeMillis()
+                lastPracticedMs = System.currentTimeMillis(),
+                revisedCount = 1
             )
         } else {
-            existing.copy(
-                introducedCount = maxOf(1, existing.introducedCount),
-                correctCount = existing.correctCount + 1,
-                starsEarned = existing.starsEarned + starsToAdd,
-                lastPracticedMs = System.currentTimeMillis()
+            existingItem.copy(
+                introducedCount = maxOf(1, existingItem.introducedCount),
+                correctCount = existingItem.correctCount + 1,
+                starsEarned = existingItem.starsEarned + starsToAdd,
+                lastPracticedMs = System.currentTimeMillis(),
+                revisedCount = existingItem.revisedCount + 1
             )
         }
-        progressDao.upsertItemProgress(updated)
+        progressDao.upsertItemProgress(updatedItem)
+
+        val currentModule = progressDao.getModuleProgress(category.id) ?: ModuleProgressEntity(
+            categoryId = category.id,
+            visitedCount = 1
+        )
+        progressDao.upsertModuleProgress(
+            currentModule.copy(
+                visitedCount = maxOf(1, currentModule.visitedCount),
+                revisionsCompleted = currentModule.revisionsCompleted + 1,
+                lastVisitedMs = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun recordGameCorrect(itemId: String, category: LearningCategory, starsToAdd: Int = 2) {
+        recordQuizAttempt(itemId, category, isCorrect = true, starsToAdd = starsToAdd)
     }
 
     suspend fun addLearningSeconds(seconds: Long) {
@@ -133,6 +244,7 @@ class LearningRepository(
 
     suspend fun resetAllProgress() {
         progressDao.clearAllProgress()
+        progressDao.clearAllModuleProgress()
         progressDao.clearGlobalStats()
     }
 

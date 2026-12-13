@@ -306,4 +306,149 @@ class ExampleUnitTest {
         assertEquals(20, extendedTables.last().tableNumber)
         assertEquals(200, extendedTables.last().facts.last().product)
     }
+
+    @Test
+    fun `family catalog covers all 10 relationships with hindi meanings and variations`() {
+        val family = CurriculumCatalog.familyMembers
+        assertEquals(10, family.size)
+        assertEquals(10, LearningCategory.MY_FAMILY.totalItems)
+
+        val expected = setOf(
+            "Mother", "Father", "Brother", "Sister", "Baby",
+            "Grandmother", "Grandfather", "Uncle", "Aunt", "Family"
+        )
+        assertEquals(expected, family.map { it.englishName }.toSet())
+
+        val byName = family.associateBy { it.englishName }
+        assertEquals("माँ", byName["Mother"]?.hindiName)
+        assertEquals("पिता", byName["Father"]?.hindiName)
+        assertEquals("भाई", byName["Brother"]?.hindiName)
+        assertEquals("बहन", byName["Sister"]?.hindiName)
+        assertEquals("दादी / नानी", byName["Grandmother"]?.hindiName)
+        assertEquals("दादा / नाना", byName["Grandfather"]?.hindiName)
+        assertEquals("चाचा / मामा", byName["Uncle"]?.hindiName)
+        assertEquals("चाची / बुआ / मौसी", byName["Aunt"]?.hindiName)
+        assertEquals("परिवार", byName["Family"]?.hindiName)
+
+        family.forEach { member ->
+            assertTrue(member.hindiName.isNotBlank())
+            assertTrue(member.hindiVariationsNote.isNotBlank())
+            assertTrue(member.whoQuestion.isNotBlank())
+            assertTrue(member.spokenEnglish.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `vehicles catalog covers road air water and railway transport with hindi and sfx`() {
+        val vehicles = CurriculumCatalog.vehicles
+        assertEquals(16, vehicles.size)
+        assertEquals(16, LearningCategory.VEHICLES_TRANSPORT.totalItems)
+
+        assertEquals(8, vehicles.count { it.transportCategory == com.example.domain.model.TransportCategory.ROAD })
+        assertEquals(3, vehicles.count { it.transportCategory == com.example.domain.model.TransportCategory.AIR })
+        assertEquals(3, vehicles.count { it.transportCategory == com.example.domain.model.TransportCategory.WATER })
+        assertEquals(2, vehicles.count { it.transportCategory == com.example.domain.model.TransportCategory.RAILWAY })
+
+        vehicles.forEach { v ->
+            assertTrue(v.hindiName.isNotBlank())
+            assertTrue(v.soundDescription.isNotBlank())
+            assertTrue(v.vehicleSfxKey.isNotBlank())
+            assertTrue(v.spokenEnglish.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `daily activities and good habits catalog covers 11 routines and 8 habits`() {
+        val all = CurriculumCatalog.dailyActivitiesAndHabits
+        val activities = CurriculumCatalog.dailyActivitiesOnly
+        val habits = CurriculumCatalog.goodHabitsOnly
+
+        assertEquals(11, activities.size)
+        assertEquals(8, habits.size)
+        assertEquals(19, all.size)
+        assertEquals(19, LearningCategory.DAILY_ACTIVITIES_HABITS.totalItems)
+
+        assertEquals((1..11).toList(), activities.map { it.sequenceOrder })
+        assertTrue(activities.any { it.englishTitle == "Wake Up" })
+        assertTrue(activities.any { it.englishTitle == "Brush Teeth" })
+        assertTrue(activities.any { it.englishTitle == "Sleep" })
+        assertTrue(habits.any { it.englishTitle == "Say Please" })
+        assertTrue(habits.any { it.englishTitle == "Share Toys" })
+        assertTrue(habits.any { it.englishTitle == "Be Kind" })
+
+        all.forEach { item ->
+            assertTrue(item.hindiTitle.isNotBlank())
+            assertTrue(item.simpleExplanation.isNotBlank())
+            assertTrue(item.spokenEnglish.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `emotions catalog covers all 10 feelings with supportive child-safe tips`() {
+        val emotions = CurriculumCatalog.emotions
+        assertEquals(10, emotions.size)
+        assertEquals(10, LearningCategory.FEELINGS_EMOTIONS.totalItems)
+
+        val expected = setOf(
+            "Happy", "Sad", "Angry", "Excited", "Surprised",
+            "Scared", "Sleepy", "Confused", "Calm", "Proud"
+        )
+        assertEquals(expected, emotions.map { it.englishName }.toSet())
+
+        emotions.forEach { e ->
+            assertTrue(e.hindiName.isNotBlank())
+            assertTrue(e.supportiveExplanation.isNotBlank())
+            assertTrue(e.lifeSituation.isNotBlank())
+            assertTrue(e.comfortingTip.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `phonics catalog covers all 26 A to Z sounds distinct from letter names`() {
+        val phonics = CurriculumCatalog.phonicsSounds
+        assertEquals(26, phonics.size)
+        assertEquals(26, LearningCategory.PHONICS_SOUNDS.totalItems)
+
+        assertEquals("A", phonics.first().uppercase)
+        assertEquals("Apple", phonics.first().exampleWord)
+        assertEquals("H", phonics[7].uppercase)
+        assertEquals("Hat", phonics[7].exampleWord)
+        assertEquals("X", phonics[23].uppercase)
+        assertEquals("Xylophone", phonics[23].exampleWord)
+        assertEquals("Z", phonics.last().uppercase)
+        assertEquals("Zebra", phonics.last().exampleWord)
+
+        phonics.forEach { p ->
+            assertTrue(p.ipaSymbol.isNotBlank())
+            assertTrue(p.phonemeLabel.isNotBlank())
+            assertTrue(p.phonemeSpoken.isNotBlank())
+            assertEquals(p.exampleWord, p.uppercase + p.highlightedRestOfWord)
+        }
+    }
+
+    @Test
+    fun `all 14 learning categories expose valid totals and dashboard metrics`() {
+        assertEquals(14, LearningCategory.entries.size)
+        LearningCategory.entries.forEach { cat ->
+            assertTrue(cat.title.isNotBlank())
+            assertTrue(cat.totalItems > 0)
+        }
+        val summary = CategoryProgressSummary(
+            category = LearningCategory.PHONICS_SOUNDS,
+            introducedCount = 6,
+            recognizedCount = 4,
+            totalCount = 26,
+            starsEarned = 14,
+            visited = true,
+            activitiesCompleted = 2,
+            quizAttempts = 5,
+            quizCorrect = 4,
+            revisionsCompleted = 3
+        )
+        assertTrue(summary.visited)
+        assertEquals(2, summary.activitiesCompleted)
+        assertEquals(5, summary.quizAttempts)
+        assertEquals(4, summary.quizCorrect)
+        assertEquals(3, summary.revisionsCompleted)
+    }
 }

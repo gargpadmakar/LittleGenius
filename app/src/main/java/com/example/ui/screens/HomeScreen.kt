@@ -81,58 +81,27 @@ fun HomeScreen(
     onOpenColorsShapes: () -> Unit,
     onOpenMyBody: () -> Unit,
     onOpenMultiplicationTables: () -> Unit,
+    onOpenMyFamily: () -> Unit,
+    onOpenVehiclesTransport: () -> Unit,
+    onOpenDailyActivitiesHabits: () -> Unit,
+    onOpenFeelingsEmotions: () -> Unit,
+    onOpenPhonicsSounds: () -> Unit,
     onOpenGames: () -> Unit,
     onOpenMyStars: () -> Unit,
     onOpenParentDashboard: () -> Unit
 ) {
     val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
-    val animationsActive = LocalAnimationsActive.current
-    val reducedMotion = LocalReducedMotion.current
     val isSpeaking by audioEngine.isSpeaking.collectAsState()
 
     var mascotMood by remember { mutableStateOf(MascotMood.WELCOME) }
-    var stageMascot by remember { mutableStateOf(reducedMotion) }
-    var stageGreeting by remember { mutableStateOf(reducedMotion) }
-    var stageContinue by remember { mutableStateOf(reducedMotion) }
-    var stageGrid by remember { mutableStateOf(reducedMotion) }
 
     LaunchedEffect(Unit) {
         audioEngine.speakEnglish("Hello Little Star! What shall we learn today?")
-        if (!reducedMotion) {
-            stageMascot = true
-            delay(80L)
-            stageGreeting = true
-            delay(90L)
-            stageContinue = true
-            delay(80L)
-            stageGrid = true
-        }
-        delay(1600L)
+        delay(1500L)
         if (mascotMood == MascotMood.WELCOME) {
             mascotMood = MascotMood.IDLE
         }
-    }
-
-    val mascotEnterScale by animateFloatAsState(
-        targetValue = if (stageMascot) 1f else 0.65f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "home_mascot_enter"
-    )
-
-    val infinite = rememberInfiniteTransition(label = "continue_emphasis")
-    val continueScale by if (animationsActive) {
-        infinite.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.015f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1900, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "continue_pulse"
-        )
-    } else {
-        remember { mutableFloatStateOf(1f) }
     }
 
     val categoryTiles = remember(stats.totalStars, colors) {
@@ -219,6 +188,56 @@ fun HomeScreen(
                 onClick = onOpenMultiplicationTables
             ),
             HomeCategoryTile(
+                id = "my_family",
+                title = "My Family",
+                subtitle = "मेरा परिवार • Loved Ones",
+                badge = "10",
+                illustrationKey = "family_hero",
+                containerColor = colors.secondaryContainer,
+                accentColor = colors.secondary,
+                onClick = onOpenMyFamily
+            ),
+            HomeCategoryTile(
+                id = "vehicles_transport",
+                title = "Vehicles & Transport",
+                subtitle = "Road, Air, Water & Rail",
+                badge = "16",
+                illustrationKey = "car",
+                containerColor = colors.infoContainer,
+                accentColor = colors.info,
+                onClick = onOpenVehiclesTransport
+            ),
+            HomeCategoryTile(
+                id = "daily_activities_habits",
+                title = "Activities & Habits",
+                subtitle = "Routines & Kindness",
+                badge = "19",
+                illustrationKey = "habit_kind",
+                containerColor = colors.tertiaryContainer,
+                accentColor = colors.tertiary,
+                onClick = onOpenDailyActivitiesHabits
+            ),
+            HomeCategoryTile(
+                id = "feelings_emotions",
+                title = "Feelings & Emotions",
+                subtitle = "भावनाएँ • Happy to Calm",
+                badge = "10",
+                illustrationKey = "emotion_happy",
+                containerColor = colors.highlightContainer,
+                accentColor = colors.highlight,
+                onClick = onOpenFeelingsEmotions
+            ),
+            HomeCategoryTile(
+                id = "phonics_sounds",
+                title = "Phonics & Sounds",
+                subtitle = "A–Z Beginning Sounds",
+                badge = "/a/",
+                illustrationKey = "phonics_hero",
+                containerColor = colors.lavenderContainer,
+                accentColor = colors.lavender,
+                onClick = onOpenPhonicsSounds
+            ),
+            HomeCategoryTile(
                 id = "learning_games",
                 title = "Learning Games",
                 subtitle = "6 Gentle Activities",
@@ -261,7 +280,10 @@ fun HomeScreen(
                 .fillMaxSize()
                 .widthIn(max = windowInfo.maxReadableWidth)
         ) {
-            item(span = { GridItemSpan(columns) }) {
+            item(
+                span = { GridItemSpan(columns) },
+                contentType = "header"
+            ) {
                 HomeUtilityHeader(
                     starsCount = stats.totalStars,
                     voiceEnabled = voiceEnabled,
@@ -278,7 +300,10 @@ fun HomeScreen(
                 )
             }
 
-            item(span = { GridItemSpan(columns) }) {
+            item(
+                span = { GridItemSpan(columns) },
+                contentType = "hero"
+            ) {
                 if (windowInfo.useTwoPane) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -288,8 +313,6 @@ fun HomeScreen(
                         WelcomeMascotCard(
                             mascotMood = mascotMood,
                             mascotSize = windowInfo.mascotHeaderSize,
-                            mascotEnterScale = mascotEnterScale,
-                            stageGreeting = stageGreeting,
                             isSpeaking = isSpeaking,
                             isSmallPhone = false,
                             onTapMascot = {
@@ -299,14 +322,9 @@ fun HomeScreen(
                             },
                             modifier = Modifier.weight(1.35f)
                         )
-                        AnimatedVisibility(
-                            visible = stageContinue,
-                            enter = fadeIn(tween(360)) + slideInVertically(tween(360)) { it / 4 },
-                            modifier = Modifier.weight(1f)
-                        ) {
+                        Box(modifier = Modifier.weight(1f)) {
                             ContinueLearningSpotlightCard(
                                 continueLearning = continueLearning,
-                                scale = continueScale,
                                 isTwoPane = true,
                                 onClick = {
                                     audioEngine.playStar()
@@ -320,8 +338,6 @@ fun HomeScreen(
                         WelcomeMascotCard(
                             mascotMood = mascotMood,
                             mascotSize = windowInfo.mascotHeaderSize,
-                            mascotEnterScale = mascotEnterScale,
-                            stageGreeting = stageGreeting,
                             isSpeaking = isSpeaking,
                             isSmallPhone = windowInfo.isSmallPhone,
                             onTapMascot = {
@@ -331,99 +347,90 @@ fun HomeScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
-                        AnimatedVisibility(
-                            visible = stageContinue,
-                            enter = fadeIn(tween(360)) + slideInVertically(tween(360)) { it / 4 }
-                        ) {
-                            ContinueLearningSpotlightCard(
-                                continueLearning = continueLearning,
-                                scale = continueScale,
-                                isTwoPane = false,
-                                onClick = {
-                                    audioEngine.playStar()
-                                    onContinueLearning(continueLearning)
-                                }
-                            )
-                        }
+                        ContinueLearningSpotlightCard(
+                            continueLearning = continueLearning,
+                            isTwoPane = false,
+                            onClick = {
+                                audioEngine.playStar()
+                                onContinueLearning(continueLearning)
+                            }
+                        )
                     }
                 }
             }
 
-            item(span = { GridItemSpan(columns) }) {
-                AnimatedVisibility(
-                    visible = stageGrid,
-                    enter = fadeIn(tween(300))
-                ) {
-                    Text(
-                        text = "Explore & Play",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.textPrimary,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
+            item(
+                span = { GridItemSpan(columns) },
+                contentType = "section_title"
+            ) {
+                Text(
+                    text = "Explore & Play",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
 
             items(
                 items = categoryTiles,
                 key = { it.id },
+                contentType = { tile ->
+                    if (columns == 2 && tile.id == "my_stars") "wide_tile" else "tile"
+                },
                 span = { tile ->
                     when {
-                        columns == 2 && (tile.id == "numbers" || tile.id == "colors_shapes") -> GridItemSpan(2)
-                        columns == 3 && tile.id == "my_stars" -> GridItemSpan(3)
+                        columns == 2 && tile.id == "my_stars" -> GridItemSpan(2)
                         else -> GridItemSpan(1)
                     }
                 }
             ) { tile ->
-                val isWideSpan = (columns == 2 && (tile.id == "numbers" || tile.id == "colors_shapes")) ||
-                    (columns == 3 && tile.id == "my_stars")
-                AnimatedVisibility(
-                    visible = stageGrid,
-                    enter = fadeIn(tween(360)) + slideInVertically(tween(360)) { it / 4 }
-                ) {
-                    if (isWideSpan) {
-                        MontessoriWideCard(
-                            title = tile.title,
-                            subtitle = tile.subtitle,
-                            illustrationKey = tile.illustrationKey,
-                            containerColor = tile.containerColor,
-                            accentColor = tile.accentColor,
-                            onClick = {
-                                audioEngine.playTap()
-                                tile.onClick()
-                            },
-                            testTag = "home_tile_${tile.id}"
-                        )
-                    } else {
-                        MontessoriTileCard(
-                            title = tile.title,
-                            subtitle = tile.subtitle,
-                            badge = tile.badge,
-                            illustrationKey = tile.illustrationKey,
-                            containerColor = tile.containerColor,
-                            accentColor = tile.accentColor,
-                            isHindi = tile.isHindi,
-                            isSmallPhone = windowInfo.isSmallPhone,
-                            isTablet = windowInfo.isTabletWidth,
-                            onClick = {
-                                audioEngine.playTap()
-                                tile.onClick()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(
-                                    min = when {
-                                        windowInfo.isSmallPhone -> 150.dp
-                                        windowInfo.isTabletWidth -> 196.dp
-                                        else -> 178.dp
-                                    }
-                                ),
-                            testTag = "home_tile_${tile.id}"
-                        )
-                    }
+                val isWideSpan = columns == 2 && tile.id == "my_stars"
+                if (isWideSpan) {
+                    MontessoriWideCard(
+                        title = tile.title,
+                        subtitle = tile.subtitle,
+                        illustrationKey = tile.illustrationKey,
+                        containerColor = tile.containerColor,
+                        accentColor = tile.accentColor,
+                        onClick = {
+                            audioEngine.playTap()
+                            tile.onClick()
+                        },
+                        testTag = "home_tile_${tile.id}"
+                    )
+                } else {
+                    MontessoriTileCard(
+                        title = tile.title,
+                        subtitle = tile.subtitle,
+                        badge = tile.badge,
+                        illustrationKey = tile.illustrationKey,
+                        containerColor = tile.containerColor,
+                        accentColor = tile.accentColor,
+                        isHindi = tile.isHindi,
+                        isSmallPhone = windowInfo.isSmallPhone,
+                        isTablet = windowInfo.isTabletWidth,
+                        onClick = {
+                            audioEngine.playTap()
+                            tile.onClick()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(
+                                min = when {
+                                    windowInfo.isSmallPhone -> 150.dp
+                                    windowInfo.isTabletWidth -> 196.dp
+                                    else -> 178.dp
+                                }
+                            ),
+                        testTag = "home_tile_${tile.id}"
+                    )
                 }
             }
 
-            item(span = { GridItemSpan(columns) }) {
+            item(
+                span = { GridItemSpan(columns) },
+                contentType = "spacer"
+            ) {
                 Spacer(modifier = Modifier.height(14.dp))
             }
         }
@@ -544,8 +551,6 @@ private fun HomeUtilityHeader(
 private fun WelcomeMascotCard(
     mascotMood: MascotMood,
     mascotSize: androidx.compose.ui.unit.Dp,
-    mascotEnterScale: Float,
-    stageGreeting: Boolean,
     isSpeaking: Boolean,
     isSmallPhone: Boolean,
     onTapMascot: () -> Unit,
@@ -571,61 +576,54 @@ private fun WelcomeMascotCard(
                 onTap = onTapMascot,
                 modifier = Modifier
                     .size(mascotSize)
-                    .graphicsLayer {
-                        scaleX = mascotEnterScale
-                        scaleY = mascotEnterScale
-                    }
                     .testTag("home_mascot_elephant")
             )
 
-            AnimatedVisibility(
-                visible = stageGreeting,
-                enter = fadeIn(tween(380)),
-                modifier = Modifier.weight(1f)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
-                        text = stringResource(id = R.string.home_welcome_title),
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontSize = if (isSmallPhone) 21.sp else 26.sp,
-                            lineHeight = if (isSmallPhone) 26.sp else 32.sp
-                        ),
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = stringResource(id = R.string.home_welcome_subtitle),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = if (isSmallPhone) 14.sp else 16.sp
-                        ),
-                        color = colors.textSecondary
-                    )
-                    Surface(
-                        onClick = onTapMascot,
-                        shape = RoundedCornerShape(50),
-                        color = colors.infoContainer.copy(alpha = 0.72f),
-                        modifier = Modifier.padding(top = 2.dp)
+                Text(
+                    text = stringResource(id = R.string.home_welcome_title),
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = if (isSmallPhone) 21.sp else 26.sp,
+                        lineHeight = if (isSmallPhone) 26.sp else 32.sp
+                    ),
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = stringResource(id = R.string.home_welcome_subtitle),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = if (isSmallPhone) 14.sp else 16.sp
+                    ),
+                    color = colors.textSecondary
+                )
+                Surface(
+                    onClick = onTapMascot,
+                    shape = RoundedCornerShape(50),
+                    color = colors.infoContainer.copy(alpha = 0.72f),
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (isSpeaking) {
-                                SoundWaveIndicator(isPlaying = true, color = colors.info)
-                            } else {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = "Hear Bobo",
-                                    tint = colors.info,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Text(
-                                text = "Tap Bobo",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.textPrimary
+                        if (isSpeaking) {
+                            SoundWaveIndicator(isPlaying = true, color = colors.info)
+                        } else {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Hear Bobo",
+                                tint = colors.info,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
+                        Text(
+                            text = "Tap Bobo",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.textPrimary
+                        )
                     }
                 }
             }
@@ -636,7 +634,6 @@ private fun WelcomeMascotCard(
 @Composable
 private fun ContinueLearningSpotlightCard(
     continueLearning: ContinueLearningInfo,
-    scale: Float,
     isTwoPane: Boolean,
     onClick: () -> Unit
 ) {
@@ -649,10 +646,6 @@ private fun ContinueLearningSpotlightCard(
         shadowElevation = LittleGeniusElevation.floating,
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
             .testTag("start_learning_button")
     ) {
         if (isTwoPane) {
@@ -808,6 +801,7 @@ private fun MontessoriTileCard(
                 CartoonIllustration(
                     illustrationKey = illustrationKey,
                     accentColor = accentColor,
+                    animateSubject = false,
                     modifier = Modifier.size(
                         when {
                             isSmallPhone -> 68.dp
@@ -895,6 +889,7 @@ private fun MontessoriWideCard(
             CartoonIllustration(
                 illustrationKey = illustrationKey,
                 accentColor = accentColor,
+                animateSubject = false,
                 modifier = Modifier.size(74.dp)
             )
             Column(modifier = Modifier.weight(1f)) {

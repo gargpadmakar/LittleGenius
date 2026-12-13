@@ -50,30 +50,44 @@ fun CartoonIllustration(
     tapPulseTrigger: Int = 0
 ) {
     val animationsActive = LocalAnimationsActive.current && animateSubject
-    val animatedSwatch by animateColorAsState(
-        targetValue = swatchColor ?: accentColor,
-        animationSpec = tween(durationMillis = 360),
-        label = "swatch_transition"
-    )
-    val animatedAccent by animateColorAsState(
-        targetValue = accentColor,
-        animationSpec = tween(durationMillis = 360),
-        label = "accent_transition"
-    )
-
-    // Entry pop scale whenever illustrationKey changes
-    var entered by remember(illustrationKey) { mutableStateOf(false) }
-    LaunchedEffect(illustrationKey) {
-        entered = true
+    val animatedSwatch by if (animateSubject) {
+        animateColorAsState(
+            targetValue = swatchColor ?: accentColor,
+            animationSpec = tween(durationMillis = 360),
+            label = "swatch_transition"
+        )
+    } else {
+        remember(swatchColor, accentColor) { mutableStateOf(swatchColor ?: accentColor) }
     }
-    val entryScale by animateFloatAsState(
-        targetValue = if (entered) 1f else 0.72f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "illustration_entry"
-    )
+    val animatedAccent by if (animateSubject) {
+        animateColorAsState(
+            targetValue = accentColor,
+            animationSpec = tween(durationMillis = 360),
+            label = "accent_transition"
+        )
+    } else {
+        remember(accentColor) { mutableStateOf(accentColor) }
+    }
+
+    // Entry pop scale whenever illustrationKey changes (only when animated; instant 1f on dense grids)
+    var entered by remember(illustrationKey, animateSubject) { mutableStateOf(!animateSubject) }
+    if (animateSubject) {
+        LaunchedEffect(illustrationKey) {
+            entered = true
+        }
+    }
+    val entryScale by if (animateSubject) {
+        animateFloatAsState(
+            targetValue = if (entered) 1f else 0.72f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "illustration_entry"
+        )
+    } else {
+        remember { mutableFloatStateOf(1f) }
+    }
 
     // Tap reaction pulse
     var pulseState by remember { mutableStateOf(false) }
@@ -84,14 +98,18 @@ fun CartoonIllustration(
             pulseState = false
         }
     }
-    val tapScale by animateFloatAsState(
-        targetValue = if (pulseState) 1.12f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "illustration_tap"
-    )
+    val tapScale by if (tapPulseTrigger > 0 || pulseState) {
+        animateFloatAsState(
+            targetValue = if (pulseState) 1.12f else 1f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+            label = "illustration_tap"
+        )
+    } else {
+        remember { mutableFloatStateOf(1f) }
+    }
 
-    val infinite = rememberInfiniteTransition(label = "subject_motion")
     val phase by if (animationsActive) {
+        val infinite = rememberInfiniteTransition(label = "subject_motion")
         infinite.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -106,7 +124,8 @@ fun CartoonIllustration(
     }
 
     val hopValue by if (animationsActive && illustrationKey in listOf("rabbit", "apple", "mango")) {
-        infinite.animateFloat(
+        val hopInfinite = rememberInfiniteTransition(label = "hop_motion_transition")
+        hopInfinite.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -125,17 +144,17 @@ fun CartoonIllustration(
         remember { mutableFloatStateOf(0f) }
     }
 
-    val translateY = when (illustrationKey) {
+    val translateY = if (!animationsActive) 0f else when (illustrationKey) {
         "rabbit" -> -hopValue * 16f
         "apple", "mango" -> -hopValue * 8f
         "bird", "parrot", "peacock", "duck", "owl", "kite" -> (phase - 0.5f) * 14f
         else -> 0f
     }
-    val translateX = when (illustrationKey) {
+    val translateX = if (!animationsActive) 0f else when (illustrationKey) {
         "fish" -> (phase - 0.5f) * 18f
         else -> 0f
     }
-    val rotationDeg = when (illustrationKey) {
+    val rotationDeg = if (!animationsActive) 0f else when (illustrationKey) {
         "banana", "gamla", "tree", "flower" -> (phase - 0.5f) * 8f
         "elephant" -> (phase - 0.5f) * 5f
         else -> 0f
@@ -244,7 +263,11 @@ fun CartoonIllustration(
                 "body_hero" -> drawBodyHero(cx, cy, r)
                 "math_blocks" -> drawMathBlocks(cx, cy, r)
 
-                else -> drawStarShape(cx, cy, r * 0.9f, animatedAccent)
+                else -> {
+                    if (!drawExtendedIllustration(illustrationKey, cx, cy, r, animatedAccent, phase)) {
+                        drawStarShape(cx, cy, r * 0.9f, animatedAccent)
+                    }
+                }
             }
         }
     }

@@ -37,10 +37,10 @@ Early childhood mobile education requires zero visual clutter, oversized tactile
 
 ### Core Product Pillars
 
-- **Bilingual Early Learning (English & Hindi)**: Seamlessly teaches **English ABCD (A–Z)**, **Hindi Varnamala (स्वर & व्यंजन)** with bundled `Noto Sans Devanagari` typography, **Numbers (1–20 / १–२०)**, **Fruits & Vegetables**, **Animals & Birds**, and **Colors & Shapes**.
-- **Interactive Play-Based Reinforcement**: 6 toddler-friendly educational mini-games with confetti/star rewards and encouraging mascot feedback.
-- **Montessori Visual & Motion Craft**: Soft 3D clay-style vector artwork, lifecycle-aware & reduced-motion-compliant spring animations, `Fredoka` + `Nunito` rounded preschool typography, and zero cognitive overload.
-- **Enterprise-Grade Engineering**: Clean MVVM separation, reactive `StateFlow` pipelines, compile-time safe Navigation Compose (`@Serializable` routes), Room progress tracking, DataStore settings persistence, and zero-flicker theme initialization.
+- **Bilingual Early Learning (English & Hindi)**: Teaches **English ABCD (A–Z)**, **Hindi Varnamala (स्वर & व्यंजन)** with bundled `Noto Sans Devanagari` typography, **Numbers (1–20 / १–२०)**, **Fruits & Vegetables**, **Animals & Birds**, **Colors & Shapes**, **My Body (Body & Face Parts)**, **Multiplication Tables (1–10)**, **My Family**, **Vehicles & Transport**, **Daily Activities & Good Habits**, **Feelings & Emotions**, and **Phonics & Beginning Sounds (A–Z)**.
+- **Unified 5-Stage Learning Flow (`LearningStage`)**: Structured **Learn → Listen → Identify → Play → Revise** progression backed by reusable toddler-safe quiz, memory-matching, category-sorting, and revision deck components.
+- **Montessori Visual & Motion Craft**: Soft 3D clay-style vector artwork, lifecycle-aware & reduced-motion-compliant animations, fast frame-1 Home rendering, `Fredoka` + `Nunito` rounded preschool typography, and zero cognitive overload.
+- **Enterprise-Grade Engineering**: Clean MVVM separation, reactive `StateFlow` pipelines, compile-time safe Navigation Compose (`@Serializable` routes), Room v2 progress tracking (`MIGRATION_1_2`), DataStore settings persistence, asynchronous SoundPool preloading + transient audio focus, and zero-flicker theme initialization.
 
 ---
 
@@ -54,9 +54,16 @@ Early childhood mobile education requires zero visual clutter, oversized tactile
 | **Fruits & Vegetables** | Curated healthy produce (`10` items) | Tabbed explorer (`Fruits` / `Vegetables`), English & Hindi names, colorful clay illustrations |
 | **Animals & Birds** | Friendly wildlife & birds (`12` items) | Tabbed explorer (`Animals` / `Birds`), playful animal sound labels & audio cues (*Meow, Woof, Moo, Quack, Hoot*) |
 | **Colors & Shapes** | **8 Colors** + **5 Shapes** (`13` items) | Color splash visuals, geometric clay shapes (*Circle, Square, Triangle, Rectangle, Star*), English & Hindi vocabulary |
+| **My Body** | **20 External Body Parts** + **10 Face Parts** (`24` unique) | Interactive child-safe human body & face explorer, highlight rings, English & Hindi meanings, *"Touch Your..."* interactive challenge & visual quiz |
+| **Multiplication Tables** | **Tables 1 to 10** (scalable to `1–20`) | Visual grouping dots, step-by-step spoken recitation (*"Two threes are six"*), gentle missing-product quiz |
+| **My Family** | **10 Family Relationships** (*Mother, Father, Brother, Sister, Baby, Grandmother, Grandfather, Uncle, Aunt, Family*) | One-at-a-time spotlight + selector strip, Hindi relationship variations (*दादी/नानी, दादा/नाना, चाचा/मामा, चाची/बुआ/मौसी*), *"Who is this?"* identification quiz & memory match |
+| **Vehicles & Transport** | **16 Vehicles** across **Road (8), Air (3), Water (3), Railway (2)** | Transport filter tabs, synthesized low-volume vehicle sound effects, *"Which vehicle makes this sound?"* quiz, category sorting & memory match |
+| **Daily Activities & Good Habits** | **11 Daily Routines** + **8 Good Habits** (`19` items) | Numbered morning-to-bedtime routine sequence, *"What Comes Next?"* quiz, Routine vs. Good Habit sorting game, joyful non-punitive encouragement |
+| **Feelings & Emotions** | **10 Child-Safe Emotions** (*Happy, Sad, Angry, Excited, Surprised, Scared, Sleepy, Confused, Calm, Proud*) | Friendly expressions, real-life toddler moments, non-shaming cozy tips, *"How are you feeling?"* check-in board & expression matching |
+| **Phonics & Beginning Sounds** | **All 26 A–Z Phonemes** (`/æ/`..`/z/`) | Teaches true phoneme sounds separately from letter names, highlighted starting letter, dedicated **Play Sound** & **Play Word** audio, beginning-sound quiz & letter-picture matching |
 | **Learning Games Hub** | **6** Interactive Mini-Games | *Find the Letter*, *Picture Match*, *Color Explorer*, *Count With Me*, *Animal Sounds*, and *Hindi अक्षर* |
-| **My Stars & Rewards** | Persistent Star Counter & Progress | Celebratory star bursts, category progress summaries, continue-learning resume card |
-| **Parent Dashboard** | Math-Gated Parental Control Center | Category mastery metrics, total learning time, voice/SFX/auto-speak toggles, speech speed (`Slow` / `Normal`), Hindi prompt toggle, Theme & Appearance settings, progress reset |
+| **My Stars & Rewards** | Persistent Star Counter & **13** Unlockable Stickers | Celebratory star bursts, module-specific milestone badges, category mastery & continue-learning resume card |
+| **Parent Dashboard** | Math-Gated Parental Control Center | Module visit/activity/quiz/revision metrics, total learning time, voice/SFX/auto-speak toggles, speech speed (`Slow` / `Normal`), Hindi prompt toggle, Theme & Appearance settings, progress reset |
 
 ### Animated Mascot Moods (`MascotMood`)
 
@@ -81,7 +88,7 @@ Little Genius implements a centralized, token-driven **Material 3 Theme Manageme
 - Supports **Light Mode**, **Dark Mode**, and **System Default** (`AppearanceMode`).
 - Dark palettes use warm, low-glare twilight surfaces (never harsh `#000000` inversion) while preserving illustration clarity, flashcard contrast (`flashcardTint`, `flashcardAccent`, `contrastContentOn`), and WCAG-safe text readability (`>= 7.0:1` primary text contrast ratio on backgrounds and surfaces).
 - **Theme & Appearance Screen (`ThemeSettingsScreen`)**: Accessible inside the gated Parent Dashboard with a **Live Preview** card, **Appearance Mode** selector, **4 Theme Cards** showing mini UI scene previews and 5-color swatch palettes, clear active badges, and **Reset to Default Theme**.
-- **Anti-Flicker Persistence**: `ThemeManager` uses `SettingsDataStore` as the single source of truth, serializes rapid theme/mode writes with a `Mutex`, and calls `preloadSync()` prior to `setContent` in `MainActivity`.
+- **Anti-Flicker & Instant Home Startup**: `ThemeManager` preloads from `SettingsDataStore` with a bounded startup wait and serializes rapid writes via `Mutex`, while `AudioEngine` loads SoundPool WAV assets asynchronously on `Dispatchers.IO` and defers `TextToSpeech` initialization post-first-frame so `HomeScreen` renders immediately without jank.
 
 ---
 
@@ -90,8 +97,8 @@ Little Genius implements a centralized, token-driven **Material 3 Theme Manageme
 All learning, game, dashboard, and theme screens adapt dynamically to available window dimensions (`WindowInfo.kt` / `rememberWindowAdaptiveInfo()`):
 
 - **Small Phones (`320dp–359dp`)**: Single-column grids, compact mascot sizing, scaled headers, scroll-safe vertical spacing.
-- **Standard & Large Phones (`360dp–599dp`)**: Balanced 2-column home & game grids with bottom-friendly flashcard navigation.
-- **Compact & Large Tablets (`600dp–839dp`, `840dp+`) & Landscape**: 3-column home/game grids, intentional **two-pane learning layouts** (large illustration pane paired with controls/typography pane), centered readable max-width containers (`widthIn`), and two-pane Theme Settings layout (`>= 720dp`).
+- **Standard & Large Phones (`360dp–599dp`)**: Balanced 2-column home & game grids (14 paired category cards + wide *My Learning Stars* footer) with bottom-friendly flashcard navigation.
+- **Compact & Large Tablets (`600dp–839dp`, `840dp+`) & Landscape**: Balanced 3-column home grid (5 uniform rows of 3 across all 15 tiles), intentional **two-pane learning layouts** (large illustration pane paired with controls/typography pane), centered readable max-width containers (`widthIn`), and two-pane Theme Settings layout (`>= 720dp`).
 - **Edge-to-Edge**: Uses `enableEdgeToEdge()`, `WindowInsets.safeDrawing`, and dynamic system bar icon contrast adjustment.
 
 ---
@@ -104,21 +111,21 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 ┌────────────────────────────────────────────────────────────────────┐
 │                    Presentation Layer (Jetpack Compose)            │
 │  MainActivity ─▶ AppTheme (ThemeManager) ─▶ LittleGeniusNavHost    │
-│  Screens: Home, ABCD, Hindi, Numbers, Topics, Games, Stars, Parent │
+│  14 Learning Modules · Common Game System · Stars · Parent Center  │
 │  ViewModels: AppSessionViewModel · GameViewModel                   │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │ StateFlow / Events
 ┌───────────────────────────────▼────────────────────────────────────┐
 │                        Domain & Audio Layer                        │
-│  LearningModels (Curriculum, Progress, GameType, ThemePreference)  │
-│  AudioEngine (Android TextToSpeech + Tone/SFX Synthesis)           │
+│  LearningModels (14 Categories, 5 Stages, Progress, ThemeSpecs)    │
+│  AudioEngine (Async SoundPool + Bilingual TTS + Audio Focus)       │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │ Repository Contracts
 ┌───────────────────────────────▼────────────────────────────────────┐
 │                             Data Layer                             │
-│  LearningRepository ─┬─▶ Room Database (LittleGeniusDatabase/DAO)  │
+│  LearningRepository ─┬─▶ Room DB v2 (Item + ModuleProgressEntity)  │
 │                      ├─▶ SettingsDataStore (DataStore Preferences) │
-│                      └─▶ CurriculumCatalog (Offline Bilingual Data)│
+│                      └─▶ CurriculumCatalog & ExtendedCurriculum    │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -132,7 +139,7 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 | **Serialization** | Kotlinx Serialization JSON | `1.8.0` |
 | **Architecture / Lifecycle** | AndroidX Lifecycle ViewModel & Runtime Compose | `2.8.7` |
 | **Dependency Injection** | Koin Android & Koin Compose | `4.0.2` |
-| **Local Database** | Room Runtime, KTX & KSP Compiler | `2.7.0` (`KSP 2.3.14`) |
+| **Local Database** | Room Runtime, KTX & KSP Compiler (`v2` w/ `MIGRATION_1_2`) | `2.7.0` (`KSP 2.3.14`) |
 | **Preferences Persistence** | Jetpack DataStore Preferences | `1.1.7` |
 | **Async / Reactive** | Kotlin Coroutines & Flow | `1.10.2` |
 | **Build System** | Android Gradle Plugin (Kotlin DSL) | `9.1.1` |
@@ -153,35 +160,46 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 │       │   │   ├── LittleGeniusApp.kt                  # Application entry & Koin DI bootstrap
 │       │   │   ├── MainActivity.kt                     # Edge-to-edge host, ThemeManager preload & lifecycle tracking
 │       │   │   ├── audio/
-│       │   │   │   └── AudioEngine.kt                  # Bilingual TTS (EN/HI) & toddler-friendly SFX engine
+│       │   │   │   └── AudioEngine.kt                  # Async SoundPool SFX, vehicle sounds, bilingual TTS & audio focus
 │       │   │   ├── data/
 │       │   │   │   ├── curriculum/
-│       │   │   │   │   └── CurriculumCatalog.kt        # Complete offline bilingual learning dataset
+│       │   │   │   │   ├── CurriculumCatalog.kt        # Core curriculum facade
+│       │   │   │   │   └── ExtendedCurriculumCatalog.kt# Family, Vehicles, Habits, Emotions & Phonics datasets
 │       │   │   │   ├── local/
-│       │   │   │   │   ├── LearningEntities.kt         # Room entities for item & category mastery
-│       │   │   │   │   ├── LearningProgressDao.kt      # Reactive Flow DAOs
-│       │   │   │   │   ├── LittleGeniusDatabase.kt     # Room database definition
+│       │   │   │   │   ├── LearningEntities.kt         # Room entities (ItemProgressEntity & ModuleProgressEntity)
+│       │   │   │   │   ├── LearningProgressDao.kt      # Reactive Flow DAOs for item & module stats
+│       │   │   │   │   ├── LittleGeniusDatabase.kt     # Room database v2 with non-destructive MIGRATION_1_2
 │       │   │   │   │   └── SettingsDataStore.kt        # DataStore Preferences (audio, resume, theme, mode)
 │       │   │   │   └── repository/
-│       │   │   │       └── LearningRepository.kt       # Unified learning & progress repository
+│       │   │   │       └── LearningRepository.kt       # Unified learning, quiz, activity & revision tracking
 │       │   │   ├── di/
 │       │   │   │   └── AppModule.kt                    # Koin dependency injection graph
 │       │   │   ├── domain/model/
-│       │   │   │   └── LearningModels.kt               # Domain models, enums, theme & appearance specs
+│       │   │   │   └── LearningModels.kt               # Domain models, 14 categories, 5 stages & theme specs
 │       │   │   └── ui/
 │       │   │       ├── components/
 │       │   │       │   ├── BabyElephantMascot.kt       # Animated 3D clay baby elephant mascot (8 moods)
-│       │   │       │   ├── CartoonIllustrations.kt     # Programmatic Canvas 3D clay illustration library
+│       │   │       │   ├── CartoonIllustrations.kt     # Core Canvas 3D clay illustration library
+│       │   │       │   ├── ExtendedIllustrations.kt    # Family, vehicle, habit, emotion & phonics illustrations
+│       │   │       │   ├── HumanBodyIllustration.kt    # Interactive child-safe body & face explorer canvas
 │       │   │       │   ├── CommonComponents.kt         # Reusable top bar, mascot banner, bouncy buttons
+│       │   │       │   ├── ReusableGameComponents.kt   # Shared StageBar, Listen, Quiz, Match, Sort & Revise boards
 │       │   │       │   └── MotionEffects.kt            # Confetti bursts & reduced-motion environment
 │       │   │       ├── navigation/
-│       │   │       │   └── LittleGeniusNavGraph.kt     # Type-safe Navigation Compose graph
+│       │   │       │   └── LittleGeniusNavGraph.kt     # Type-safe Navigation Compose graph (all 14+ routes)
 │       │   │       ├── screens/
 │       │   │       │   ├── HomeScreen.kt
 │       │   │       │   ├── EnglishAbcdScreen.kt
 │       │   │       │   ├── HindiVarnamalaScreen.kt
 │       │   │       │   ├── NumbersScreen.kt
 │       │   │       │   ├── TopicExplorerScreen.kt
+│       │   │       │   ├── MyBodyScreen.kt
+│       │   │       │   ├── MultiplicationTablesScreen.kt
+│       │   │       │   ├── MyFamilyScreen.kt
+│       │   │       │   ├── VehiclesTransportScreen.kt
+│       │   │       │   ├── DailyActivitiesHabitsScreen.kt
+│       │   │       │   ├── FeelingsEmotionsScreen.kt
+│       │   │       │   ├── PhonicsSoundsScreen.kt
 │       │   │       │   ├── GamesHubScreen.kt
 │       │   │       │   ├── GamePlayScreen.kt
 │       │   │       │   ├── MyStarsScreen.kt
@@ -199,10 +217,11 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 │       │   │           └── GameViewModel.kt
 │       │   └── res/
 │       │       ├── font/                               # Bundled Fredoka, Nunito & Noto Sans Devanagari fonts
+│       │       ├── raw/                                # Gentle UI, animal & vehicle WAV sound effects
 │       │       ├── mipmap-*/                           # Adaptive launcher icons
 │       │       └── values/                             # Strings, colors & base window theme
 │       └── test/java/com/example/
-│           ├── ExampleUnitTest.kt                      # Curriculum, responsive & theme/contrast JVM tests
+│           ├── ExampleUnitTest.kt                      # Curriculum (14 categories), responsive & theme/contrast tests
 │           ├── LearningLogicTest.kt
 │           └── ExampleRobolectricTest.kt
 ├── build.gradle.kts
@@ -241,7 +260,7 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 
 ## Testing & Quality Assurance
 
-Run the JVM unit test suite to verify curriculum completeness, progress calculations, responsive window breakpoints, theme parsing, and WCAG light/dark palette contrast safety:
+Run the JVM unit test suite (`18` tests covering all `14` learning categories, bilingual curriculum datasets, responsive window breakpoints, theme parsing, and WCAG light/dark palette contrast safety):
 
 ```bash
 ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"

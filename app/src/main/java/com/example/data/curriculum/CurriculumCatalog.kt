@@ -3,13 +3,18 @@ package com.example.data.curriculum
 import androidx.compose.ui.graphics.Color
 import com.example.domain.model.AlphabetCard
 import com.example.domain.model.BodyPartItem
+import com.example.domain.model.DailyActivityHabitItem
+import com.example.domain.model.EmotionItem
+import com.example.domain.model.FamilyMemberItem
 import com.example.domain.model.HindiGroup
 import com.example.domain.model.HindiVarnamalaCard
 import com.example.domain.model.LearningCategory
 import com.example.domain.model.MultiplicationTableConfig
 import com.example.domain.model.NumberCard
+import com.example.domain.model.PhonicsSoundItem
 import com.example.domain.model.TopicCard
 import com.example.domain.model.TopicSubGroup
+import com.example.domain.model.VehicleItem
 import com.example.ui.theme.*
 
 object CurriculumCatalog {
@@ -700,4 +705,12 @@ object CurriculumCatalog {
     }
 
     val defaultMultiplicationTables: List<MultiplicationTableConfig> = multiplicationTables()
+
+    val familyMembers: List<FamilyMemberItem> get() = ExtendedCurriculumCatalog.familyMembers
+    val vehicles: List<VehicleItem> get() = ExtendedCurriculumCatalog.vehicles
+    val dailyActivitiesAndHabits: List<DailyActivityHabitItem> get() = ExtendedCurriculumCatalog.dailyActivitiesAndHabits
+    val dailyActivitiesOnly: List<DailyActivityHabitItem> get() = ExtendedCurriculumCatalog.dailyActivitiesOnly
+    val goodHabitsOnly: List<DailyActivityHabitItem> get() = ExtendedCurriculumCatalog.goodHabitsOnly
+    val emotions: List<EmotionItem> get() = ExtendedCurriculumCatalog.emotions
+    val phonicsSounds: List<PhonicsSoundItem> get() = ExtendedCurriculumCatalog.phonicsSounds
 }

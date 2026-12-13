@@ -40,6 +40,11 @@ sealed interface AppRoute {
     @Serializable data object ColorsShapes : AppRoute
     @Serializable data class MyBody(val initialIndex: Int = 0) : AppRoute
     @Serializable data class MultiplicationTables(val initialIndex: Int = 0) : AppRoute
+    @Serializable data class MyFamily(val initialIndex: Int = 0) : AppRoute
+    @Serializable data class VehiclesTransport(val initialIndex: Int = 0) : AppRoute
+    @Serializable data class DailyActivitiesHabits(val initialIndex: Int = 0) : AppRoute
+    @Serializable data class FeelingsEmotions(val initialIndex: Int = 0) : AppRoute
+    @Serializable data class PhonicsSounds(val initialIndex: Int = 0) : AppRoute
     @Serializable data object GamesHub : AppRoute
     @Serializable data class GamePlay(val gameTypeId: String) : AppRoute
     @Serializable data object MyStars : AppRoute
@@ -55,6 +60,7 @@ fun LittleGeniusNavHost(
     val navController = rememberNavController()
     val settings by sessionViewModel.settings.collectAsStateWithLifecycle()
     val stats by sessionViewModel.dashboardStats.collectAsStateWithLifecycle()
+    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
     val continueLearning by sessionViewModel.continueLearningInfo.collectAsStateWithLifecycle()
     val themePreference by themeManager.themeState.collectAsStateWithLifecycle()
     val audioEngine = sessionViewModel.audioEngine
@@ -113,6 +119,16 @@ fun LittleGeniusNavHost(
                                     navController.navigate(AppRoute.MyBody(info.itemIndex))
                                 LearningCategory.MULTIPLICATION_TABLES ->
                                     navController.navigate(AppRoute.MultiplicationTables(info.itemIndex))
+                                LearningCategory.MY_FAMILY ->
+                                    navController.navigate(AppRoute.MyFamily(info.itemIndex))
+                                LearningCategory.VEHICLES_TRANSPORT ->
+                                    navController.navigate(AppRoute.VehiclesTransport(info.itemIndex))
+                                LearningCategory.DAILY_ACTIVITIES_HABITS ->
+                                    navController.navigate(AppRoute.DailyActivitiesHabits(info.itemIndex))
+                                LearningCategory.FEELINGS_EMOTIONS ->
+                                    navController.navigate(AppRoute.FeelingsEmotions(info.itemIndex))
+                                LearningCategory.PHONICS_SOUNDS ->
+                                    navController.navigate(AppRoute.PhonicsSounds(info.itemIndex))
                             }
                         },
                         onOpenEnglishAbcd = { navController.navigate(AppRoute.EnglishAbcd()) },
@@ -123,6 +139,11 @@ fun LittleGeniusNavHost(
                         onOpenColorsShapes = { navController.navigate(AppRoute.ColorsShapes) },
                         onOpenMyBody = { navController.navigate(AppRoute.MyBody()) },
                         onOpenMultiplicationTables = { navController.navigate(AppRoute.MultiplicationTables()) },
+                        onOpenMyFamily = { navController.navigate(AppRoute.MyFamily()) },
+                        onOpenVehiclesTransport = { navController.navigate(AppRoute.VehiclesTransport()) },
+                        onOpenDailyActivitiesHabits = { navController.navigate(AppRoute.DailyActivitiesHabits()) },
+                        onOpenFeelingsEmotions = { navController.navigate(AppRoute.FeelingsEmotions()) },
+                        onOpenPhonicsSounds = { navController.navigate(AppRoute.PhonicsSounds()) },
                         onOpenGames = { navController.navigate(AppRoute.GamesHub) },
                         onOpenMyStars = { navController.navigate(AppRoute.MyStars) },
                         onOpenParentDashboard = { showParentGate = true }
@@ -261,6 +282,106 @@ fun LittleGeniusNavHost(
                         audioEngine = audioEngine,
                         onCardViewed = sessionViewModel::recordCardViewed,
                         onEarnStar = sessionViewModel::recordActivityStar,
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.MyFamily> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.MyFamily>()
+                    MyFamilyScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        itemProgressMap = itemProgressMap,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onRevisionCompleted = { id, cat -> sessionViewModel.recordRevisionCompleted(id, cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.VehiclesTransport> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.VehiclesTransport>()
+                    VehiclesTransportScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        itemProgressMap = itemProgressMap,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onRevisionCompleted = { id, cat -> sessionViewModel.recordRevisionCompleted(id, cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.DailyActivitiesHabits> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.DailyActivitiesHabits>()
+                    DailyActivitiesHabitsScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        itemProgressMap = itemProgressMap,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onRevisionCompleted = { id, cat -> sessionViewModel.recordRevisionCompleted(id, cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.FeelingsEmotions> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.FeelingsEmotions>()
+                    FeelingsEmotionsScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        itemProgressMap = itemProgressMap,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onRevisionCompleted = { id, cat -> sessionViewModel.recordRevisionCompleted(id, cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.PhonicsSounds> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.PhonicsSounds>()
+                    PhonicsSoundsScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        itemProgressMap = itemProgressMap,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onRevisionCompleted = { id, cat -> sessionViewModel.recordRevisionCompleted(id, cat) },
                         onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
                         onOpenStars = { navController.navigate(AppRoute.MyStars) },
                         onBack = { navController.popBackStack() }

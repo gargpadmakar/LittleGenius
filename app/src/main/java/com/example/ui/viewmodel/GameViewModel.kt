@@ -141,6 +141,9 @@ class GameViewModel(
                 )
             }
             audioEngine.speakEnglish(question.gentleHintText)
+            viewModelScope.launch {
+                repository.recordQuizAttempt(question.targetItemId, question.category, isCorrect = false, starsToAdd = 0)
+            }
         }
     }
 

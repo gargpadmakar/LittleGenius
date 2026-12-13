@@ -16,7 +16,12 @@ enum class LearningCategory(
     ANIMALS_BIRDS("animals_birds", "Animals & Birds", "Friends & Sounds", 12),
     COLORS_SHAPES("colors_shapes", "Colors & Shapes", "Bright & Fun", 13),
     MY_BODY("my_body", "My Body", "Body & Face Parts", 24),
-    MULTIPLICATION_TABLES("multiplication_tables", "Multiplication Tables", "Tables 1 to 10", 10)
+    MULTIPLICATION_TABLES("multiplication_tables", "Multiplication Tables", "Tables 1 to 10", 10),
+    MY_FAMILY("my_family", "My Family", "Family & Love", 10),
+    VEHICLES_TRANSPORT("vehicles_transport", "Vehicles & Transport", "Road, Air, Water & Rail", 16),
+    DAILY_ACTIVITIES_HABITS("daily_activities_habits", "Daily Activities & Habits", "Routines & Good Manners", 19),
+    FEELINGS_EMOTIONS("feelings_emotions", "Feelings & Emotions", "All Feelings Are Okay", 10),
+    PHONICS_SOUNDS("phonics_sounds", "Phonics & Sounds", "A–Z Beginning Sounds", 26)
 }
 
 enum class HindiGroup(val label: String) {
@@ -166,7 +171,12 @@ data class CategoryProgressSummary(
     val introducedCount: Int,
     val recognizedCount: Int,
     val totalCount: Int,
-    val starsEarned: Int
+    val starsEarned: Int,
+    val visited: Boolean = introducedCount > 0,
+    val activitiesCompleted: Int = 0,
+    val quizAttempts: Int = 0,
+    val quizCorrect: Int = 0,
+    val revisionsCompleted: Int = 0
 ) {
     val isCompleted: Boolean get() = introducedCount >= totalCount && totalCount > 0
     val progressFraction: Float get() = if (totalCount == 0) 0f else (introducedCount.toFloat() / totalCount).coerceIn(0f, 1f)
@@ -179,6 +189,11 @@ data class LearningDashboardStats(
     val categoriesCompleted: Int = 0,
     val totalCategories: Int = LearningCategory.entries.size,
     val totalLearningSeconds: Long = 0L,
+    val modulesVisitedCount: Int = 0,
+    val totalActivitiesCompleted: Int = 0,
+    val totalQuizAttempts: Int = 0,
+    val totalQuizCorrect: Int = 0,
+    val totalRevisionsCompleted: Int = 0,
     val categorySummaries: List<CategoryProgressSummary> = emptyList()
 )
 
@@ -298,4 +313,98 @@ data class MultiplicationTableConfig(
             )
         }
 }
+
+enum class LearningStage(val id: String, val label: String) {
+    LEARN("learn", "Learn"),
+    LISTEN("listen", "Listen"),
+    IDENTIFY("identify", "Identify"),
+    PLAY("play", "Play"),
+    REVISE("revise", "Revise")
+}
+
+data class FamilyMemberItem(
+    val id: String,
+    val englishName: String,
+    val hindiName: String,
+    val hindiVariationsNote: String,
+    val warmDescription: String,
+    val spokenEnglish: String,
+    val spokenHindi: String,
+    val whoQuestion: String,
+    val illustrationKey: String,
+    val cardColor: Color,
+    val accentColor: Color
+)
+
+enum class TransportCategory(val id: String, val label: String, val hindiLabel: String) {
+    ROAD("road", "Road Transport", "सड़क परिवहन"),
+    AIR("air", "Air Transport", "हवाई परिवहन"),
+    WATER("water", "Water Transport", "जल परिवहन"),
+    RAILWAY("railway", "Railway Transport", "रेल परिवहन")
+}
+
+data class VehicleItem(
+    val id: String,
+    val englishName: String,
+    val hindiName: String,
+    val transportCategory: TransportCategory,
+    val soundDescription: String,
+    val vehicleSfxKey: String,
+    val spokenEnglish: String,
+    val spokenHindi: String,
+    val funFact: String,
+    val illustrationKey: String,
+    val cardColor: Color,
+    val accentColor: Color
+)
+
+enum class ActivityHabitGroup(val id: String, val label: String) {
+    DAILY_ACTIVITY("daily_activity", "Daily Activities"),
+    GOOD_HABIT("good_habit", "Good Habits")
+}
+
+data class DailyActivityHabitItem(
+    val id: String,
+    val group: ActivityHabitGroup,
+    val sequenceOrder: Int,
+    val englishTitle: String,
+    val hindiTitle: String,
+    val simpleExplanation: String,
+    val hindiExplanation: String,
+    val spokenEnglish: String,
+    val spokenHindi: String,
+    val illustrationKey: String,
+    val cardColor: Color,
+    val accentColor: Color
+)
+
+data class EmotionItem(
+    val id: String,
+    val englishName: String,
+    val hindiName: String,
+    val supportiveExplanation: String,
+    val lifeSituation: String,
+    val comfortingTip: String,
+    val spokenEnglish: String,
+    val spokenHindi: String,
+    val illustrationKey: String,
+    val cardColor: Color,
+    val accentColor: Color
+)
+
+data class PhonicsSoundItem(
+    val id: String,
+    val uppercase: String,
+    val lowercase: String,
+    val ipaSymbol: String,
+    val phonemeLabel: String,
+    val phonemeSpoken: String,
+    val exampleWord: String,
+    val highlightedRestOfWord: String,
+    val phonicsTip: String,
+    val spokenFull: String,
+    val illustrationKey: String,
+    val cardColor: Color,
+    val accentColor: Color
+)
 
