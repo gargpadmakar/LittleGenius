@@ -12,7 +12,7 @@
 
 > **Little Genius** is an enterprise-grade, offline-first **Android toddler and preschool learning application** (ages 2–4) built with **Kotlin, Jetpack Compose, Material Design 3, Clean MVVM Architecture, Koin, Room, and DataStore Preferences**. Designed with a Montessori-inspired pastel visual identity, bilingual **English + Hindi (Devanagari)** voice and visual curriculum, custom animated **3D clay-style Canvas illustrations**, an adaptive **phone & tablet** UI, and a full **multi-theme Light/Dark Design System**.
 
-**Developed by [Padmakar Garg](mailto:pgdev1811@gmail.com)**
+**Developed by [Padmakar Garg](https://gargpadmakar.github.io/)**
 
 ---
 
@@ -269,7 +269,7 @@ Run the full unit test suite (requires Maven Central / Robolectric SDK cache whe
 **Little Genius – Fun Learning** was architected and developed by:
 
 - **Developer:** **Padmakar Garg**
-- **Email:** [pgdev1811@gmail.com](mailto:pgdev1811@gmail.com)
+- **Website:** [https://gargpadmakar.github.io/](https://gargpadmakar.github.io/)
 - **Application ID:** `com.aistudio.littlegenius.kxmpzq`
 
 ---
