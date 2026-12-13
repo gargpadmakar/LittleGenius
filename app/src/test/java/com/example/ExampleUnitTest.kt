@@ -236,4 +236,74 @@ class ExampleUnitTest {
         assertTrue(AppSpacing.md == 16.dp)
         assertTrue(AppShapes.medium != AppShapes.small)
     }
+
+    @Test
+    fun `body parts catalog includes all external and face parts with valid hindi translations and anchors`() {
+        val external = CurriculumCatalog.externalBodyParts
+        val face = CurriculumCatalog.faceParts
+
+        assertEquals(20, external.size)
+        assertEquals(10, face.size)
+        assertEquals(24, CurriculumCatalog.allBodyParts.size)
+        assertEquals(24, LearningCategory.MY_BODY.totalItems)
+
+        val expectedExternal = setOf(
+            "Head", "Hair", "Eyes", "Ears", "Nose", "Mouth", "Teeth", "Tongue",
+            "Neck", "Shoulders", "Hands", "Fingers", "Arms", "Elbows", "Chest",
+            "Stomach", "Legs", "Knees", "Feet", "Toes"
+        )
+        assertEquals(expectedExternal, external.map { it.englishName }.toSet())
+
+        val expectedFace = setOf(
+            "Eyes", "Eyebrows", "Ears", "Nose", "Mouth", "Lips", "Teeth", "Tongue", "Cheeks", "Chin"
+        )
+        assertEquals(expectedFace, face.map { it.englishName }.toSet())
+
+        val byName = CurriculumCatalog.allBodyParts.associateBy { it.englishName }
+        assertEquals("आँखें", byName["Eyes"]?.hindiName)
+        assertEquals("नाक", byName["Nose"]?.hindiName)
+        assertEquals("कान", byName["Ears"]?.hindiName)
+        assertEquals("हाथ", byName["Hands"]?.hindiName)
+        assertEquals("पैर", byName["Feet"]?.hindiName)
+
+        CurriculumCatalog.allBodyParts.forEach { part ->
+            assertTrue(part.hindiName.isNotBlank())
+            assertTrue(part.spokenEnglish.isNotBlank())
+            assertTrue(part.touchPrompt.isNotBlank())
+            assertTrue(part.bodyAnchorX in 0f..1f && part.bodyAnchorY in 0f..1f)
+            assertTrue(part.faceAnchorX in 0f..1f && part.faceAnchorY in 0f..1f)
+        }
+    }
+
+    @Test
+    fun `multiplication tables cover 1 to 10 accurately and scale cleanly up to 20`() {
+        val defaultTables = CurriculumCatalog.defaultMultiplicationTables
+        assertEquals(10, defaultTables.size)
+        assertEquals(10, LearningCategory.MULTIPLICATION_TABLES.totalItems)
+
+        defaultTables.forEachIndexed { idx, config ->
+            val n = idx + 1
+            assertEquals(n, config.tableNumber)
+            val facts = config.facts
+            assertEquals(10, facts.size)
+            facts.forEachIndexed { stepIdx, fact ->
+                val k = stepIdx + 1
+                assertEquals(n, fact.multiplier)
+                assertEquals(k, fact.multiplicand)
+                assertEquals(n * k, fact.product)
+            }
+        }
+
+        val tableOf2 = defaultTables[1].facts
+        assertEquals("2 × 1 = 2", tableOf2.first().equationText)
+        assertEquals("2 × 2 = 4", tableOf2[1].equationText)
+        assertEquals("2 × 3 = 6", tableOf2[2].equationText)
+        assertEquals("2 × 10 = 20", tableOf2.last().equationText)
+
+        // Scalable to 20 tables without architectural changes
+        val extendedTables = CurriculumCatalog.multiplicationTables(range = 1..20)
+        assertEquals(20, extendedTables.size)
+        assertEquals(20, extendedTables.last().tableNumber)
+        assertEquals(200, extendedTables.last().facts.last().product)
+    }
 }

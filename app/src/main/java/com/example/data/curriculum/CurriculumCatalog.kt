@@ -2,9 +2,11 @@ package com.example.data.curriculum
 
 import androidx.compose.ui.graphics.Color
 import com.example.domain.model.AlphabetCard
+import com.example.domain.model.BodyPartItem
 import com.example.domain.model.HindiGroup
 import com.example.domain.model.HindiVarnamalaCard
 import com.example.domain.model.LearningCategory
+import com.example.domain.model.MultiplicationTableConfig
 import com.example.domain.model.NumberCard
 import com.example.domain.model.TopicCard
 import com.example.domain.model.TopicSubGroup
@@ -248,4 +250,454 @@ object CurriculumCatalog {
     )
 
     val colorsAndShapes: List<TopicCard> = colors + shapes
+
+    const val DEFAULT_MAX_MULTIPLICATION_TABLE = 10
+    const val MAX_SUPPORTED_MULTIPLICATION_TABLE = 20
+
+    val allBodyParts: List<BodyPartItem> = listOf(
+        BodyPartItem(
+            id = "body_head",
+            englishName = "Head",
+            hindiName = "सिर",
+            funActionPrompt = "Nod your head gently!",
+            spokenEnglish = "Head! Tap your head!",
+            spokenHindi = "सिर",
+            touchPrompt = "Touch your Head!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.16f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.25f,
+            cardColor = CoralContainer,
+            accentColor = CoralBerry
+        ),
+        BodyPartItem(
+            id = "body_hair",
+            englishName = "Hair",
+            hindiName = "बाल",
+            funActionPrompt = "Soft and shiny hair on top!",
+            spokenEnglish = "Hair! Brush your hair!",
+            spokenHindi = "बाल",
+            touchPrompt = "Touch your Hair!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.09f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.16f,
+            cardColor = SunnyContainer,
+            accentColor = SunnyGold
+        ),
+        BodyPartItem(
+            id = "body_eyes",
+            englishName = "Eyes",
+            hindiName = "आँखें",
+            funActionPrompt = "Blink, blink! Eyes help us see!",
+            spokenEnglish = "Eyes! Blink your eyes!",
+            spokenHindi = "आँखें",
+            touchPrompt = "Touch your Eyes!",
+            inExternalBody = true,
+            inFaceParts = true,
+            bodyAnchorX = 0.44f,
+            bodyAnchorY = 0.19f,
+            faceAnchorX = 0.38f,
+            faceAnchorY = 0.44f,
+            cardColor = SkyBlueContainer,
+            accentColor = SkyBlue
+        ),
+        BodyPartItem(
+            id = "body_eyebrows",
+            englishName = "Eyebrows",
+            hindiName = "भौंहें",
+            funActionPrompt = "Wiggle your eyebrows up and down!",
+            spokenEnglish = "Eyebrows! Above our eyes!",
+            spokenHindi = "भौंहें",
+            touchPrompt = "Touch your Eyebrows!",
+            inExternalBody = false,
+            inFaceParts = true,
+            bodyAnchorX = 0.44f,
+            bodyAnchorY = 0.165f,
+            faceAnchorX = 0.38f,
+            faceAnchorY = 0.35f,
+            cardColor = PeriwinkleContainer,
+            accentColor = PeriwinklePrimary
+        ),
+        BodyPartItem(
+            id = "body_ears",
+            englishName = "Ears",
+            hindiName = "कान",
+            funActionPrompt = "Listen! Ears hear happy songs!",
+            spokenEnglish = "Ears! Ears help us hear!",
+            spokenHindi = "कान",
+            touchPrompt = "Touch your Ears!",
+            inExternalBody = true,
+            inFaceParts = true,
+            bodyAnchorX = 0.33f,
+            bodyAnchorY = 0.20f,
+            faceAnchorX = 0.15f,
+            faceAnchorY = 0.50f,
+            cardColor = MintContainer,
+            accentColor = MintMeadow
+        ),
+        BodyPartItem(
+            id = "body_nose",
+            englishName = "Nose",
+            hindiName = "नाक",
+            funActionPrompt = "Beep beep! Nose smells yummy flowers!",
+            spokenEnglish = "Nose! Touch your nose!",
+            spokenHindi = "नाक",
+            touchPrompt = "Touch your Nose!",
+            inExternalBody = true,
+            inFaceParts = true,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.22f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.53f,
+            cardColor = PeachContainer,
+            accentColor = PeachApricot
+        ),
+        BodyPartItem(
+            id = "body_cheeks",
+            englishName = "Cheeks",
+            hindiName = "गाल",
+            funActionPrompt = "Soft rosy cheeks when we smile!",
+            spokenEnglish = "Cheeks! Soft rosy cheeks!",
+            spokenHindi = "गाल",
+            touchPrompt = "Touch your Cheeks!",
+            inExternalBody = false,
+            inFaceParts = true,
+            bodyAnchorX = 0.40f,
+            bodyAnchorY = 0.23f,
+            faceAnchorX = 0.29f,
+            faceAnchorY = 0.57f,
+            cardColor = CoralContainer,
+            accentColor = CoralBerry
+        ),
+        BodyPartItem(
+            id = "body_mouth",
+            englishName = "Mouth",
+            hindiName = "मुँह",
+            funActionPrompt = "Big happy smile and sing!",
+            spokenEnglish = "Mouth! Give a big smile!",
+            spokenHindi = "मुँह",
+            touchPrompt = "Touch your Mouth!",
+            inExternalBody = true,
+            inFaceParts = true,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.255f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.65f,
+            cardColor = BerryContainer,
+            accentColor = BerryPurple
+        ),
+        BodyPartItem(
+            id = "body_lips",
+            englishName = "Lips",
+            hindiName = "होंठ",
+            funActionPrompt = "Say Mmmm and blow a kiss!",
+            spokenEnglish = "Lips! Smile with your lips!",
+            spokenHindi = "होंठ",
+            touchPrompt = "Touch your Lips!",
+            inExternalBody = false,
+            inFaceParts = true,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.248f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.625f,
+            cardColor = CoralContainer,
+            accentColor = CoralBerry
+        ),
+        BodyPartItem(
+            id = "body_teeth",
+            englishName = "Teeth",
+            hindiName = "दाँत",
+            funActionPrompt = "Sparkly clean teeth help us chew!",
+            spokenEnglish = "Teeth! Brush your shiny teeth!",
+            spokenHindi = "दाँत",
+            touchPrompt = "Point to Teeth!",
+            inExternalBody = true,
+            inFaceParts = true,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.258f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.665f,
+            cardColor = SkyBlueContainer,
+            accentColor = SkyBlue
+        ),
+        BodyPartItem(
+            id = "body_tongue",
+            englishName = "Tongue",
+            hindiName = "जीभ",
+            funActionPrompt = "Yum yum! Tongue tastes sweet fruit!",
+            spokenEnglish = "Tongue! Tongue helps us taste!",
+            spokenHindi = "जीभ",
+            touchPrompt = "Point to Tongue!",
+            inExternalBody = true,
+            inFaceParts = true,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.275f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.705f,
+            cardColor = PeachContainer,
+            accentColor = PeachApricot
+        ),
+        BodyPartItem(
+            id = "body_chin",
+            englishName = "Chin",
+            hindiName = "ठुड्डी",
+            funActionPrompt = "Tap your cute little chin!",
+            spokenEnglish = "Chin! Tap your chin!",
+            spokenHindi = "ठुड्डी",
+            touchPrompt = "Touch your Chin!",
+            inExternalBody = false,
+            inFaceParts = true,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.305f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.80f,
+            cardColor = SunnyContainer,
+            accentColor = SunnyGold
+        ),
+        BodyPartItem(
+            id = "body_neck",
+            englishName = "Neck",
+            hindiName = "गर्दन",
+            funActionPrompt = "Look left and right with your neck!",
+            spokenEnglish = "Neck! Turn your head gently!",
+            spokenHindi = "गर्दन",
+            touchPrompt = "Touch your Neck!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.34f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.90f,
+            cardColor = MintContainer,
+            accentColor = MintMeadow
+        ),
+        BodyPartItem(
+            id = "body_shoulders",
+            englishName = "Shoulders",
+            hindiName = "कंधे",
+            funActionPrompt = "Shrug your shoulders up and down!",
+            spokenEnglish = "Shoulders! Shrug your shoulders!",
+            spokenHindi = "कंधे",
+            touchPrompt = "Touch your Shoulders!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.34f,
+            bodyAnchorY = 0.39f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.92f,
+            cardColor = PeriwinkleContainer,
+            accentColor = PeriwinklePrimary
+        ),
+        BodyPartItem(
+            id = "body_chest",
+            englishName = "Chest",
+            hindiName = "सीना",
+            funActionPrompt = "Take a big deep breath!",
+            spokenEnglish = "Chest! Take a happy breath!",
+            spokenHindi = "सीना",
+            touchPrompt = "Touch your Chest!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.44f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = SkyBlueContainer,
+            accentColor = SkyBlue
+        ),
+        BodyPartItem(
+            id = "body_arms",
+            englishName = "Arms",
+            hindiName = "बाँहें",
+            funActionPrompt = "Stretch your arms wide for a hug!",
+            spokenEnglish = "Arms! Give a big hug!",
+            spokenHindi = "बाँहें",
+            touchPrompt = "Touch your Arms!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.27f,
+            bodyAnchorY = 0.45f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = LeafContainer,
+            accentColor = LeafGreen
+        ),
+        BodyPartItem(
+            id = "body_elbows",
+            englishName = "Elbows",
+            hindiName = "कोहनी",
+            funActionPrompt = "Bend your elbows like chicken wings!",
+            spokenEnglish = "Elbows! Bend your elbows!",
+            spokenHindi = "कोहनी",
+            touchPrompt = "Touch your Elbows!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.22f,
+            bodyAnchorY = 0.52f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = SunnyContainer,
+            accentColor = SunnyGold
+        ),
+        BodyPartItem(
+            id = "body_stomach",
+            englishName = "Stomach",
+            hindiName = "पेट",
+            funActionPrompt = "Rub your tummy after yummy food!",
+            spokenEnglish = "Stomach! Rub your tummy!",
+            spokenHindi = "पेट",
+            touchPrompt = "Touch your Stomach!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.50f,
+            bodyAnchorY = 0.55f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = PeachContainer,
+            accentColor = PeachApricot
+        ),
+        BodyPartItem(
+            id = "body_hands",
+            englishName = "Hands",
+            hindiName = "हाथ",
+            funActionPrompt = "Clap your hands! Clap, clap, clap!",
+            spokenEnglish = "Hands! Clap your hands!",
+            spokenHindi = "हाथ",
+            touchPrompt = "Touch your Hands!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.17f,
+            bodyAnchorY = 0.59f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = CoralContainer,
+            accentColor = CoralBerry
+        ),
+        BodyPartItem(
+            id = "body_fingers",
+            englishName = "Fingers",
+            hindiName = "उँगलियाँ",
+            funActionPrompt = "Wiggle all ten little fingers!",
+            spokenEnglish = "Fingers! Wiggle your fingers!",
+            spokenHindi = "उँगलियाँ",
+            touchPrompt = "Touch the Fingers!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.13f,
+            bodyAnchorY = 0.635f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = BerryContainer,
+            accentColor = BerryPurple
+        ),
+        BodyPartItem(
+            id = "body_legs",
+            englishName = "Legs",
+            hindiName = "टाँगें",
+            funActionPrompt = "Jump and run with strong legs!",
+            spokenEnglish = "Legs! Jump with your legs!",
+            spokenHindi = "टाँगें",
+            touchPrompt = "Touch the Legs!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.41f,
+            bodyAnchorY = 0.71f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = MintContainer,
+            accentColor = MintMeadow
+        ),
+        BodyPartItem(
+            id = "body_knees",
+            englishName = "Knees",
+            hindiName = "घुटने",
+            funActionPrompt = "Bend your knees and bounce!",
+            spokenEnglish = "Knees! Bend your knees!",
+            spokenHindi = "घुटने",
+            touchPrompt = "Touch the Knees!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.41f,
+            bodyAnchorY = 0.78f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = PeriwinkleContainer,
+            accentColor = PeriwinklePrimary
+        ),
+        BodyPartItem(
+            id = "body_feet",
+            englishName = "Feet",
+            hindiName = "पैर",
+            funActionPrompt = "Stomp your feet! Thump, thump!",
+            spokenEnglish = "Feet! Stomp your feet!",
+            spokenHindi = "पैर",
+            touchPrompt = "Touch the Feet!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.40f,
+            bodyAnchorY = 0.88f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = SkyBlueContainer,
+            accentColor = SkyBlue
+        ),
+        BodyPartItem(
+            id = "body_toes",
+            englishName = "Toes",
+            hindiName = "पैर की उँगलियाँ",
+            funActionPrompt = "Wiggle your ten little toes!",
+            spokenEnglish = "Toes! Wiggle your toes!",
+            spokenHindi = "पैर की उँगलियाँ",
+            touchPrompt = "Touch the Toes!",
+            inExternalBody = true,
+            inFaceParts = false,
+            bodyAnchorX = 0.35f,
+            bodyAnchorY = 0.915f,
+            faceAnchorX = 0.50f,
+            faceAnchorY = 0.95f,
+            cardColor = LeafContainer,
+            accentColor = LeafGreen
+        )
+    )
+
+    val externalBodyParts: List<BodyPartItem> = allBodyParts.filter { it.inExternalBody }
+    val faceParts: List<BodyPartItem> = allBodyParts.filter { it.inFaceParts }
+
+    fun multiplicationTables(
+        range: IntRange = 1..DEFAULT_MAX_MULTIPLICATION_TABLE,
+        maxMultiplicand: Int = 10
+    ): List<MultiplicationTableConfig> {
+        val objectThemes = listOf(
+            "Apple" to "Apples" to "apple",
+            "Star" to "Stars" to "star",
+            "Ball" to "Balls" to "ball",
+            "Butterfly" to "Butterflies" to "butterfly",
+            "Flower" to "Flowers" to "flower",
+            "Mango" to "Mangoes" to "mango",
+            "Ice Cream" to "Ice Creams" to "ice_cream",
+            "Kite" to "Kites" to "kite"
+        )
+        return range
+            .filter { it in 1..MAX_SUPPORTED_MULTIPLICATION_TABLE }
+            .mapIndexed { idx, tableNum ->
+                val (bg, accent) = cardColors(idx)
+                val theme = objectThemes[idx % objectThemes.size]
+                MultiplicationTableConfig(
+                    tableNumber = tableNum,
+                    maxMultiplicand = maxMultiplicand,
+                    visualIllustrationKey = theme.second,
+                    objectSingular = theme.first.first,
+                    objectPlural = theme.first.second,
+                    cardColor = bg,
+                    accentColor = accent
+                )
+            }
+    }
+
+    val defaultMultiplicationTables: List<MultiplicationTableConfig> = multiplicationTables()
 }

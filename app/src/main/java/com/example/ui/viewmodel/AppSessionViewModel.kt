@@ -92,6 +92,16 @@ class AppSessionViewModel(
         }
     }
 
+    fun recordActivityStar(
+        itemId: String,
+        category: LearningCategory,
+        starsToAdd: Int = 2
+    ) {
+        viewModelScope.launch {
+            repository.recordGameCorrect(itemId, category, starsToAdd)
+        }
+    }
+
     fun setVoiceEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setVoiceEnabled(enabled) }
     }

@@ -116,6 +116,22 @@ fun MyStarsScreen(
                 unlocked = (summaryByCat[LearningCategory.ANIMALS_BIRDS]?.introducedCount ?: 0) >= 4
             ),
             StarStickerBadge(
+                id = "body_explorer",
+                title = "Body Explorer",
+                requirementText = "Learn 5 body parts",
+                illustrationKey = "body_hero",
+                color = colors.secondary,
+                unlocked = (summaryByCat[LearningCategory.MY_BODY]?.introducedCount ?: 0) >= 5
+            ),
+            StarStickerBadge(
+                id = "tables_whiz",
+                title = "Tables Explorer",
+                requirementText = "Practice 3 tables",
+                illustrationKey = "math_blocks",
+                color = colors.info,
+                unlocked = (summaryByCat[LearningCategory.MULTIPLICATION_TABLES]?.introducedCount ?: 0) >= 3
+            ),
+            StarStickerBadge(
                 id = "super_genius",
                 title = "Super Star",
                 requirementText = "Collect 25 stars",

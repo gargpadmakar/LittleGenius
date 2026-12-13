@@ -14,7 +14,9 @@ enum class LearningCategory(
     NUMBERS("numbers", "Numbers", "1–20 & १–२०", 20),
     FRUITS_VEGGIES("fruits_veggies", "Fruits & Veggies", "Yummy Healthy Foods", 10),
     ANIMALS_BIRDS("animals_birds", "Animals & Birds", "Friends & Sounds", 12),
-    COLORS_SHAPES("colors_shapes", "Colors & Shapes", "Bright & Fun", 13)
+    COLORS_SHAPES("colors_shapes", "Colors & Shapes", "Bright & Fun", 13),
+    MY_BODY("my_body", "My Body", "Body & Face Parts", 24),
+    MULTIPLICATION_TABLES("multiplication_tables", "Multiplication Tables", "Tables 1 to 10", 10)
 }
 
 enum class HindiGroup(val label: String) {
@@ -243,4 +245,57 @@ data class ThemePreference(
     val themeOption: AppThemeOption = AppThemeOption.LITTLE_SUNSHINE,
     val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM
 )
+
+enum class BodySection(val label: String) {
+    EXTERNAL_BODY("Body Parts"),
+    FACE_PARTS("Face Parts")
+}
+
+data class BodyPartItem(
+    val id: String,
+    val englishName: String,
+    val hindiName: String,
+    val funActionPrompt: String,
+    val spokenEnglish: String,
+    val spokenHindi: String,
+    val touchPrompt: String,
+    val inExternalBody: Boolean,
+    val inFaceParts: Boolean,
+    val bodyAnchorX: Float,
+    val bodyAnchorY: Float,
+    val faceAnchorX: Float,
+    val faceAnchorY: Float,
+    val cardColor: Color,
+    val accentColor: Color
+)
+
+data class MultiplicationFact(
+    val multiplier: Int,
+    val multiplicand: Int,
+    val product: Int
+) {
+    val equationText: String get() = "$multiplier × $multiplicand = $product"
+    val expressionText: String get() = "$multiplier × $multiplicand"
+    val spokenEnglish: String get() = "$multiplier times $multiplicand equals $product"
+}
+
+data class MultiplicationTableConfig(
+    val tableNumber: Int,
+    val maxMultiplicand: Int = 10,
+    val visualIllustrationKey: String,
+    val objectSingular: String,
+    val objectPlural: String,
+    val cardColor: Color,
+    val accentColor: Color
+) {
+    val id: String get() = "table_$tableNumber"
+    val facts: List<MultiplicationFact>
+        get() = (1..maxMultiplicand).map { step ->
+            MultiplicationFact(
+                multiplier = tableNumber,
+                multiplicand = step,
+                product = tableNumber * step
+            )
+        }
+}
 

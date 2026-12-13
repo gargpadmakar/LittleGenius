@@ -38,6 +38,8 @@ sealed interface AppRoute {
     @Serializable data object FruitsVeggies : AppRoute
     @Serializable data object AnimalsBirds : AppRoute
     @Serializable data object ColorsShapes : AppRoute
+    @Serializable data class MyBody(val initialIndex: Int = 0) : AppRoute
+    @Serializable data class MultiplicationTables(val initialIndex: Int = 0) : AppRoute
     @Serializable data object GamesHub : AppRoute
     @Serializable data class GamePlay(val gameTypeId: String) : AppRoute
     @Serializable data object MyStars : AppRoute
@@ -107,6 +109,10 @@ fun LittleGeniusNavHost(
                                     navController.navigate(AppRoute.AnimalsBirds)
                                 LearningCategory.COLORS_SHAPES ->
                                     navController.navigate(AppRoute.ColorsShapes)
+                                LearningCategory.MY_BODY ->
+                                    navController.navigate(AppRoute.MyBody(info.itemIndex))
+                                LearningCategory.MULTIPLICATION_TABLES ->
+                                    navController.navigate(AppRoute.MultiplicationTables(info.itemIndex))
                             }
                         },
                         onOpenEnglishAbcd = { navController.navigate(AppRoute.EnglishAbcd()) },
@@ -115,6 +121,8 @@ fun LittleGeniusNavHost(
                         onOpenFruitsVeggies = { navController.navigate(AppRoute.FruitsVeggies) },
                         onOpenAnimalsBirds = { navController.navigate(AppRoute.AnimalsBirds) },
                         onOpenColorsShapes = { navController.navigate(AppRoute.ColorsShapes) },
+                        onOpenMyBody = { navController.navigate(AppRoute.MyBody()) },
+                        onOpenMultiplicationTables = { navController.navigate(AppRoute.MultiplicationTables()) },
                         onOpenGames = { navController.navigate(AppRoute.GamesHub) },
                         onOpenMyStars = { navController.navigate(AppRoute.MyStars) },
                         onOpenParentDashboard = { showParentGate = true }
@@ -221,6 +229,38 @@ fun LittleGeniusNavHost(
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
                         onCardViewed = sessionViewModel::recordCardViewed,
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.MyBody> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.MyBody>()
+                    MyBodyScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onEarnStar = sessionViewModel::recordActivityStar,
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.MultiplicationTables> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.MultiplicationTables>()
+                    MultiplicationTablesScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onEarnStar = sessionViewModel::recordActivityStar,
                         onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
                         onOpenStars = { navController.navigate(AppRoute.MyStars) },
                         onBack = { navController.popBackStack() }

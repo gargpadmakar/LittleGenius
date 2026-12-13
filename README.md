@@ -270,7 +270,7 @@ Run the full unit test suite (requires Maven Central / Robolectric SDK cache whe
 
 - **Developer:** **Padmakar Garg**
 - **Website:** [https://gargpadmakar.github.io/](https://gargpadmakar.github.io/)
-- **Application ID:** `com.aistudio.littlegenius.kxmpzq`
+- **Application ID / Package Name:** `com.littlegenius.app`
 
 ---
 

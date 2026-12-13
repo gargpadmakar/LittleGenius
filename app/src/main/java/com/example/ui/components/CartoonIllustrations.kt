@@ -241,6 +241,8 @@ fun CartoonIllustration(
                 "zebra" -> drawZebra(cx, cy, r)
                 "nest" -> drawNest(cx, cy, r)
                 "queen" -> drawCrown(cx, cy, r)
+                "body_hero" -> drawBodyHero(cx, cy, r)
+                "math_blocks" -> drawMathBlocks(cx, cy, r)
 
                 else -> drawStarShape(cx, cy, r * 0.9f, animatedAccent)
             }
@@ -924,4 +926,32 @@ private fun DrawScope.drawNest(cx: Float, cy: Float, r: Float) {
     drawArc(clayBrush(Color(0xFFA47148), cx, cy + r * 0.2f, r), 0f, 180f, true, Offset(cx - r * 0.8f, cy - r * 0.15f), Size(r * 1.6f, r * 0.95f))
     drawOval(PastelBlue, Offset(cx - r * 0.38f, cy - r * 0.35f), Size(r * 0.34f, r * 0.44f))
     drawOval(SoftPeach, Offset(cx + r * 0.04f, cy - r * 0.35f), Size(r * 0.34f, r * 0.44f))
+}
+
+private fun DrawScope.drawBodyHero(cx: Float, cy: Float, r: Float) {
+    val skin = Color(0xFFF6C6A5)
+    val shirt = MintAccent
+    val hair = Color(0xFF5A3D2E)
+    // Friendly torso & waving arms
+    drawLine(skin, Offset(cx - r * 0.65f, cy + r * 0.02f), Offset(cx + r * 0.65f, cy - r * 0.08f), strokeWidth = r * 0.22f, cap = StrokeCap.Round)
+    drawRoundRect(clayBrush(shirt, cx, cy + r * 0.35f, r), Offset(cx - r * 0.42f, cy + r * 0.04f), Size(r * 0.84f, r * 0.72f), CornerRadius(r * 0.24f, r * 0.24f))
+    // Cute smiling head
+    drawCircle(clayBrush(skin, cx, cy - r * 0.34f, r * 0.6f), r * 0.44f, Offset(cx, cy - r * 0.34f))
+    drawArc(hair, 190f, 160f, true, Offset(cx - r * 0.45f, cy - r * 0.80f), Size(r * 0.90f, r * 0.56f))
+    drawCuteEyesAndSmile(cx, cy - r * 0.34f, r * 0.16f, r * 0.055f)
+}
+
+private fun DrawScope.drawMathBlocks(cx: Float, cy: Float, r: Float) {
+    // Colorful 3D clay toy blocks with a friendly × symbol
+    drawRoundRect(clayBrush(SkyBlueAccent, cx - r * 0.26f, cy - r * 0.2f, r), Offset(cx - r * 0.76f, cy - r * 0.68f), Size(r * 0.82f, r * 0.82f), CornerRadius(r * 0.22f, r * 0.22f))
+    drawRoundRect(clayBrush(HoneyGold, cx + r * 0.26f, cy + r * 0.24f, r), Offset(cx - r * 0.06f, cy - r * 0.14f), Size(r * 0.82f, r * 0.82f), CornerRadius(r * 0.22f, r * 0.22f))
+    // Crisp "×" cross on front block
+    val crossStroke = r * 0.11f
+    val bCx = cx + r * 0.35f
+    val bCy = cy + r * 0.27f
+    drawLine(Color.White, Offset(bCx - r * 0.18f, bCy - r * 0.18f), Offset(bCx + r * 0.18f, bCy + r * 0.18f), strokeWidth = crossStroke, cap = StrokeCap.Round)
+    drawLine(Color.White, Offset(bCx + r * 0.18f, bCy - r * 0.18f), Offset(bCx - r * 0.18f, bCy + r * 0.18f), strokeWidth = crossStroke, cap = StrokeCap.Round)
+    // Two happy dots on top block
+    drawCircle(Color.White, r * 0.09f, Offset(cx - r * 0.48f, cy - r * 0.27f))
+    drawCircle(Color.White, r * 0.09f, Offset(cx - r * 0.22f, cy - r * 0.27f))
 }

@@ -79,6 +79,8 @@ fun HomeScreen(
     onOpenFruitsVeggies: () -> Unit,
     onOpenAnimalsBirds: () -> Unit,
     onOpenColorsShapes: () -> Unit,
+    onOpenMyBody: () -> Unit,
+    onOpenMultiplicationTables: () -> Unit,
     onOpenGames: () -> Unit,
     onOpenMyStars: () -> Unit,
     onOpenParentDashboard: () -> Unit
@@ -195,6 +197,26 @@ fun HomeScreen(
                 containerColor = colors.primaryContainer,
                 accentColor = colors.primary,
                 onClick = onOpenColorsShapes
+            ),
+            HomeCategoryTile(
+                id = "my_body",
+                title = "My Body",
+                subtitle = "Body & Face Parts",
+                badge = "24",
+                illustrationKey = "body_hero",
+                containerColor = colors.secondaryContainer,
+                accentColor = colors.secondary,
+                onClick = onOpenMyBody
+            ),
+            HomeCategoryTile(
+                id = "multiplication_tables",
+                title = "Multiplication Tables",
+                subtitle = "Tables 1 to 10",
+                badge = "1–10",
+                illustrationKey = "math_blocks",
+                containerColor = colors.infoContainer,
+                accentColor = colors.info,
+                onClick = onOpenMultiplicationTables
             ),
             HomeCategoryTile(
                 id = "learning_games",
@@ -345,14 +367,15 @@ fun HomeScreen(
                 items = categoryTiles,
                 key = { it.id },
                 span = { tile ->
-                    if (columns == 2 && (tile.id == "numbers" || tile.id == "colors_shapes")) {
-                        GridItemSpan(2)
-                    } else {
-                        GridItemSpan(1)
+                    when {
+                        columns == 2 && (tile.id == "numbers" || tile.id == "colors_shapes") -> GridItemSpan(2)
+                        columns == 3 && tile.id == "my_stars" -> GridItemSpan(3)
+                        else -> GridItemSpan(1)
                     }
                 }
             ) { tile ->
-                val isWideSpan = columns == 2 && (tile.id == "numbers" || tile.id == "colors_shapes")
+                val isWideSpan = (columns == 2 && (tile.id == "numbers" || tile.id == "colors_shapes")) ||
+                    (columns == 3 && tile.id == "my_stars")
                 AnimatedVisibility(
                     visible = stageGrid,
                     enter = fadeIn(tween(360)) + slideInVertically(tween(360)) { it / 4 }
