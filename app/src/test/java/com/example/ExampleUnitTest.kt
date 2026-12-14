@@ -312,6 +312,24 @@ class ExampleUnitTest {
             assertTrue(part.bodyAnchorX in 0f..1f && part.bodyAnchorY in 0f..1f)
             assertTrue(part.faceAnchorX in 0f..1f && part.faceAnchorY in 0f..1f)
         }
+
+        // Verify external body anchors and face anchors remain well-separated for accurate tapping
+        for (i in external.indices) {
+            for (j in i + 1 until external.size) {
+                val a = external[i]
+                val b = external[j]
+                val dist = kotlin.math.hypot(a.bodyAnchorX - b.bodyAnchorX, a.bodyAnchorY - b.bodyAnchorY)
+                assertTrue("Body anchors too close: ${a.englishName} & ${b.englishName}", dist >= 0.022f)
+            }
+        }
+        for (i in face.indices) {
+            for (j in i + 1 until face.size) {
+                val a = face[i]
+                val b = face[j]
+                val dist = kotlin.math.hypot(a.faceAnchorX - b.faceAnchorX, a.faceAnchorY - b.faceAnchorY)
+                assertTrue("Face anchors too close: ${a.englishName} & ${b.englishName}", dist >= 0.042f)
+            }
+        }
     }
 
     @Test

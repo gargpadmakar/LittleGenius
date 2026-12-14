@@ -117,16 +117,41 @@ fun MyBodyScreen(
         }
     }
 
+    LaunchedEffect(activeMode, touchSolved, touchStepIndex) {
+        if (activeMode == MyBodyMode.TOUCH_GAME && touchSolved) {
+            delay(1450L)
+            celebrateBurst = false
+            touchSolved = false
+            touchHintMessage = null
+            touchStepIndex = (touchStepIndex + 1) % touchChallenges.size
+        }
+    }
+
+    LaunchedEffect(activeMode, quizSolved, quizIndex) {
+        if (activeMode == MyBodyMode.QUIZ && quizSolved) {
+            delay(1450L)
+            celebrateBurst = false
+            quizSolved = false
+            quizHintIds = emptySet()
+            quizFeedback = null
+            if (quizIndex + 1 >= quizQuestions.size) {
+                quizQuestions = buildBodyQuizQuestions()
+                quizIndex = 0
+            } else {
+                quizIndex++
+            }
+        }
+    }
+
     LaunchedEffect(activeMode, touchStepIndex) {
-        if (activeMode == MyBodyMode.TOUCH_GAME) {
+        if (activeMode == MyBodyMode.TOUCH_GAME && !touchSolved) {
             val target = touchChallenges[touchStepIndex % touchChallenges.size]
             audioEngine.speakEnglish("${target.touchPrompt} Tap it on our friend!")
         }
     }
 
     LaunchedEffect(activeMode, quizIndex) {
-        if (activeMode == MyBodyMode.QUIZ) {
-            val q = quizQuestions[quizIndex % quizQuestions.size]
+        if (activeMode == MyBodyMode.QUIZ && !quizSolved) {
             audioEngine.speakEnglish("Which body part is glowing?")
         }
     }
@@ -148,6 +173,12 @@ fun MyBodyScreen(
         MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE -> activeExploreItem
         MyBodyMode.TOUCH_GAME -> if (touchSolved) touchChallenges[touchStepIndex % touchChallenges.size] else null
         MyBodyMode.QUIZ -> quizQuestions[quizIndex % quizQuestions.size].target
+    }
+
+    val showCalloutOnBody = when (activeMode) {
+        MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE -> true
+        MyBodyMode.TOUCH_GAME -> touchSolved
+        MyBodyMode.QUIZ -> quizSolved
     }
 
     val activeAccent = when (activeMode) {
@@ -189,7 +220,10 @@ fun MyBodyScreen(
                     onClick = {
                         audioEngine.playTap()
                         celebrateBurst = false
+                        touchSolved = false
                         touchHintMessage = null
+                        quizSolved = false
+                        quizHintIds = emptySet()
                         quizFeedback = null
                         activeMode = mode
                     },
@@ -281,16 +315,36 @@ fun MyBodyScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(colors.surfaceElevated)
-                                .padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            val illHintText = when (activeMode) {
+                                MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE -> "Tap any glowing dot or body part"
+                                MyBodyMode.TOUCH_GAME -> "Find & tap: ${touchChallenges[touchStepIndex % touchChallenges.size].englishName}"
+                                MyBodyMode.QUIZ -> "Spot the glowing ring, then tap the answer!"
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = colors.surface.copy(alpha = 0.85f),
+                                border = BorderStroke(1.dp, activeAccent.copy(alpha = 0.30f))
+                            ) {
+                                Text(
+                                    text = illHintText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
                             val illHeight = when {
-                                windowInfo.useTwoPane && currentSection == BodySection.EXTERNAL_BODY -> 330.dp
-                                windowInfo.useTwoPane -> 290.dp
-                                windowInfo.isSmallPhone && currentSection == BodySection.EXTERNAL_BODY -> 250.dp
-                                windowInfo.isSmallPhone -> 220.dp
-                                currentSection == BodySection.EXTERNAL_BODY -> 295.dp
-                                else -> 248.dp
+                                windowInfo.useTwoPane && currentSection == BodySection.EXTERNAL_BODY -> 370.dp
+                                windowInfo.useTwoPane -> 315.dp
+                                windowInfo.isSmallPhone && currentSection == BodySection.EXTERNAL_BODY -> 285.dp
+                                windowInfo.isSmallPhone -> 245.dp
+                                currentSection == BodySection.EXTERNAL_BODY -> 340.dp
+                                else -> 280.dp
                             }
                             HumanBodyIllustration(
                                 section = currentSection,
@@ -298,16 +352,27 @@ fun MyBodyScreen(
                                 highlightedPart = highlightedItem,
                                 highlightAccent = activeAccent,
                                 showHotspotDots = activeMode != MyBodyMode.QUIZ,
+                                showLabelCallout = showCalloutOnBody,
                                 onPartTapped = when (activeMode) {
                                     MyBodyMode.EXPLORE_BODY -> { tapped ->
                                         audioEngine.playTap()
                                         val idx = bodyParts.indexOfFirst { it.id == tapped.id }
-                                        if (idx >= 0) bodyIndex = idx
+                                        if (idx >= 0) {
+                                            if (bodyIndex == idx || !autoSpeakOnCard) {
+                                                audioEngine.speakEnglish("${tapped.spokenEnglish} ${tapped.funActionPrompt}")
+                                            }
+                                            bodyIndex = idx
+                                        }
                                     }
                                     MyBodyMode.EXPLORE_FACE -> { tapped ->
                                         audioEngine.playTap()
                                         val idx = faceParts.indexOfFirst { it.id == tapped.id }
-                                        if (idx >= 0) faceIndex = idx
+                                        if (idx >= 0) {
+                                            if (faceIndex == idx || !autoSpeakOnCard) {
+                                                audioEngine.speakEnglish("${tapped.spokenEnglish} ${tapped.funActionPrompt}")
+                                            }
+                                            faceIndex = idx
+                                        }
                                     }
                                     MyBodyMode.TOUCH_GAME -> { tapped ->
                                         if (!touchSolved) {
@@ -319,13 +384,6 @@ fun MyBodyScreen(
                                                 audioEngine.playStar()
                                                 audioEngine.speakEnglish("Yay! ${target.englishName}! Great job!")
                                                 onEarnStar(target.id, LearningCategory.MY_BODY, 2)
-                                                scope.launch {
-                                                    delay(1500L)
-                                                    celebrateBurst = false
-                                                    touchSolved = false
-                                                    touchHintMessage = null
-                                                    touchStepIndex = (touchStepIndex + 1) % touchChallenges.size
-                                                }
                                             } else {
                                                 audioEngine.playGentleHint()
                                                 touchHintMessage = "That's ${tapped.englishName}! Can you ${target.touchPrompt.lowercase()}"
@@ -333,7 +391,10 @@ fun MyBodyScreen(
                                             }
                                         }
                                     }
-                                    MyBodyMode.QUIZ -> null
+                                    MyBodyMode.QUIZ -> { _ ->
+                                        audioEngine.playTap()
+                                        quizFeedback = "Tap the matching answer card below!"
+                                    }
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -459,19 +520,6 @@ fun MyBodyScreen(
                                                         audioEngine.playStar()
                                                         audioEngine.speakEnglish("Yay! ${option.englishName}!")
                                                         onEarnStar(option.id, LearningCategory.MY_BODY, 2)
-                                                        scope.launch {
-                                                            delay(1450L)
-                                                            celebrateBurst = false
-                                                            quizSolved = false
-                                                            quizHintIds = emptySet()
-                                                            quizFeedback = null
-                                                            if (quizIndex + 1 >= quizQuestions.size) {
-                                                                quizQuestions = buildBodyQuizQuestions()
-                                                                quizIndex = 0
-                                                            } else {
-                                                                quizIndex++
-                                                            }
-                                                        }
                                                     } else {
                                                         audioEngine.playGentleHint()
                                                         quizHintIds = quizHintIds + option.id
@@ -804,8 +852,9 @@ private data class BodyQuizQuestion(
 private fun buildTouchChallenges(): List<BodyPartItem> {
     val priorityIds = listOf(
         "body_nose", "body_head", "body_eyes", "body_ears",
-        "body_hands", "body_knees", "body_feet", "body_stomach",
-        "body_shoulders", "body_mouth"
+        "body_hands", "body_fingers", "body_elbows", "body_knees",
+        "body_feet", "body_toes", "body_stomach", "body_shoulders",
+        "body_cheeks", "body_eyebrows", "body_chin"
     )
     val mapped = priorityIds.mapNotNull { id ->
         CurriculumCatalog.allBodyParts.firstOrNull { it.id == id }
@@ -814,9 +863,16 @@ private fun buildTouchChallenges(): List<BodyPartItem> {
 }
 
 private fun buildBodyQuizQuestions(): List<BodyQuizQuestion> {
-    val pool = CurriculumCatalog.externalBodyParts.shuffled().take(6)
+    val bodyTargets = CurriculumCatalog.externalBodyParts.shuffled().take(4)
+    val faceOnlyTargets = CurriculumCatalog.faceParts.filter { !it.inExternalBody }.shuffled().take(2)
+    val pool = (bodyTargets + faceOnlyTargets).shuffled()
     return pool.map { target ->
-        val distractors = CurriculumCatalog.externalBodyParts
+        val candidatePool = if (target.inFaceParts && !target.inExternalBody) {
+            CurriculumCatalog.faceParts
+        } else {
+            CurriculumCatalog.externalBodyParts
+        }
+        val distractors = candidatePool
             .filter { it.id != target.id }
             .shuffled()
             .take(2)
