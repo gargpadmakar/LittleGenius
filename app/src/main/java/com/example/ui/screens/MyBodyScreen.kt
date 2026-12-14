@@ -29,9 +29,11 @@ import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
 import com.example.data.curriculum.CurriculumCatalog
 import com.example.domain.model.BodyPartItem
+import com.example.domain.model.BodySafetyZoneLevel
 import com.example.domain.model.BodySection
 import com.example.domain.model.LearningCategory
 import com.example.domain.model.MascotMood
+import com.example.domain.model.TouchSafetyType
 import com.example.ui.components.ConfettiAndStarsBurst
 import com.example.ui.components.FlashcardControlsBar
 import com.example.ui.components.HumanBodyIllustration
@@ -44,6 +46,7 @@ import kotlinx.coroutines.launch
 private enum class MyBodyMode(val id: String, val label: String) {
     EXPLORE_BODY("explore_body", "Body Parts"),
     EXPLORE_FACE("explore_face", "Face Parts"),
+    SAFE_TOUCH("safe_touch", "Good & Bad Touch"),
     TOUCH_GAME("touch_game", "Touch & Play"),
     QUIZ("quiz", "Body Quiz")
 }
@@ -85,6 +88,18 @@ fun MyBodyScreen(
     var quizSolved by remember { mutableStateOf(false) }
     var quizHintIds by remember { mutableStateOf(emptySet<String>()) }
     var quizFeedback by remember { mutableStateOf<String?>(null) }
+
+    // Safe Touch (Good Touch & Bad Touch) state
+    val safetyZones = CurriculumCatalog.bodySafetyZones
+    val safetyRules = CurriculumCatalog.bodySafetyRules
+    val safeTouchScenarios = CurriculumCatalog.safeTouchScenarios
+    var safetySubTab by remember { mutableStateOf(SafeTouchSubTab.BODY_ZONES) }
+    var safetyZoneIndex by remember { mutableIntStateOf(0) }
+    var scenarioIndex by remember { mutableIntStateOf(0) }
+    var safetyQuizQuestions by remember { mutableStateOf(safeTouchScenarios.shuffled()) }
+    var safetyQuizIndex by remember { mutableIntStateOf(0) }
+    var safetyQuizSolved by remember { mutableStateOf(false) }
+    var safetyQuizWrongAttempted by remember { mutableStateOf(false) }
 
     var celebrateBurst by remember { mutableStateOf(false) }
 
@@ -150,6 +165,40 @@ fun MyBodyScreen(
         }
     }
 
+    LaunchedEffect(activeMode, safetyQuizSolved, safetyQuizIndex, safetySubTab) {
+        if (activeMode == MyBodyMode.SAFE_TOUCH &&
+            safetySubTab == SafeTouchSubTab.SAFETY_QUIZ &&
+            safetyQuizSolved
+        ) {
+            delay(1500L)
+            celebrateBurst = false
+            safetyQuizSolved = false
+            safetyQuizWrongAttempted = false
+            if (safetyQuizIndex + 1 >= safetyQuizQuestions.size) {
+                safetyQuizQuestions = safeTouchScenarios.shuffled()
+                safetyQuizIndex = 0
+            } else {
+                safetyQuizIndex++
+            }
+        }
+    }
+
+    LaunchedEffect(activeMode) {
+        if (activeMode == MyBodyMode.SAFE_TOUCH && autoSpeakOnCard) {
+            audioEngine.speakEnglish("Let's learn Good Touch and Bad Touch! Tap any zone on our friend!")
+        }
+    }
+
+    LaunchedEffect(activeMode, safetySubTab, safetyQuizIndex) {
+        if (activeMode == MyBodyMode.SAFE_TOUCH &&
+            safetySubTab == SafeTouchSubTab.SAFETY_QUIZ &&
+            !safetyQuizSolved
+        ) {
+            val question = safetyQuizQuestions[safetyQuizIndex % safetyQuizQuestions.size]
+            audioEngine.speakEnglish("${question.situation} Is this Good Touch or Bad Touch?")
+        }
+    }
+
     LaunchedEffect(activeMode, quizIndex) {
         if (activeMode == MyBodyMode.QUIZ && !quizSolved) {
             audioEngine.speakEnglish("Which body part is glowing?")
@@ -166,23 +215,40 @@ fun MyBodyScreen(
             val target = quizQuestions[quizIndex % quizQuestions.size].target
             if (target.inFaceParts && !target.inExternalBody) BodySection.FACE_PARTS else BodySection.EXTERNAL_BODY
         }
-        MyBodyMode.EXPLORE_BODY -> BodySection.EXTERNAL_BODY
+        MyBodyMode.EXPLORE_BODY, MyBodyMode.SAFE_TOUCH -> BodySection.EXTERNAL_BODY
     }
 
     val highlightedItem: BodyPartItem? = when (activeMode) {
         MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE -> activeExploreItem
         MyBodyMode.TOUCH_GAME -> if (touchSolved) touchChallenges[touchStepIndex % touchChallenges.size] else null
         MyBodyMode.QUIZ -> quizQuestions[quizIndex % quizQuestions.size].target
+        MyBodyMode.SAFE_TOUCH -> null
     }
 
     val showCalloutOnBody = when (activeMode) {
         MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE -> true
+        MyBodyMode.SAFE_TOUCH -> safetySubTab == SafeTouchSubTab.BODY_ZONES
         MyBodyMode.TOUCH_GAME -> touchSolved
         MyBodyMode.QUIZ -> quizSolved
     }
 
     val activeAccent = when (activeMode) {
         MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE -> colors.flashcardAccent(activeExploreItem.accentColor)
+        MyBodyMode.SAFE_TOUCH -> when (safetySubTab) {
+            SafeTouchSubTab.BODY_ZONES -> {
+                val activeZone = safetyZones[safetyZoneIndex % safetyZones.size]
+                when (activeZone.zoneLevel) {
+                    BodySafetyZoneLevel.SAFE -> colors.success
+                    BodySafetyZoneLevel.ASK_FIRST -> colors.warning
+                    BodySafetyZoneLevel.PRIVATE_NO_TOUCH -> colors.danger
+                }
+            }
+            SafeTouchSubTab.SCENARIO_CARDS -> {
+                val activeScenario = safeTouchScenarios[scenarioIndex % safeTouchScenarios.size]
+                if (activeScenario.safetyType == TouchSafetyType.GOOD_TOUCH) colors.success else colors.danger
+            }
+            SafeTouchSubTab.SAFETY_QUIZ -> colors.secondary
+        }
         MyBodyMode.TOUCH_GAME -> colors.secondary
         MyBodyMode.QUIZ -> colors.primary
     }
@@ -225,6 +291,8 @@ fun MyBodyScreen(
                         quizSolved = false
                         quizHintIds = emptySet()
                         quizFeedback = null
+                        safetyQuizSolved = false
+                        safetyQuizWrongAttempted = false
                         activeMode = mode
                     },
                     shape = RoundedCornerShape(50),
@@ -262,6 +330,25 @@ fun MyBodyScreen(
                 val bannerMessage = when (activeMode) {
                     MyBodyMode.EXPLORE_BODY -> "${activeExploreItem.englishName} (${activeExploreItem.hindiName}) — Tap any part on our friend!"
                     MyBodyMode.EXPLORE_FACE -> "${activeExploreItem.englishName} (${activeExploreItem.hindiName}) — Tap any face part!"
+                    MyBodyMode.SAFE_TOUCH -> when (safetySubTab) {
+                        SafeTouchSubTab.BODY_ZONES -> {
+                            val zone = safetyZones[safetyZoneIndex % safetyZones.size]
+                            "${zone.englishTitle} (${zone.hindiTitle}) — ${zone.zoneLevel.englishLabel}!"
+                        }
+                        SafeTouchSubTab.SCENARIO_CARDS -> {
+                            val card = safeTouchScenarios[scenarioIndex % safeTouchScenarios.size]
+                            "${card.safetyType.englishLabel}: ${card.englishTitle}"
+                        }
+                        SafeTouchSubTab.SAFETY_QUIZ -> {
+                            if (safetyQuizSolved) {
+                                "Super smart! You know how to stay safe!"
+                            } else if (safetyQuizWrongAttempted) {
+                                "Think gently: Does it feel happy & safe, or private & uncomfortable?"
+                            } else {
+                                "Listen & decide: Is it Good Touch or Bad Touch?"
+                            }
+                        }
+                    }
                     MyBodyMode.TOUCH_GAME -> {
                         val target = touchChallenges[touchStepIndex % touchChallenges.size]
                         touchHintMessage ?: target.touchPrompt
@@ -272,9 +359,10 @@ fun MyBodyScreen(
                 }
 
                 val bannerMood = when {
-                    touchSolved || quizSolved -> MascotMood.CELEBRATING
-                    touchHintMessage != null || quizFeedback != null -> MascotMood.ENCOURAGING
-                    activeMode == MyBodyMode.TOUCH_GAME || activeMode == MyBodyMode.QUIZ -> MascotMood.THINKING
+                    touchSolved || quizSolved || safetyQuizSolved -> MascotMood.CELEBRATING
+                    touchHintMessage != null || quizFeedback != null || safetyQuizWrongAttempted -> MascotMood.ENCOURAGING
+                    activeMode == MyBodyMode.TOUCH_GAME || activeMode == MyBodyMode.QUIZ ||
+                        (activeMode == MyBodyMode.SAFE_TOUCH && safetySubTab == SafeTouchSubTab.SAFETY_QUIZ) -> MascotMood.THINKING
                     else -> MascotMood.HAPPY_JUMP
                 }
 
@@ -288,6 +376,18 @@ fun MyBodyScreen(
                         when (activeMode) {
                             MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE ->
                                 audioEngine.speakEnglish("${activeExploreItem.spokenEnglish} ${activeExploreItem.funActionPrompt}")
+                            MyBodyMode.SAFE_TOUCH -> when (safetySubTab) {
+                                SafeTouchSubTab.BODY_ZONES ->
+                                    audioEngine.speakEnglish(safetyZones[safetyZoneIndex % safetyZones.size].spokenEnglish)
+                                SafeTouchSubTab.SCENARIO_CARDS -> {
+                                    val card = safeTouchScenarios[scenarioIndex % safeTouchScenarios.size]
+                                    audioEngine.speakEnglish("${card.spokenEnglish} ${card.actionAdvice}")
+                                }
+                                SafeTouchSubTab.SAFETY_QUIZ -> {
+                                    val q = safetyQuizQuestions[safetyQuizIndex % safetyQuizQuestions.size]
+                                    audioEngine.speakEnglish("${q.situation} Is this Good Touch or Bad Touch?")
+                                }
+                            }
                             MyBodyMode.TOUCH_GAME -> {
                                 val target = touchChallenges[touchStepIndex % touchChallenges.size]
                                 audioEngine.speakEnglish(target.touchPrompt)
@@ -321,6 +421,11 @@ fun MyBodyScreen(
                         ) {
                             val illHintText = when (activeMode) {
                                 MyBodyMode.EXPLORE_BODY, MyBodyMode.EXPLORE_FACE -> "Tap any glowing dot or body part"
+                                MyBodyMode.SAFE_TOUCH -> if (safetySubTab == SafeTouchSubTab.BODY_ZONES) {
+                                    "Green = Safe · Yellow = Ask First · Red = Swimsuit Private"
+                                } else {
+                                    "Your body is special & safe!"
+                                }
                                 MyBodyMode.TOUCH_GAME -> "Find & tap: ${touchChallenges[touchStepIndex % touchChallenges.size].englishName}"
                                 MyBodyMode.QUIZ -> "Spot the glowing ring, then tap the answer!"
                             }
@@ -346,13 +451,31 @@ fun MyBodyScreen(
                                 currentSection == BodySection.EXTERNAL_BODY -> 340.dp
                                 else -> 280.dp
                             }
+                            val isSafetyOverlayVisible = activeMode == MyBodyMode.SAFE_TOUCH &&
+                                safetySubTab == SafeTouchSubTab.BODY_ZONES
                             HumanBodyIllustration(
                                 section = currentSection,
                                 interactiveParts = interactivePool,
                                 highlightedPart = highlightedItem,
                                 highlightAccent = activeAccent,
-                                showHotspotDots = activeMode != MyBodyMode.QUIZ,
+                                showHotspotDots = activeMode != MyBodyMode.QUIZ && activeMode != MyBodyMode.SAFE_TOUCH,
                                 showLabelCallout = showCalloutOnBody,
+                                safetyZones = if (isSafetyOverlayVisible) safetyZones else emptyList(),
+                                highlightedSafetyZone = if (isSafetyOverlayVisible) {
+                                    safetyZones[safetyZoneIndex % safetyZones.size]
+                                } else {
+                                    null
+                                },
+                                onSafetyZoneTapped = if (isSafetyOverlayVisible) { tappedZone ->
+                                    audioEngine.playTap()
+                                    val idx = safetyZones.indexOfFirst { it.id == tappedZone.id }
+                                    if (idx >= 0) {
+                                        safetyZoneIndex = idx
+                                        audioEngine.speakEnglish(tappedZone.spokenEnglish)
+                                    }
+                                } else {
+                                    null
+                                },
                                 onPartTapped = when (activeMode) {
                                     MyBodyMode.EXPLORE_BODY -> { tapped ->
                                         audioEngine.playTap()
@@ -374,6 +497,7 @@ fun MyBodyScreen(
                                             faceIndex = idx
                                         }
                                     }
+                                    MyBodyMode.SAFE_TOUCH -> null
                                     MyBodyMode.TOUCH_GAME -> { tapped ->
                                         if (!touchSolved) {
                                             val target = touchChallenges[touchStepIndex % touchChallenges.size]
@@ -420,6 +544,64 @@ fun MyBodyScreen(
                                     audioEngine.playTap()
                                     audioEngine.speakHindiAlwaysIfVoiceOn(activeExploreItem.spokenHindi)
                                 },
+                                modifier = mod
+                            )
+                        }
+
+                        MyBodyMode.SAFE_TOUCH -> {
+                            SafeTouchLearningPane(
+                                activeSubTab = safetySubTab,
+                                onSubTabSelected = { newTab ->
+                                    safetySubTab = newTab
+                                    celebrateBurst = false
+                                    safetyQuizSolved = false
+                                    safetyQuizWrongAttempted = false
+                                    if (newTab == SafeTouchSubTab.BODY_ZONES && autoSpeakOnCard) {
+                                        audioEngine.speakEnglish(safetyZones[safetyZoneIndex % safetyZones.size].spokenEnglish)
+                                    } else if (newTab == SafeTouchSubTab.SCENARIO_CARDS && autoSpeakOnCard) {
+                                        audioEngine.speakEnglish(safeTouchScenarios[scenarioIndex % safeTouchScenarios.size].spokenEnglish)
+                                    }
+                                },
+                                safetyZones = safetyZones,
+                                selectedZoneIndex = safetyZoneIndex,
+                                onZoneSelected = { idx -> safetyZoneIndex = idx },
+                                safetyRules = safetyRules,
+                                scenarios = safeTouchScenarios,
+                                scenarioIndex = scenarioIndex,
+                                onScenarioIndexChanged = { idx ->
+                                    scenarioIndex = idx
+                                    if (autoSpeakOnCard) {
+                                        audioEngine.speakEnglish(safeTouchScenarios[idx % safeTouchScenarios.size].spokenEnglish)
+                                    }
+                                },
+                                quizQuestions = safetyQuizQuestions,
+                                quizIndex = safetyQuizIndex,
+                                quizSolved = safetyQuizSolved,
+                                quizWrongAttempted = safetyQuizWrongAttempted,
+                                onQuizAnswer = { selectedType ->
+                                    val question = safetyQuizQuestions[safetyQuizIndex % safetyQuizQuestions.size]
+                                    if (selectedType == question.safetyType) {
+                                        safetyQuizSolved = true
+                                        safetyQuizWrongAttempted = false
+                                        celebrateBurst = true
+                                        audioEngine.playStar()
+                                        audioEngine.speakEnglish("Great job! ${question.actionAdvice}")
+                                        onEarnStar(question.id, LearningCategory.MY_BODY, 2)
+                                    } else {
+                                        safetyQuizWrongAttempted = true
+                                        audioEngine.playGentleHint()
+                                        audioEngine.speakEnglish("Think gently and try again!")
+                                    }
+                                },
+                                onRestartQuiz = {
+                                    safetyQuizQuestions = safeTouchScenarios.shuffled()
+                                    safetyQuizIndex = 0
+                                    safetyQuizSolved = false
+                                    safetyQuizWrongAttempted = false
+                                    celebrateBurst = false
+                                },
+                                isSmallPhone = windowInfo.isSmallPhone,
+                                audioEngine = audioEngine,
                                 modifier = mod
                             )
                         }

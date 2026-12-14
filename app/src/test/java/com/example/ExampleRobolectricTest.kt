@@ -2,10 +2,15 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.curriculum.CurriculumCatalog
 import org.junit.Assert.assertEquals
@@ -49,6 +54,32 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("start_learning_button").assertIsDisplayed().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("abcd_flashcard").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Apple").assertIsDisplayed()
+        composeTestRule.onNodeWithText("A for Apple").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `my body screen displays good touch and bad touch interactive tabs`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(hasTestTag("home_tile_my_body"))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("home_tile_my_body").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("body_mode_safe_touch").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("safe_touch_pane").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("safety_zone_detail_card").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("safety_three_rules_card").performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("safety_tab_cards").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("safe_touch_scenario_card").performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("safety_tab_quiz").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("safety_quiz_good_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("safety_quiz_bad_button").performScrollTo().assertIsDisplayed()
     }
 }

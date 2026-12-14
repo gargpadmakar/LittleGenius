@@ -293,7 +293,7 @@ fun HomeScreen(
                 id = "my_body",
                 categoryId = LearningCategory.MY_BODY.id,
                 title = "My Body",
-                subtitle = "Body & Face Parts",
+                subtitle = "Parts & Safe Touch",
                 badge = "24",
                 illustrationKey = "body_hero",
                 containerColor = colors.secondaryContainer,

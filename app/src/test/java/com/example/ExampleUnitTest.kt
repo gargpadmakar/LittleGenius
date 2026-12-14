@@ -333,6 +333,42 @@ class ExampleUnitTest {
     }
 
     @Test
+    fun `body safety catalog includes swimsuit zones, 3 safety rules, and balanced good vs bad touch scenarios`() {
+        val zones = CurriculumCatalog.bodySafetyZones
+        assertEquals(7, zones.size)
+        assertTrue(zones.any { it.zoneLevel == com.example.domain.model.BodySafetyZoneLevel.SAFE })
+        assertTrue(zones.any { it.zoneLevel == com.example.domain.model.BodySafetyZoneLevel.ASK_FIRST })
+        assertEquals(2, zones.count { it.zoneLevel == com.example.domain.model.BodySafetyZoneLevel.PRIVATE_NO_TOUCH })
+        zones.forEach { z ->
+            assertTrue(z.hindiTitle.isNotBlank())
+            assertTrue(z.ruleSummary.isNotBlank())
+            assertTrue(z.hindiSummary.isNotBlank())
+            assertTrue(z.anchorX in 0f..1f && z.anchorY in 0f..1f)
+        }
+
+        val rules = CurriculumCatalog.bodySafetyRules
+        assertEquals(3, rules.size)
+        assertEquals(listOf(1, 2, 3), rules.map { it.stepNumber })
+        rules.forEach { r ->
+            assertTrue(r.hindiTitle.isNotBlank())
+            assertTrue(r.spokenEnglish.isNotBlank())
+            assertTrue(r.spokenHindi.isNotBlank())
+        }
+
+        val scenarios = CurriculumCatalog.safeTouchScenarios
+        assertEquals(8, scenarios.size)
+        assertEquals(4, scenarios.count { it.safetyType == com.example.domain.model.TouchSafetyType.GOOD_TOUCH })
+        assertEquals(4, scenarios.count { it.safetyType == com.example.domain.model.TouchSafetyType.BAD_TOUCH })
+        scenarios.forEach { s ->
+            assertTrue(s.hindiTitle.isNotBlank())
+            assertTrue(s.situation.isNotBlank())
+            assertTrue(s.hindiSituation.isNotBlank())
+            assertTrue(s.actionAdvice.isNotBlank())
+            assertTrue(s.hindiActionAdvice.isNotBlank())
+        }
+    }
+
+    @Test
     fun `multiplication tables cover 1 to 10 accurately and scale cleanly up to 20`() {
         val defaultTables = CurriculumCatalog.defaultMultiplicationTables
         assertEquals(10, defaultTables.size)

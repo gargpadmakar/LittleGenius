@@ -720,4 +720,8 @@ object CurriculumCatalog {
     val firstWords get() = AdvancedCurriculumCatalog.firstWords
     val simpleSentences get() = AdvancedCurriculumCatalog.simpleSentences
     val gardenRewards get() = AdvancedCurriculumCatalog.gardenRewards
+
+    val bodySafetyZones get() = BodySafetyCatalog.bodySafetyZones
+    val bodySafetyRules get() = BodySafetyCatalog.bodySafetyRules
+    val safeTouchScenarios get() = BodySafetyCatalog.safeTouchScenarios
 }

@@ -204,6 +204,9 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── android-ci.yml                              # GitHub Actions CI/CD (Unit Tests + APK Build)
 ├── docs/
 │   └── screenshots/                                    # UI showcase images for README gallery
 ├── app/
@@ -320,8 +323,16 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
    ```bash
    ./gradlew assembleDebug
    ```
+   Output APK location: `app/build/outputs/apk/debug/app-debug.apk`
 3. **Run on Emulator or Physical Android Device**:
    Open the project in Android Studio, sync Gradle, select an Android `API 24+` target, and click **Run (`app`)**.
+
+### GitHub Actions CI/CD & Automated APK Builds
+
+The workflow at `.github/workflows/android-ci.yml` automatically:
+- Runs all JVM unit & Robolectric tests (`:app:testDebugUnitTest`) and uploads the test report on every push, pull request, or manual `workflow_dispatch`.
+- Builds and uploads **`little-genius-debug-apk`** as a downloadable workflow artifact (`app/build/outputs/apk/debug/*.apk`).
+- Publishes a **GitHub Release** with the APK attached whenever a version tag (`v*`) is pushed (supports optional `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets for signed release APKs).
 
 > **Note:** Little Genius works **100% offline** out of the box—no API keys, cloud credentials, or external backend configuration are required to build or run the core learning experience.
 

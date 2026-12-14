@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.domain.model.BodyPartItem
+import com.example.domain.model.BodySafetyZone
+import com.example.domain.model.BodySafetyZoneLevel
 import com.example.domain.model.BodySection
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.DevanagariFontFamily
@@ -88,6 +91,9 @@ fun HumanBodyIllustration(
     onPartTapped: ((BodyPartItem) -> Unit)? = null,
     showHotspotDots: Boolean = true,
     showLabelCallout: Boolean = true,
+    safetyZones: List<BodySafetyZone> = emptyList(),
+    highlightedSafetyZone: BodySafetyZone? = null,
+    onSafetyZoneTapped: ((BodySafetyZone) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val animationsActive = LocalAnimationsActive.current
@@ -124,11 +130,13 @@ fun HumanBodyIllustration(
     }
 
     val targetX = when {
+        highlightedSafetyZone != null -> highlightedSafetyZone.anchorX
         highlightedPart == null -> 0.5f
         section == BodySection.FACE_PARTS -> highlightedPart.faceAnchorX
         else -> highlightedPart.bodyAnchorX
     }
     val targetY = when {
+        highlightedSafetyZone != null -> highlightedSafetyZone.anchorY
         highlightedPart == null -> 0.5f
         section == BodySection.FACE_PARTS -> highlightedPart.faceAnchorY
         else -> highlightedPart.bodyAnchorY
@@ -145,29 +153,44 @@ fun HumanBodyIllustration(
         label = "anchor_y"
     )
 
-    val tapModifier = if (onPartTapped != null && interactiveParts.isNotEmpty()) {
-        Modifier.pointerInput(section, interactiveParts) {
-            detectTapGestures { offset ->
-                val w = size.width.toFloat().coerceAtLeast(1f)
-                val h = size.height.toFloat().coerceAtLeast(1f)
-                val s = minOf(w, h)
-                val ox = (w - s) * 0.5f
-                val oy = (h - s) * 0.5f
-                val nx = ((offset.x - ox) / s).coerceIn(0f, 1f)
-                val ny = ((offset.y - oy) / s).coerceIn(0f, 1f)
-                val nearest = findNearestBodyPart(
-                    nx = nx,
-                    ny = ny,
-                    section = section,
-                    candidates = interactiveParts
-                )
-                if (nearest != null) {
-                    onPartTapped(nearest)
+    val tapModifier = when {
+        onSafetyZoneTapped != null && safetyZones.isNotEmpty() -> {
+            Modifier.pointerInput(safetyZones) {
+                detectTapGestures { offset ->
+                    val w = size.width.toFloat().coerceAtLeast(1f)
+                    val h = size.height.toFloat().coerceAtLeast(1f)
+                    val s = minOf(w, h)
+                    val ox = (w - s) * 0.5f
+                    val oy = (h - s) * 0.5f
+                    val nx = ((offset.x - ox) / s).coerceIn(0f, 1f)
+                    val ny = ((offset.y - oy) / s).coerceIn(0f, 1f)
+                    findNearestSafetyZone(nx, ny, safetyZones)?.let { onSafetyZoneTapped(it) }
                 }
             }
         }
-    } else {
-        Modifier
+        onPartTapped != null && interactiveParts.isNotEmpty() -> {
+            Modifier.pointerInput(section, interactiveParts) {
+                detectTapGestures { offset ->
+                    val w = size.width.toFloat().coerceAtLeast(1f)
+                    val h = size.height.toFloat().coerceAtLeast(1f)
+                    val s = minOf(w, h)
+                    val ox = (w - s) * 0.5f
+                    val oy = (h - s) * 0.5f
+                    val nx = ((offset.x - ox) / s).coerceIn(0f, 1f)
+                    val ny = ((offset.y - oy) / s).coerceIn(0f, 1f)
+                    val nearest = findNearestBodyPart(
+                        nx = nx,
+                        ny = ny,
+                        section = section,
+                        candidates = interactiveParts
+                    )
+                    if (nearest != null) {
+                        onPartTapped(nearest)
+                    }
+                }
+            }
+        }
+        else -> Modifier
     }
 
     val desc = if (section == BodySection.FACE_PARTS) {
@@ -241,52 +264,156 @@ fun HumanBodyIllustration(
             fun px(nx: Float): Float = ox + nx * s
             fun py(ny: Float): Float = oy + ny * s
 
-            // Interactive hotspot pins directly over calibrated baby landmarks
-            if (showHotspotDots) {
-                interactiveParts.forEach { item ->
-                    val ax = if (section == BodySection.FACE_PARTS) item.faceAnchorX else item.bodyAnchorX
-                    val ay = if (section == BodySection.FACE_PARTS) item.faceAnchorY else item.bodyAnchorY
-                    val isSelected = item.id == highlightedPart?.id
-                    if (!isSelected) {
-                        drawHotspotPin(Offset(px(ax), py(ay)), s, colors.surface, highlightAccent)
-                        if (item.id in SymmetricBodyIds && ax < 0.47f) {
-                            drawHotspotPin(Offset(px(1f - ax), py(ay)), s, colors.surface, highlightAccent)
+            if (safetyZones.isNotEmpty()) {
+                // Soft dashed protective shields illustrating the Swimsuit Rule over covered areas
+                val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
+                val chestRectTopLeft = Offset(px(0.382f), py(0.305f))
+                val chestRectSize = Size(s * 0.236f, s * 0.145f)
+                drawRoundRect(
+                    color = colors.danger.copy(alpha = 0.14f),
+                    topLeft = chestRectTopLeft,
+                    size = chestRectSize,
+                    cornerRadius = CornerRadius(s * 0.036f, s * 0.036f)
+                )
+                drawRoundRect(
+                    color = colors.danger.copy(alpha = 0.72f),
+                    topLeft = chestRectTopLeft,
+                    size = chestRectSize,
+                    cornerRadius = CornerRadius(s * 0.036f, s * 0.036f),
+                    style = Stroke(width = 2.dp.toPx(), pathEffect = dash)
+                )
+
+                val shortsRectTopLeft = Offset(px(0.372f), py(0.558f))
+                val shortsRectSize = Size(s * 0.256f, s * 0.155f)
+                drawRoundRect(
+                    color = colors.danger.copy(alpha = 0.14f),
+                    topLeft = shortsRectTopLeft,
+                    size = shortsRectSize,
+                    cornerRadius = CornerRadius(s * 0.036f, s * 0.036f)
+                )
+                drawRoundRect(
+                    color = colors.danger.copy(alpha = 0.72f),
+                    topLeft = shortsRectTopLeft,
+                    size = shortsRectSize,
+                    cornerRadius = CornerRadius(s * 0.036f, s * 0.036f),
+                    style = Stroke(width = 2.dp.toPx(), pathEffect = dash)
+                )
+
+                // Color-coded zone hotspot pins
+                safetyZones.forEach { zone ->
+                    val pinColor = when (zone.zoneLevel) {
+                        BodySafetyZoneLevel.SAFE -> colors.success
+                        BodySafetyZoneLevel.ASK_FIRST -> colors.warning
+                        BodySafetyZoneLevel.PRIVATE_NO_TOUCH -> colors.danger
+                    }
+                    if (zone.id != highlightedSafetyZone?.id) {
+                        drawHotspotPin(Offset(px(zone.anchorX), py(zone.anchorY)), s, colors.surface, pinColor)
+                        if (zone.isSymmetric && zone.anchorX < 0.47f) {
+                            drawHotspotPin(Offset(px(1f - zone.anchorX), py(zone.anchorY)), s, colors.surface, pinColor)
                         }
                     }
                 }
-            }
 
-            // Highlighted pulsing focus halo + pointer callout
-            if (highlightedPart != null) {
-                val baseRadius = s * (if (section == BodySection.FACE_PARTS) 0.048f else 0.036f)
-                val ringRadius = baseRadius * (1f + pulse * 0.18f)
-                val activePos = Offset(px(animX), py(animY))
-                drawHighlightHalo(activePos, ringRadius, highlightAccent)
-
-                if (highlightedPart.id in SymmetricBodyIds && animX < 0.47f) {
-                    val mirroredPos = Offset(px(1f - animX), py(animY))
-                    drawHighlightHalo(mirroredPos, ringRadius, highlightAccent)
+                if (highlightedSafetyZone != null) {
+                    val zoneAccent = when (highlightedSafetyZone.zoneLevel) {
+                        BodySafetyZoneLevel.SAFE -> colors.success
+                        BodySafetyZoneLevel.ASK_FIRST -> colors.warning
+                        BodySafetyZoneLevel.PRIVATE_NO_TOUCH -> colors.danger
+                    }
+                    val ringRadius = s * 0.040f * (1f + pulse * 0.18f)
+                    val activePos = Offset(px(animX), py(animY))
+                    drawHighlightHalo(activePos, ringRadius, zoneAccent)
+                    if (highlightedSafetyZone.isSymmetric && animX < 0.47f) {
+                        drawHighlightHalo(Offset(px(1f - animX), py(animY)), ringRadius, zoneAccent)
+                    }
+                    if (showLabelCallout) {
+                        drawPartCallout(
+                            anchor = activePos,
+                            anchorNormX = animX,
+                            squareLeft = ox,
+                            squareSize = s,
+                            ringRadius = ringRadius,
+                            canvasWidth = w,
+                            canvasHeight = h,
+                            label = "${highlightedSafetyZone.zoneLevel.hindiLabel}",
+                            accent = zoneAccent,
+                            pillBackground = colors.surface.copy(alpha = 0.96f),
+                            textColor = colors.textPrimary,
+                            textMeasurer = textMeasurer
+                        )
+                    }
+                }
+            } else {
+                // Interactive hotspot pins directly over calibrated baby landmarks
+                if (showHotspotDots) {
+                    interactiveParts.forEach { item ->
+                        val ax = if (section == BodySection.FACE_PARTS) item.faceAnchorX else item.bodyAnchorX
+                        val ay = if (section == BodySection.FACE_PARTS) item.faceAnchorY else item.bodyAnchorY
+                        val isSelected = item.id == highlightedPart?.id
+                        if (!isSelected) {
+                            drawHotspotPin(Offset(px(ax), py(ay)), s, colors.surface, highlightAccent)
+                            if (item.id in SymmetricBodyIds && ax < 0.47f) {
+                                drawHotspotPin(Offset(px(1f - ax), py(ay)), s, colors.surface, highlightAccent)
+                            }
+                        }
+                    }
                 }
 
-                if (showLabelCallout) {
-                    drawPartCallout(
-                        anchor = activePos,
-                        anchorNormX = animX,
-                        squareLeft = ox,
-                        squareSize = s,
-                        ringRadius = ringRadius,
-                        canvasWidth = w,
-                        canvasHeight = h,
-                        label = "${highlightedPart.englishName} · ${highlightedPart.hindiName}",
-                        accent = highlightAccent,
-                        pillBackground = colors.surface.copy(alpha = 0.96f),
-                        textColor = colors.textPrimary,
-                        textMeasurer = textMeasurer
-                    )
+                // Highlighted pulsing focus halo + pointer callout
+                if (highlightedPart != null) {
+                    val baseRadius = s * (if (section == BodySection.FACE_PARTS) 0.048f else 0.036f)
+                    val ringRadius = baseRadius * (1f + pulse * 0.18f)
+                    val activePos = Offset(px(animX), py(animY))
+                    drawHighlightHalo(activePos, ringRadius, highlightAccent)
+
+                    if (highlightedPart.id in SymmetricBodyIds && animX < 0.47f) {
+                        val mirroredPos = Offset(px(1f - animX), py(animY))
+                        drawHighlightHalo(mirroredPos, ringRadius, highlightAccent)
+                    }
+
+                    if (showLabelCallout) {
+                        drawPartCallout(
+                            anchor = activePos,
+                            anchorNormX = animX,
+                            squareLeft = ox,
+                            squareSize = s,
+                            ringRadius = ringRadius,
+                            canvasWidth = w,
+                            canvasHeight = h,
+                            label = "${highlightedPart.englishName} · ${highlightedPart.hindiName}",
+                            accent = highlightAccent,
+                            pillBackground = colors.surface.copy(alpha = 0.96f),
+                            textColor = colors.textPrimary,
+                            textMeasurer = textMeasurer
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+private fun findNearestSafetyZone(
+    nx: Float,
+    ny: Float,
+    zones: List<BodySafetyZone>
+): BodySafetyZone? {
+    var bestZone: BodySafetyZone? = null
+    var bestDistance = Float.MAX_VALUE
+    zones.forEach { zone ->
+        val dPrimary = hypot(nx - zone.anchorX, ny - zone.anchorY)
+        val dMirror = if (zone.isSymmetric && zone.anchorX < 0.47f) {
+            hypot(nx - (1f - zone.anchorX), ny - zone.anchorY)
+        } else {
+            Float.MAX_VALUE
+        }
+        val d = minOf(dPrimary, dMirror)
+        if (d < bestDistance) {
+            bestDistance = d
+            bestZone = zone
+        }
+    }
+    return if (bestDistance <= 0.25f) bestZone else null
 }
 
 private fun findNearestBodyPart(

@@ -306,6 +306,56 @@ data class BodyPartItem(
     val accentColor: Color
 )
 
+enum class BodySafetyZoneLevel(val englishLabel: String, val hindiLabel: String) {
+    SAFE("Friendly Safe Zone", "सुरक्षित हिस्सा"),
+    ASK_FIRST("Ask First Zone", "मेरी मर्ज़ी का हिस्सा"),
+    PRIVATE_NO_TOUCH("Private Swimsuit Zone", "निजी हिस्सा (Swimsuit Rule)")
+}
+
+enum class TouchSafetyType(val englishLabel: String, val hindiLabel: String) {
+    GOOD_TOUCH("Good Touch", "अच्छा स्पर्श"),
+    BAD_TOUCH("Bad Touch", "बुरा स्पर्श")
+}
+
+data class BodySafetyZone(
+    val id: String,
+    val englishTitle: String,
+    val hindiTitle: String,
+    val zoneLevel: BodySafetyZoneLevel,
+    val ruleSummary: String,
+    val hindiSummary: String,
+    val spokenEnglish: String,
+    val spokenHindi: String,
+    val anchorX: Float,
+    val anchorY: Float,
+    val isSymmetric: Boolean = false
+)
+
+data class SafeTouchScenario(
+    val id: String,
+    val englishTitle: String,
+    val hindiTitle: String,
+    val situation: String,
+    val hindiSituation: String,
+    val safetyType: TouchSafetyType,
+    val actionAdvice: String,
+    val hindiActionAdvice: String,
+    val spokenEnglish: String,
+    val spokenHindi: String,
+    val illustrationTag: String
+)
+
+data class BodySafetyRule(
+    val stepNumber: Int,
+    val id: String,
+    val englishTitle: String,
+    val hindiTitle: String,
+    val description: String,
+    val hindiDescription: String,
+    val spokenEnglish: String,
+    val spokenHindi: String
+)
+
 data class MultiplicationFact(
     val multiplier: Int,
     val multiplicand: Int,
