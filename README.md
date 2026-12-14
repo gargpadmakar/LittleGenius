@@ -18,6 +18,7 @@
 
 ## Table of Contents
 
+- [App Showcase & Screenshots](#app-showcase--screenshots)
 - [Overview & Product Vision](#overview--product-vision)
 - [Key Features & Bilingual Curriculum](#key-features--bilingual-curriculum)
 - [Theme Management & Design System](#theme-management--design-system)
@@ -28,6 +29,47 @@
 - [Testing & Quality Assurance](#testing--quality-assurance)
 - [Child Safety, Privacy & Accessibility](#child-safety-privacy--accessibility)
 - [Author & Ownership](#author--ownership)
+
+---
+
+## App Showcase & Screenshots
+
+> Visual UI previews highlighting Little Genius's Montessori pastel home hub, bilingual flashcards, Draw & Trace Studio, and Baby-Safe Low Blue-Light Eye Comfort theme.
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="25%">
+        <img src="docs/screenshots/home_screen.jpg" alt="Little Genius Home Screen featuring Bobo Mascot and Montessori Learning Cards" width="210" />
+        <br />
+        <strong>Home &amp; Bobo Mascot</strong>
+        <br />
+        <sub>Montessori grid, quick shortcuts &amp; Eye Comfort toggle</sub>
+      </td>
+      <td align="center" width="25%">
+        <img src="docs/screenshots/learning_flashcards.jpg" alt="Little Genius English ABCD Flashcard Learning Screen" width="210" />
+        <br />
+        <strong>Interactive Flashcards</strong>
+        <br />
+        <sub>Bilingual audio, phonetics &amp; 3D clay artwork</sub>
+      </td>
+      <td align="center" width="25%">
+        <img src="docs/screenshots/draw_trace_studio.jpg" alt="Little Genius Draw and Trace Studio Guided Canvas" width="210" />
+        <br />
+        <strong>Draw &amp; Trace Studio</strong>
+        <br />
+        <sub>Guided stroke tracing, free draw &amp; crayons</sub>
+      </td>
+      <td align="center" width="25%">
+        <img src="docs/screenshots/eye_comfort_theme.jpg" alt="Little Genius Baby-Safe Low Blue-Light Eye Comfort Theme Settings" width="210" />
+        <br />
+        <strong>Baby Eye Comfort Theme</strong>
+        <br />
+        <sub>Warm oat-paper &amp; low blue-light palettes</sub>
+      </td>
+    </tr>
+  </table>
+</p>
 
 ---
 
@@ -162,6 +204,8 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 
 ```text
 .
+├── docs/
+│   └── screenshots/                                    # UI showcase images for README gallery
 ├── app/
 │   ├── build.gradle.kts
 │   └── src/
