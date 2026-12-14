@@ -6,9 +6,11 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.SoundPool
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.annotation.RawRes
 import com.example.R
@@ -41,7 +43,11 @@ class AudioEngine(context: Context) {
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
-    private var pendingSpeech: Pair<String, Locale>? = null
+    private var pendingSpeech: Triple<String, Locale, (() -> Unit)?>? = null
+    @Volatile
+    private var activeUtteranceId: String? = null
+    @Volatile
+    private var onUtteranceDoneCallback: (() -> Unit)? = null
 
     private var currentSettings = ParentSettings()
 
@@ -128,7 +134,7 @@ class AudioEngine(context: Context) {
                 tts?.setAudioAttributes(speechAttributes)
                 tts?.setPitch(1.06f)
                 tts?.setSpeechRate(currentSettings.speechSpeed.rate)
-                tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
                         _isSpeaking.value = true
                     }
@@ -136,21 +142,32 @@ class AudioEngine(context: Context) {
                     override fun onDone(utteranceId: String?) {
                         _isSpeaking.value = false
                         abandonAudioFocus()
+                        if (utteranceId != null && utteranceId == activeUtteranceId) {
+                            val cb = onUtteranceDoneCallback
+                            onUtteranceDoneCallback = null
+                            if (cb != null) {
+                                mainHandler.post { cb() }
+                            }
+                        }
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
                         _isSpeaking.value = false
+                        onUtteranceDoneCallback = null
                         abandonAudioFocus()
                     }
                 })
-                pendingSpeech?.let { (text, locale) ->
+                pendingSpeech?.let { (text, locale, onDone) ->
                     pendingSpeech = null
-                    speakInternal(text, locale)
+                    speakInternal(text, locale, onDone)
                 }
             }
         }
     }
+
+    private fun masterVolumeScale(): Float =
+        (currentSettings.audioVolumePercent / 100f).coerceIn(0f, 1f)
 
     private fun requestTransientFocus(): Boolean {
         val am = audioManager ?: return true
@@ -184,7 +201,7 @@ class AudioEngine(context: Context) {
     fun updateSettings(settings: ParentSettings) {
         currentSettings = settings
         tts?.setSpeechRate(settings.speechSpeed.rate)
-        if (!settings.voiceEnabled) {
+        if (!settings.voiceEnabled || settings.audioVolumePercent <= 0) {
             stopSpeaking()
         }
     }
@@ -233,12 +250,14 @@ class AudioEngine(context: Context) {
 
     private fun playSfx(key: String, volume: Float, stopPreviousSfx: Boolean) {
         if (!currentSettings.soundEffectsEnabled) return
+        val scaledVol = (volume * masterVolumeScale()).coerceIn(0f, 1f)
+        if (scaledVol <= 0.005f) return
         val soundId = soundMap[key] ?: return
         if (loadedSoundIds.contains(soundId)) {
             if (stopPreviousSfx && activeSfxStreamId != 0) {
                 runCatching { soundPool.stop(activeSfxStreamId) }
             }
-            val streamId = soundPool.play(soundId, volume, volume, 1, 0, 1.0f)
+            val streamId = soundPool.play(soundId, scaledVol, scaledVol, 1, 0, 1.0f)
             if (stopPreviousSfx && streamId != 0) {
                 activeSfxStreamId = streamId
             }
@@ -246,38 +265,59 @@ class AudioEngine(context: Context) {
     }
 
     fun speakEnglish(text: String) {
-        if (!currentSettings.voiceEnabled || text.isBlank()) return
-        speakInternal(text, englishLocale)
+        if (!currentSettings.voiceEnabled || currentSettings.audioVolumePercent <= 0 || text.isBlank()) return
+        speakInternal(text, englishLocale, null)
+    }
+
+    fun speakEnglishWithCallback(text: String, onDone: () -> Unit) {
+        if (!currentSettings.voiceEnabled || currentSettings.audioVolumePercent <= 0 || text.isBlank()) {
+            onDone()
+            return
+        }
+        speakInternal(text, englishLocale, onDone)
     }
 
     fun speakHindi(text: String) {
-        if (!currentSettings.voiceEnabled || !currentSettings.hindiPromptEnabled || text.isBlank()) return
-        speakInternal(text, hindiLocale)
+        if (!currentSettings.voiceEnabled || !currentSettings.hindiPromptEnabled || currentSettings.audioVolumePercent <= 0 || text.isBlank()) return
+        speakInternal(text, hindiLocale, null)
     }
 
     fun speakHindiAlwaysIfVoiceOn(text: String) {
-        if (!currentSettings.voiceEnabled || text.isBlank()) return
-        speakInternal(text, hindiLocale)
+        if (!currentSettings.voiceEnabled || currentSettings.audioVolumePercent <= 0 || text.isBlank()) return
+        speakInternal(text, hindiLocale, null)
+    }
+
+    fun speakHindiWithCallback(text: String, onDone: () -> Unit) {
+        if (!currentSettings.voiceEnabled || currentSettings.audioVolumePercent <= 0 || text.isBlank()) {
+            onDone()
+            return
+        }
+        speakInternal(text, hindiLocale, onDone)
     }
 
     private fun stopSpeakingOnly() {
         pendingSpeech = null
+        activeUtteranceId = null
+        onUtteranceDoneCallback = null
         _isSpeaking.value = false
         runCatching { tts?.stop() }
     }
 
-    private fun speakInternal(text: String, locale: Locale) {
-        val engine = tts ?: return
-        if (!ttsReady) {
-            pendingSpeech = text to locale
+    private fun speakInternal(text: String, locale: Locale, onDone: (() -> Unit)?) {
+        val engine = tts ?: run {
+            onDone?.invoke()
             return
         }
-        // Stop any active sound effect & request transient audio focus before starting new speech
+        if (!ttsReady) {
+            pendingSpeech = Triple(text, locale, onDone)
+            return
+        }
         if (activeSfxStreamId != 0) {
             runCatching { soundPool.stop(activeSfxStreamId) }
             activeSfxStreamId = 0
         }
         requestTransientFocus()
+        onUtteranceDoneCallback = null
         runCatching { engine.stop() }
 
         val langResult = engine.setLanguage(locale)
@@ -292,7 +332,13 @@ class AudioEngine(context: Context) {
         }
         engine.setPitch(1.06f)
         engine.setSpeechRate(currentSettings.speechSpeed.rate)
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "lg_${System.currentTimeMillis()}")
+        val utteranceId = "lg_${System.currentTimeMillis()}"
+        activeUtteranceId = utteranceId
+        onUtteranceDoneCallback = onDone
+        val params = Bundle().apply {
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, masterVolumeScale())
+        }
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
     }
 
     private fun selectBestVoiceForLocale(engine: TextToSpeech, locale: Locale) {

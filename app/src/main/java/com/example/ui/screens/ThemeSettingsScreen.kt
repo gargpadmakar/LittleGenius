@@ -440,14 +440,24 @@ private fun ThemeGridSection(
     onSelectTheme: (AppThemeOption) -> Unit
 ) {
     val colors = AppTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val regularThemes = AppThemeOption.entries.filter { it != AppThemeOption.EYE_COMFORT }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = "Color Themes",
             style = MaterialTheme.typography.titleLarge,
             color = colors.textPrimary
         )
 
-        val rows = AppThemeOption.entries.chunked(columns)
+        ThemeOptionCard(
+            option = AppThemeOption.EYE_COMFORT,
+            isSelected = AppThemeOption.EYE_COMFORT == selectedTheme,
+            previewColors = appColorsFor(AppThemeOption.EYE_COMFORT, previewIsDark),
+            isFeaturedBabySafe = true,
+            onClick = { onSelectTheme(AppThemeOption.EYE_COMFORT) },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        val rows = regularThemes.chunked(columns)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             rows.forEach { rowItems ->
                 Row(
@@ -478,7 +488,8 @@ private fun ThemeOptionCard(
     isSelected: Boolean,
     previewColors: AppColors,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFeaturedBabySafe: Boolean = false
 ) {
     val activeColors = AppTheme.colors
     Surface(
@@ -496,6 +507,20 @@ private fun ThemeOptionCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            if (isFeaturedBabySafe) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = activeColors.tertiaryContainer
+                ) {
+                    Text(
+                        text = "Recommended for Babies • Low Blue Light",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = activeColors.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
             // Mini UI Scene Preview using the option's actual colors
             Surface(
                 shape = RoundedCornerShape(16.dp),

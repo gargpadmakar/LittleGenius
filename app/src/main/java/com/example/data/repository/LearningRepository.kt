@@ -1,10 +1,14 @@
 package com.example.data.repository
 
+import com.example.data.local.DailyJourneyEntity
+import com.example.data.local.GardenRewardEntity
 import com.example.data.local.ItemProgressEntity
 import com.example.data.local.LearningProgressDao
+import com.example.data.local.LearningSessionEntity
 import com.example.data.local.LearningStatsEntity
 import com.example.data.local.ModuleProgressEntity
 import com.example.data.local.SettingsDataStore
+import com.example.data.local.StoryProgressEntity
 import com.example.domain.model.CategoryProgressSummary
 import com.example.domain.model.ContinueLearningInfo
 import com.example.domain.model.LearningCategory
@@ -14,11 +18,17 @@ import com.example.domain.model.SpeechSpeed
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class LearningRepository(
     private val progressDao: LearningProgressDao,
     private val settingsDataStore: SettingsDataStore
 ) {
+
+    private fun currentDateKey(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     val parentSettings: Flow<ParentSettings> = settingsDataStore.settingsFlow
     val continueLearningInfo: Flow<ContinueLearningInfo> = settingsDataStore.continueLearningFlow
@@ -26,6 +36,35 @@ class LearningRepository(
     val itemProgressMap: Flow<Map<String, ItemProgressEntity>> =
         progressDao.observeAllProgress().map { list ->
             list.associateBy { it.itemId }
+        }
+
+    val storyProgressMap: Flow<Map<String, StoryProgressEntity>> =
+        progressDao.observeAllStoryProgress().map { list ->
+            list.associateBy { it.storyId }
+        }
+
+    val unlockedGardenRewardsMap: Flow<Map<String, Long>> =
+        progressDao.observeGardenRewards().map { list ->
+            list.associate { it.rewardId to it.unlockedAtMs }
+        }
+
+    val recentSessions: Flow<List<LearningSessionEntity>> =
+        progressDao.observeRecentSessions()
+
+    val totalSessionsCount: Flow<Int> =
+        progressDao.observeTotalSessionsCount()
+
+    val todayLearningSeconds: Flow<Long> =
+        progressDao.observeLearningSecondsForDate(currentDateKey())
+
+    val todayCompletedJourneySteps: Flow<Set<String>> =
+        progressDao.observeDailyJourney(currentDateKey()).map { entity ->
+            entity?.completedStepIdsCsv
+                ?.split(',')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.toSet()
+                ?: emptySet()
         }
 
     val dashboardStats: Flow<LearningDashboardStats> = combine(
@@ -51,7 +90,9 @@ class LearningRepository(
                 activitiesCompleted = module?.activitiesCompleted ?: 0,
                 quizAttempts = module?.quizAttempts ?: 0,
                 quizCorrect = module?.quizCorrect ?: 0,
-                revisionsCompleted = module?.revisionsCompleted ?: 0
+                revisionsCompleted = module?.revisionsCompleted ?: 0,
+                lastVisitedMs = module?.lastVisitedMs ?: 0L,
+                lastRevisedMs = module?.lastRevisedMs ?: 0L
             )
         }
 
@@ -85,16 +126,26 @@ class LearningRepository(
     }
 
     suspend fun recordModuleVisited(category: LearningCategory) {
+        val now = System.currentTimeMillis()
         val current = progressDao.getModuleProgress(category.id)
         val updated = current?.copy(
             visitedCount = current.visitedCount + 1,
-            lastVisitedMs = System.currentTimeMillis()
+            lastVisitedMs = now
         ) ?: ModuleProgressEntity(
             categoryId = category.id,
             visitedCount = 1,
-            lastVisitedMs = System.currentTimeMillis()
+            lastVisitedMs = now
         )
         progressDao.upsertModuleProgress(updated)
+        progressDao.insertLearningSession(
+            LearningSessionEntity(
+                categoryId = category.id,
+                activityLabel = "Explored ${category.title}",
+                durationSeconds = 30L,
+                dateKey = currentDateKey(),
+                timestampMs = now
+            )
+        )
     }
 
     suspend fun recordItemIntroduced(itemId: String, category: LearningCategory) {
@@ -120,6 +171,7 @@ class LearningRepository(
         if (progressDao.getModuleProgress(category.id) == null) {
             recordModuleVisited(category)
         }
+        maybeMarkJourneyFromCategory(category)
     }
 
     suspend fun recordQuizAttempt(
@@ -128,6 +180,7 @@ class LearningRepository(
         isCorrect: Boolean,
         starsToAdd: Int = 2
     ) {
+        val now = System.currentTimeMillis()
         val existingItem = progressDao.getProgressForItem(itemId)
         val updatedItem = if (existingItem == null) {
             ItemProgressEntity(
@@ -136,7 +189,7 @@ class LearningRepository(
                 introducedCount = 1,
                 correctCount = if (isCorrect) 1 else 0,
                 starsEarned = if (isCorrect) starsToAdd else 0,
-                lastPracticedMs = System.currentTimeMillis(),
+                lastPracticedMs = now,
                 attemptCount = 1
             )
         } else {
@@ -144,7 +197,7 @@ class LearningRepository(
                 introducedCount = maxOf(1, existingItem.introducedCount),
                 correctCount = existingItem.correctCount + (if (isCorrect) 1 else 0),
                 starsEarned = existingItem.starsEarned + (if (isCorrect) starsToAdd else 0),
-                lastPracticedMs = System.currentTimeMillis(),
+                lastPracticedMs = now,
                 attemptCount = existingItem.attemptCount + 1
             )
         }
@@ -159,12 +212,16 @@ class LearningRepository(
                 visitedCount = maxOf(1, currentModule.visitedCount),
                 quizAttempts = currentModule.quizAttempts + 1,
                 quizCorrect = currentModule.quizCorrect + (if (isCorrect) 1 else 0),
-                lastVisitedMs = System.currentTimeMillis()
+                lastVisitedMs = now
             )
         )
+        if (isCorrect) {
+            maybeMarkJourneyFromCategory(category)
+        }
     }
 
     suspend fun recordActivityCompleted(category: LearningCategory, bonusStars: Int = 2) {
+        val now = System.currentTimeMillis()
         val currentModule = progressDao.getModuleProgress(category.id) ?: ModuleProgressEntity(
             categoryId = category.id,
             visitedCount = 1
@@ -173,7 +230,7 @@ class LearningRepository(
             currentModule.copy(
                 visitedCount = maxOf(1, currentModule.visitedCount),
                 activitiesCompleted = currentModule.activitiesCompleted + 1,
-                lastVisitedMs = System.currentTimeMillis()
+                lastVisitedMs = now
             )
         )
         if (bonusStars > 0) {
@@ -182,9 +239,20 @@ class LearningRepository(
                 stats.copy(bonusStars = stats.bonusStars + bonusStars)
             )
         }
+        progressDao.insertLearningSession(
+            LearningSessionEntity(
+                categoryId = category.id,
+                activityLabel = "Completed ${category.title} activity",
+                durationSeconds = 60L,
+                dateKey = currentDateKey(),
+                timestampMs = now
+            )
+        )
+        maybeMarkJourneyFromCategory(category)
     }
 
     suspend fun recordRevisionCompleted(itemId: String, category: LearningCategory, starsToAdd: Int = 1) {
+        val now = System.currentTimeMillis()
         val existingItem = progressDao.getProgressForItem(itemId)
         val updatedItem = if (existingItem == null) {
             ItemProgressEntity(
@@ -193,7 +261,7 @@ class LearningRepository(
                 introducedCount = 1,
                 correctCount = 1,
                 starsEarned = starsToAdd,
-                lastPracticedMs = System.currentTimeMillis(),
+                lastPracticedMs = now,
                 revisedCount = 1
             )
         } else {
@@ -201,7 +269,7 @@ class LearningRepository(
                 introducedCount = maxOf(1, existingItem.introducedCount),
                 correctCount = existingItem.correctCount + 1,
                 starsEarned = existingItem.starsEarned + starsToAdd,
-                lastPracticedMs = System.currentTimeMillis(),
+                lastPracticedMs = now,
                 revisedCount = existingItem.revisedCount + 1
             )
         }
@@ -215,7 +283,8 @@ class LearningRepository(
             currentModule.copy(
                 visitedCount = maxOf(1, currentModule.visitedCount),
                 revisionsCompleted = currentModule.revisionsCompleted + 1,
-                lastVisitedMs = System.currentTimeMillis()
+                lastVisitedMs = now,
+                lastRevisedMs = now
             )
         )
     }
@@ -242,10 +311,94 @@ class LearningRepository(
         )
     }
 
+    // Story Time
+    suspend fun toggleStoryFavorite(storyId: String) {
+        val current = progressDao.getStoryProgress(storyId) ?: StoryProgressEntity(storyId = storyId)
+        progressDao.upsertStoryProgress(current.copy(isFavorite = !current.isFavorite))
+    }
+
+    suspend fun recordStoryPageRead(storyId: String, pageIndex: Int, completedStory: Boolean) {
+        val now = System.currentTimeMillis()
+        val current = progressDao.getStoryProgress(storyId) ?: StoryProgressEntity(storyId = storyId)
+        progressDao.upsertStoryProgress(
+            current.copy(
+                lastPageIndex = pageIndex,
+                lastReadMs = now,
+                completedCount = if (completedStory) current.completedCount + 1 else current.completedCount
+            )
+        )
+        recordItemIntroduced(storyId, LearningCategory.STORY_TIME)
+        if (completedStory) {
+            recordActivityCompleted(LearningCategory.STORY_TIME, bonusStars = 3)
+            markJourneyStepCompleted("journey_story")
+        }
+    }
+
+    // Achievement Garden
+    suspend fun persistUnlockedGardenRewards(rewardIds: List<String>) {
+        val now = System.currentTimeMillis()
+        rewardIds.forEach { id ->
+            if (progressDao.getGardenReward(id) == null) {
+                progressDao.upsertGardenReward(GardenRewardEntity(rewardId = id, unlockedAtMs = now))
+            }
+        }
+    }
+
+    // Daily Learning Journey
+    suspend fun markJourneyStepCompleted(stepId: String) {
+        val dateKey = currentDateKey()
+        val existing = progressDao.getDailyJourney(dateKey)
+        val currentSet = existing?.completedStepIdsCsv
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toMutableSet()
+            ?: mutableSetOf()
+        if (currentSet.add(stepId)) {
+            progressDao.upsertDailyJourney(
+                DailyJourneyEntity(
+                    dateKey = dateKey,
+                    completedStepIdsCsv = currentSet.joinToString(","),
+                    updatedMs = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    private suspend fun maybeMarkJourneyFromCategory(category: LearningCategory) {
+        val stepId = when (category) {
+            LearningCategory.ENGLISH_ABCD -> "journey_english_letters"
+            LearningCategory.ANIMALS_BIRDS -> "journey_animals"
+            LearningCategory.MATHS_OPERATIONS, LearningCategory.NUMBERS -> "journey_maths_count"
+            LearningCategory.MY_BODY -> "journey_body_parts"
+            LearningCategory.STORY_TIME -> "journey_story"
+            else -> null
+        }
+        if (stepId != null) {
+            markJourneyStepCompleted(stepId)
+        }
+    }
+
+    suspend fun logCustomSession(category: LearningCategory, activityLabel: String, durationSeconds: Long = 45L) {
+        progressDao.insertLearningSession(
+            LearningSessionEntity(
+                categoryId = category.id,
+                activityLabel = activityLabel,
+                durationSeconds = durationSeconds,
+                dateKey = currentDateKey(),
+                timestampMs = System.currentTimeMillis()
+            )
+        )
+    }
+
     suspend fun resetAllProgress() {
         progressDao.clearAllProgress()
         progressDao.clearAllModuleProgress()
         progressDao.clearGlobalStats()
+        progressDao.clearStoryProgress()
+        progressDao.clearGardenRewards()
+        progressDao.clearLearningSessions()
+        progressDao.clearDailyJourney()
     }
 
     suspend fun setVoiceEnabled(enabled: Boolean) = settingsDataStore.setVoiceEnabled(enabled)
@@ -253,6 +406,10 @@ class LearningRepository(
     suspend fun setAutoSpeakOnCard(enabled: Boolean) = settingsDataStore.setAutoSpeakOnCard(enabled)
     suspend fun setSpeechSpeed(speed: SpeechSpeed) = settingsDataStore.setSpeechSpeed(speed)
     suspend fun setHindiPromptEnabled(enabled: Boolean) = settingsDataStore.setHindiPromptEnabled(enabled)
+    suspend fun setVoiceActivitiesEnabled(enabled: Boolean) = settingsDataStore.setVoiceActivitiesEnabled(enabled)
+    suspend fun setAudioVolumePercent(percent: Int) = settingsDataStore.setAudioVolumePercent(percent)
+    suspend fun setDailyTimeLimitMinutes(minutes: Int) = settingsDataStore.setDailyTimeLimitMinutes(minutes)
+    suspend fun setCategoryHidden(categoryId: String, hidden: Boolean) = settingsDataStore.setCategoryHidden(categoryId, hidden)
     suspend fun updateLastLearningActivity(category: LearningCategory, itemLabel: String, itemIndex: Int) =
         settingsDataStore.setLastLearningActivity(category, itemLabel, itemIndex)
 }

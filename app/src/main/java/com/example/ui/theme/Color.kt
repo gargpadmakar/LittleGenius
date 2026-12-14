@@ -48,24 +48,26 @@ data class AppColors(
     val warning: Color,
     val warningContainer: Color,
     val danger: Color,
-    val dangerContainer: Color
+    val dangerContainer: Color,
+    val isEyeComfort: Boolean = false,
+    val eyeShieldTint: Color = Color.Transparent
 ) {
     val previewSwatches: List<Color>
         get() = listOf(background, highlightContainer, primaryContainer, secondaryContainer, tertiary)
 
-    fun flashcardTint(baseLightCard: Color, baseAccent: Color): Color =
-        if (isDark) {
-            lerp(surfaceElevated, baseAccent, 0.16f)
-        } else {
-            lerp(baseLightCard, surface, 0.32f)
-        }
+    fun flashcardTint(baseLightCard: Color, baseAccent: Color): Color = when {
+        isEyeComfort && isDark -> lerp(surfaceElevated, baseAccent, 0.11f)
+        isEyeComfort -> lerp(baseLightCard, background, 0.58f)
+        isDark -> lerp(surfaceElevated, baseAccent, 0.16f)
+        else -> lerp(baseLightCard, surface, 0.32f)
+    }
 
-    fun flashcardAccent(baseAccent: Color): Color =
-        if (isDark) {
-            lerp(baseAccent, Color.White, 0.28f)
-        } else {
-            baseAccent
-        }
+    fun flashcardAccent(baseAccent: Color): Color = when {
+        isEyeComfort && isDark -> lerp(baseAccent, tertiary, 0.25f)
+        isEyeComfort -> lerp(baseAccent, primary, 0.28f)
+        isDark -> lerp(baseAccent, Color.White, 0.28f)
+        else -> baseAccent
+    }
 
     fun contrastContentOn(container: Color): Color =
         if (container.luminance() > 0.52f) Color(0xFF23202A) else Color.White
@@ -427,8 +429,88 @@ val NatureGardenDarkColors = AppColors(
     dangerContainer = Color(0xFF4E2927)
 )
 
+// 5. Eye Comfort (Warm Low Blue-Light Oat Paper & Gentle Sage-Amber for Baby Eyes)
+val EyeComfortLightColors = AppColors(
+    isDark = false,
+    background = Color(0xFFF6EFE0),
+    surface = Color(0xFFFAF5E8),
+    surfaceElevated = Color(0xFFFCF8EE),
+    surfaceVariant = Color(0xFFEDE4D1),
+    outline = Color(0xFFDAD0BA),
+    textPrimary = Color(0xFF332C24),
+    textSecondary = Color(0xFF5F5447),
+    primary = Color(0xFF4F7A58),
+    onPrimary = Color(0xFFFAF6EE),
+    primaryContainer = Color(0xFFDCE8D5),
+    onPrimaryContainer = Color(0xFF1F3824),
+    secondary = Color(0xFFB86B4B),
+    onSecondary = Color(0xFFFAF6EE),
+    secondaryContainer = Color(0xFFF3DEC9),
+    onSecondaryContainer = Color(0xFF452416),
+    tertiary = Color(0xFFA87B2F),
+    onTertiary = Color(0xFFFAF6EE),
+    tertiaryContainer = Color(0xFFF2E2BD),
+    onTertiaryContainer = Color(0xFF3D2B0D),
+    highlight = Color(0xFFB5802B),
+    highlightContainer = Color(0xFFF4E4BE),
+    info = Color(0xFF5B7B72),
+    infoContainer = Color(0xFFD9E6DE),
+    lavender = Color(0xFF846D7A),
+    lavenderContainer = Color(0xFFEBDDE3),
+    berry = Color(0xFFB3696E),
+    berryContainer = Color(0xFFF2DCDD),
+    success = Color(0xFF4F7A58),
+    successContainer = Color(0xFFDCE8D5),
+    warning = Color(0xFFB5802B),
+    warningContainer = Color(0xFFF4E4BE),
+    danger = Color(0xFFB85454),
+    dangerContainer = Color(0xFFF2D6D3),
+    isEyeComfort = true,
+    eyeShieldTint = Color(0x0EE59C3C)
+)
+
+val EyeComfortDarkColors = AppColors(
+    isDark = true,
+    background = Color(0xFF1E1A15),
+    surface = Color(0xFF28221B),
+    surfaceElevated = Color(0xFF322B22),
+    surfaceVariant = Color(0xFF3C3328),
+    outline = Color(0xFF524739),
+    textPrimary = Color(0xFFF2E7D5),
+    textSecondary = Color(0xFFC7B8A2),
+    primary = Color(0xFF8FB896),
+    onPrimary = Color(0xFF182E1C),
+    primaryContainer = Color(0xFF2B4230),
+    onPrimaryContainer = Color(0xFFDCEAD9),
+    secondary = Color(0xFFE09B79),
+    onSecondary = Color(0xFF3B1F12),
+    secondaryContainer = Color(0xFF4D3326),
+    onSecondaryContainer = Color(0xFFFCE4D6),
+    tertiary = Color(0xFFDEB264),
+    onTertiary = Color(0xFF38290C),
+    tertiaryContainer = Color(0xFF4A3B1E),
+    onTertiaryContainer = Color(0xFFF7E7C6),
+    highlight = Color(0xFFDEB264),
+    highlightContainer = Color(0xFF4A3B1E),
+    info = Color(0xFF8AB5A8),
+    infoContainer = Color(0xFF283E38),
+    lavender = Color(0xFFC2A3B2),
+    lavenderContainer = Color(0xFF42313A),
+    berry = Color(0xFFDF989B),
+    berryContainer = Color(0xFF4D2D30),
+    success = Color(0xFF8FB896),
+    successContainer = Color(0xFF2B4230),
+    warning = Color(0xFFDEB264),
+    warningContainer = Color(0xFF4A3B1E),
+    danger = Color(0xFFE08B8B),
+    dangerContainer = Color(0xFF4E2A2A),
+    isEyeComfort = true,
+    eyeShieldTint = Color(0x0CD98A32)
+)
+
 fun appColorsFor(themeOption: AppThemeOption, isDark: Boolean): AppColors = when (themeOption) {
     AppThemeOption.LITTLE_SUNSHINE -> if (isDark) LittleSunshineDarkColors else LittleSunshineLightColors
+    AppThemeOption.EYE_COMFORT -> if (isDark) EyeComfortDarkColors else EyeComfortLightColors
     AppThemeOption.SKY_DREAM -> if (isDark) SkyDreamDarkColors else SkyDreamLightColors
     AppThemeOption.PEACH_BLOSSOM -> if (isDark) PeachBlossomDarkColors else PeachBlossomLightColors
     AppThemeOption.NATURE_GARDEN -> if (isDark) NatureGardenDarkColors else NatureGardenLightColors
@@ -472,7 +554,9 @@ fun animateAppColors(target: AppColors, animate: Boolean): AppColors {
         warning = animateColorAsState(target.warning, spec, label = "c_warn").value,
         warningContainer = animateColorAsState(target.warningContainer, spec, label = "c_warnc").value,
         danger = animateColorAsState(target.danger, spec, label = "c_dan").value,
-        dangerContainer = animateColorAsState(target.dangerContainer, spec, label = "c_danc").value
+        dangerContainer = animateColorAsState(target.dangerContainer, spec, label = "c_danc").value,
+        isEyeComfort = target.isEyeComfort,
+        eyeShieldTint = animateColorAsState(target.eyeShieldTint, spec, label = "c_shield").value
     )
 }
 

@@ -1,39 +1,34 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +50,7 @@ import kotlinx.coroutines.delay
 
 private data class HomeCategoryTile(
     val id: String,
+    val categoryId: String? = null,
     val title: String,
     val subtitle: String,
     val badge: String,
@@ -65,13 +61,30 @@ private data class HomeCategoryTile(
     val onClick: () -> Unit
 )
 
+private data class QuickAdventureShortcut(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector,
+    val containerColor: Color,
+    val accentColor: Color,
+    val onClick: () -> Unit
+)
+
 @Composable
 fun HomeScreen(
     stats: LearningDashboardStats,
     continueLearning: ContinueLearningInfo,
     voiceEnabled: Boolean,
+    voiceActivitiesEnabled: Boolean = true,
+    isEyeComfortActive: Boolean = false,
+    hiddenCategoryIds: Set<String> = emptySet(),
+    journeyCompletedCount: Int = 0,
+    journeyTotalCount: Int = 5,
+    gardenUnlockedCount: Int = 0,
     audioEngine: AudioEngine,
     onToggleVoice: () -> Unit,
+    onToggleEyeComfort: () -> Unit = {},
     onContinueLearning: (ContinueLearningInfo) -> Unit,
     onOpenEnglishAbcd: () -> Unit,
     onOpenHindiVarnamala: () -> Unit,
@@ -86,6 +99,14 @@ fun HomeScreen(
     onOpenDailyActivitiesHabits: () -> Unit,
     onOpenFeelingsEmotions: () -> Unit,
     onOpenPhonicsSounds: () -> Unit,
+    onOpenDrawTrace: () -> Unit = {},
+    onOpenMathsOperations: () -> Unit = {},
+    onOpenStoryTime: () -> Unit = {},
+    onOpenFirstWords: () -> Unit = {},
+    onOpenVoiceLearning: () -> Unit = {},
+    onOpenSmartRevision: () -> Unit = {},
+    onOpenAchievementGarden: () -> Unit = {},
+    onOpenDailyJourney: () -> Unit = {},
     onOpenGames: () -> Unit,
     onOpenMyStars: () -> Unit,
     onOpenParentDashboard: () -> Unit
@@ -104,10 +125,62 @@ fun HomeScreen(
         }
     }
 
-    val categoryTiles = remember(stats.totalStars, colors) {
+    val quickShortcuts = remember(journeyCompletedCount, gardenUnlockedCount, voiceActivitiesEnabled, colors) {
+        buildList {
+            add(
+                QuickAdventureShortcut(
+                    id = "daily_journey",
+                    title = "Daily Journey",
+                    subtitle = "$journeyCompletedCount/$journeyTotalCount steps",
+                    icon = Icons.Rounded.Explore,
+                    containerColor = colors.secondaryContainer,
+                    accentColor = colors.secondary,
+                    onClick = onOpenDailyJourney
+                )
+            )
+            add(
+                QuickAdventureShortcut(
+                    id = "smart_revision",
+                    title = "Smart Revision",
+                    subtitle = "Quick fun recap",
+                    icon = Icons.Rounded.AutoAwesome,
+                    containerColor = colors.highlightContainer,
+                    accentColor = colors.highlight,
+                    onClick = onOpenSmartRevision
+                )
+            )
+            add(
+                QuickAdventureShortcut(
+                    id = "achievement_garden",
+                    title = "My Garden",
+                    subtitle = "$gardenUnlockedCount blooming",
+                    icon = Icons.Rounded.Spa,
+                    containerColor = colors.tertiaryContainer,
+                    accentColor = colors.tertiary,
+                    onClick = onOpenAchievementGarden
+                )
+            )
+            if (voiceActivitiesEnabled) {
+                add(
+                    QuickAdventureShortcut(
+                        id = "voice_play",
+                        title = "Voice Play",
+                        subtitle = "Listen & speak",
+                        icon = Icons.Rounded.Mic,
+                        containerColor = colors.infoContainer,
+                        accentColor = colors.info,
+                        onClick = onOpenVoiceLearning
+                    )
+                )
+            }
+        }
+    }
+
+    val categoryTiles = remember(stats.totalStars, hiddenCategoryIds, colors) {
         listOf(
             HomeCategoryTile(
                 id = "english_abcd",
+                categoryId = LearningCategory.ENGLISH_ABCD.id,
                 title = "English ABCD",
                 subtitle = "A to Z Cards",
                 badge = "A a",
@@ -118,6 +191,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "hindi_varnamala",
+                categoryId = LearningCategory.HINDI_SWAR.id,
                 title = "Hindi वर्णमाला",
                 subtitle = "स्वर और व्यंजन",
                 badge = "अ क",
@@ -129,6 +203,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "numbers",
+                categoryId = LearningCategory.NUMBERS.id,
                 title = "Numbers",
                 subtitle = "1–20 & १–२०",
                 badge = "1 2 3",
@@ -138,7 +213,52 @@ fun HomeScreen(
                 onClick = onOpenNumbers
             ),
             HomeCategoryTile(
+                id = "draw_trace",
+                categoryId = LearningCategory.DRAW_TRACE.id,
+                title = "Draw & Trace",
+                subtitle = "Letters, Numbers & Art",
+                badge = "Draw",
+                illustrationKey = "draw_palette",
+                containerColor = colors.primaryContainer,
+                accentColor = colors.primary,
+                onClick = onOpenDrawTrace
+            ),
+            HomeCategoryTile(
+                id = "maths_operations",
+                categoryId = LearningCategory.MATHS_OPERATIONS.id,
+                title = "Maths & Numbers",
+                subtitle = "Count, Add & Compare",
+                badge = "2+1",
+                illustrationKey = "maths_abacus",
+                containerColor = colors.highlightContainer,
+                accentColor = colors.highlight,
+                onClick = onOpenMathsOperations
+            ),
+            HomeCategoryTile(
+                id = "story_time",
+                categoryId = LearningCategory.STORY_TIME.id,
+                title = "Story Time",
+                subtitle = "English & Hindi Tales",
+                badge = "6 Tales",
+                illustrationKey = "story_book",
+                containerColor = colors.lavenderContainer,
+                accentColor = colors.lavender,
+                onClick = onOpenStoryTime
+            ),
+            HomeCategoryTile(
+                id = "first_words",
+                categoryId = LearningCategory.FIRST_WORDS.id,
+                title = "First Words",
+                subtitle = "Words, Actions & Sentences",
+                badge = "Words",
+                illustrationKey = "fw_action_jump",
+                containerColor = colors.tertiaryContainer,
+                accentColor = colors.tertiary,
+                onClick = onOpenFirstWords
+            ),
+            HomeCategoryTile(
                 id = "fruits_veggies",
+                categoryId = LearningCategory.FRUITS_VEGGIES.id,
                 title = "Fruits & Vegetables",
                 subtitle = "Yummy Healthy Foods",
                 badge = "",
@@ -149,6 +269,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "animals_birds",
+                categoryId = LearningCategory.ANIMALS_BIRDS.id,
                 title = "Animals & Birds",
                 subtitle = "Sounds & Friends",
                 badge = "",
@@ -159,6 +280,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "colors_shapes",
+                categoryId = LearningCategory.COLORS_SHAPES.id,
                 title = "Colors & Shapes",
                 subtitle = "Rainbow & Shapes",
                 badge = "",
@@ -169,6 +291,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "my_body",
+                categoryId = LearningCategory.MY_BODY.id,
                 title = "My Body",
                 subtitle = "Body & Face Parts",
                 badge = "24",
@@ -179,6 +302,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "multiplication_tables",
+                categoryId = LearningCategory.MULTIPLICATION_TABLES.id,
                 title = "Multiplication Tables",
                 subtitle = "Tables 1 to 10",
                 badge = "1–10",
@@ -189,6 +313,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "my_family",
+                categoryId = LearningCategory.MY_FAMILY.id,
                 title = "My Family",
                 subtitle = "मेरा परिवार • Loved Ones",
                 badge = "10",
@@ -199,6 +324,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "vehicles_transport",
+                categoryId = LearningCategory.VEHICLES_TRANSPORT.id,
                 title = "Vehicles & Transport",
                 subtitle = "Road, Air, Water & Rail",
                 badge = "16",
@@ -209,6 +335,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "daily_activities_habits",
+                categoryId = LearningCategory.DAILY_ACTIVITIES_HABITS.id,
                 title = "Activities & Habits",
                 subtitle = "Routines & Kindness",
                 badge = "19",
@@ -219,6 +346,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "feelings_emotions",
+                categoryId = LearningCategory.FEELINGS_EMOTIONS.id,
                 title = "Feelings & Emotions",
                 subtitle = "भावनाएँ • Happy to Calm",
                 badge = "10",
@@ -229,6 +357,7 @@ fun HomeScreen(
             ),
             HomeCategoryTile(
                 id = "phonics_sounds",
+                categoryId = LearningCategory.PHONICS_SOUNDS.id,
                 title = "Phonics & Sounds",
                 subtitle = "A–Z Beginning Sounds",
                 badge = "/a/",
@@ -257,7 +386,9 @@ fun HomeScreen(
                 accentColor = colors.berry,
                 onClick = onOpenMyStars
             )
-        )
+        ).filter { tile ->
+            tile.categoryId == null || tile.categoryId !in hiddenCategoryIds
+        }
     }
 
     val columns = windowInfo.homeGridColumns
@@ -287,10 +418,15 @@ fun HomeScreen(
                 HomeUtilityHeader(
                     starsCount = stats.totalStars,
                     voiceEnabled = voiceEnabled,
+                    isEyeComfortActive = isEyeComfortActive,
                     isSmallPhone = windowInfo.isSmallPhone,
                     onStarsClick = {
                         audioEngine.playTap()
                         onOpenMyStars()
+                    },
+                    onToggleEyeComfort = {
+                        audioEngine.playTap()
+                        onToggleEyeComfort()
                     },
                     onToggleVoice = onToggleVoice,
                     onParentClick = {
@@ -355,6 +491,68 @@ fun HomeScreen(
                                 onContinueLearning(continueLearning)
                             }
                         )
+                    }
+                }
+            }
+
+            item(
+                span = { GridItemSpan(columns) },
+                contentType = "quick_adventures"
+            ) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(quickShortcuts, key = { it.id }) { shortcut ->
+                        Surface(
+                            onClick = {
+                                audioEngine.playTap()
+                                shortcut.onClick()
+                            },
+                            shape = RoundedCornerShape(LittleGeniusRadii.card),
+                            color = shortcut.containerColor,
+                            border = BorderStroke(1.5.dp, shortcut.accentColor.copy(alpha = 0.45f)),
+                            shadowElevation = LittleGeniusElevation.subtle,
+                            modifier = Modifier
+                                .heightIn(min = 66.dp)
+                                .testTag("home_shortcut_${shortcut.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colors.surface.copy(alpha = 0.9f),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = shortcut.icon,
+                                            contentDescription = null,
+                                            tint = shortcut.accentColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Column {
+                                    Text(
+                                        text = shortcut.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.textPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = shortcut.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -441,8 +639,10 @@ fun HomeScreen(
 private fun HomeUtilityHeader(
     starsCount: Int,
     voiceEnabled: Boolean,
+    isEyeComfortActive: Boolean,
     isSmallPhone: Boolean,
     onStarsClick: () -> Unit,
+    onToggleEyeComfort: () -> Unit,
     onToggleVoice: () -> Unit,
     onParentClick: () -> Unit
 ) {
@@ -463,18 +663,18 @@ private fun HomeUtilityHeader(
                 .testTag("home_stars_pill")
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = if (isSmallPhone) 10.dp else 14.dp),
+                modifier = Modifier.padding(horizontal = if (isSmallPhone) 8.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Star,
                     contentDescription = "My Learning Stars",
                     tint = colors.highlight,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "$starsCount Stars",
+                    text = if (isSmallPhone) "$starsCount" else "$starsCount Stars",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = if (isSmallPhone) 15.sp else 17.sp
                     ),
@@ -485,9 +685,35 @@ private fun HomeUtilityHeader(
         }
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (isSmallPhone) 6.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Surface(
+                onClick = onToggleEyeComfort,
+                shape = CircleShape,
+                color = if (isEyeComfortActive) colors.tertiaryContainer else colors.surface,
+                border = BorderStroke(
+                    1.5.dp,
+                    if (isEyeComfortActive) colors.tertiary else colors.outline
+                ),
+                shadowElevation = LittleGeniusElevation.subtle,
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("home_eye_comfort_toggle")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Visibility,
+                        contentDescription = if (isEyeComfortActive) {
+                            "Baby Eye Comfort Theme active, tap to switch"
+                        } else {
+                            "Enable Baby Eye Comfort Theme"
+                        },
+                        tint = if (isEyeComfortActive) colors.tertiary else colors.textSecondary
+                    )
+                }
+            }
+
             Surface(
                 onClick = onToggleVoice,
                 shape = CircleShape,
@@ -525,9 +751,9 @@ private fun HomeUtilityHeader(
                     .testTag("parent_dashboard_button")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = if (isSmallPhone) 10.dp else 14.dp),
+                    modifier = Modifier.padding(horizontal = if (isSmallPhone) 8.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,

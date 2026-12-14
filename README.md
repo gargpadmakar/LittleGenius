@@ -37,10 +37,11 @@ Early childhood mobile education requires zero visual clutter, oversized tactile
 
 ### Core Product Pillars
 
-- **Bilingual Early Learning (English & Hindi)**: Teaches **English ABCD (A–Z)**, **Hindi Varnamala (स्वर & व्यंजन)** with bundled `Noto Sans Devanagari` typography, **Numbers (1–20 / १–२०)**, **Fruits & Vegetables**, **Animals & Birds**, **Colors & Shapes**, **My Body (Body & Face Parts)**, **Multiplication Tables (1–10)**, **My Family**, **Vehicles & Transport**, **Daily Activities & Good Habits**, **Feelings & Emotions**, and **Phonics & Beginning Sounds (A–Z)**.
-- **Unified 5-Stage Learning Flow (`LearningStage`)**: Structured **Learn → Listen → Identify → Play → Revise** progression backed by reusable toddler-safe quiz, memory-matching, category-sorting, and revision deck components.
+- **Bilingual Early Learning (English & Hindi)**: Teaches **18 Interactive Categories** including **English ABCD (A–Z)**, **Hindi Varnamala (स्वर & व्यंजन)** with bundled `Noto Sans Devanagari` typography, **Numbers (1–20 / १–२०)**, **Maths & Basic Operations (0–20)**, **Draw & Trace Studio**, **Story Time**, **First Words & Sentences**, **Fruits & Vegetables**, **Animals & Birds**, **Colors & Shapes**, **My Body (Body & Face Parts)**, **Multiplication Tables (1–10)**, **My Family**, **Vehicles & Transport**, **Daily Activities & Good Habits**, **Feelings & Emotions**, and **Phonics & Beginning Sounds (A–Z)**.
+- **Unified 5-Stage Learning Flow & Playful Mastery**: Structured **Learn → Listen → Identify → Play → Revise** progression backed by reusable toddler-safe quiz, memory-matching, number-counting, word-picture match, category-sorting, voice-play, and smart revision boards.
+- **Daily Learning Journey, Smart Revision & Achievement Garden**: Flexible 5-step suggested daily path (`DailyJourneyScreen`), non-repetitive adaptive recap engine (`SmartRevisionUseCase`), and a joyful collectible flower/friend/badge garden (`AchievementGardenScreen`).
 - **Montessori Visual & Motion Craft**: Soft 3D clay-style vector artwork, lifecycle-aware & reduced-motion-compliant animations, fast frame-1 Home rendering, `Fredoka` + `Nunito` rounded preschool typography, and zero cognitive overload.
-- **Enterprise-Grade Engineering**: Clean MVVM separation, reactive `StateFlow` pipelines, compile-time safe Navigation Compose (`@Serializable` routes), Room v2 progress tracking (`MIGRATION_1_2`), DataStore settings persistence, asynchronous SoundPool preloading + transient audio focus, and zero-flicker theme initialization.
+- **Enterprise-Grade Engineering**: Clean MVVM separation, reactive `StateFlow` pipelines, compile-time safe Navigation Compose (`@Serializable` routes), Room v3 progress tracking (`MIGRATION_1_2` & `MIGRATION_2_3`), DataStore settings persistence, asynchronous SoundPool preloading + transient audio focus, master volume scaling, and zero-flicker theme initialization.
 
 ---
 
@@ -61,9 +62,14 @@ Early childhood mobile education requires zero visual clutter, oversized tactile
 | **Daily Activities & Good Habits** | **11 Daily Routines** + **8 Good Habits** (`19` items) | Numbered morning-to-bedtime routine sequence, *"What Comes Next?"* quiz, Routine vs. Good Habit sorting game, joyful non-punitive encouragement |
 | **Feelings & Emotions** | **10 Child-Safe Emotions** (*Happy, Sad, Angry, Excited, Surprised, Scared, Sleepy, Confused, Calm, Proud*) | Friendly expressions, real-life toddler moments, non-shaming cozy tips, *"How are you feeling?"* check-in board & expression matching |
 | **Phonics & Beginning Sounds** | **All 26 A–Z Phonemes** (`/æ/`..`/z/`) | Teaches true phoneme sounds separately from letter names, highlighted starting letter, dedicated **Play Sound** & **Play Word** audio, beginning-sound quiz & letter-picture matching |
+| **Draw & Trace Studio** | **105 Guided Templates** (`A–Z`, Hindi `स्वर & व्यंजन`, `0–20`, `Shapes`, `Drawings`) + **Free Draw** | Finger/stylus Canvas drawing with dotted trace paths, directional stroke guide dots, Undo/Retry, pastel color & brush size pickers, completion celebration & audio praise |
+| **Maths & Basic Operations** | **0–20 Recognition** + **Counting, Addition (`+`), Subtraction (`−`), Comparison (`> < =`), Missing `#`, Groups** | Visual object counting apples/stars/ducks/balls/flowers, interactive take-away visuals, non-punitive gentle hints & celebratory feedback |
+| **Story Time** | **6 Offline Bilingual Picture Stories** (*The Thirsty Crow*, *The Lion and the Mouse*, *The Clever Rabbit*, *The Honest Woodcutter*, *The Greedy Dog*, *The Little Bedtime Cloud*) | English / Hindi / Both reading switch, Play/Pause/Replay TTS narration, mid-story comprehension check-ins, Favorites & reading progress tracking |
+| **First Words & Sentences** | **Everyday Vocabulary** (*Home, School, Food, Clothes, Toys, Places* + all **10 Action Words**) + **Sentence Builder** | Word flashcards, interactive word-tile Sentence Builder (*"This is a cat."*, *"I like apples."*), Word-to-Picture Match & Smart Revision deck |
+| **Voice Learning (Optional)** | **3 Child-Safe Voice Modes** (*Listen & Pick Picture*, *Audio Quiz*, *Speak & Practice*) | Privacy-first on-demand Android `SpeechRecognizer`, clear parental mic disclosure before requesting `RECORD_AUDIO`, touch-only fallback always present |
 | **Learning Games Hub** | **6** Interactive Mini-Games | *Find the Letter*, *Picture Match*, *Color Explorer*, *Count With Me*, *Animal Sounds*, and *Hindi अक्षर* |
-| **My Stars & Rewards** | Persistent Star Counter & **13** Unlockable Stickers | Celebratory star bursts, module-specific milestone badges, category mastery & continue-learning resume card |
-| **Parent Dashboard** | Math-Gated Parental Control Center | Module visit/activity/quiz/revision metrics, total learning time, voice/SFX/auto-speak toggles, speech speed (`Slow` / `Normal`), Hindi prompt toggle, Theme & Appearance settings, progress reset |
+| **Daily Journey, Smart Revision & Garden** | **5-Step Daily Path**, **Adaptive Revision**, **9 Garden Rewards** & **13 Stickers** | Flexible suggested daily checklist, non-repetitive revision session prioritizing missed/unrevised concepts, collectible flowers, garden friends & milestone badges |
+| **Parent Dashboard** | Math-Gated Parental Control & Analytics Center | Learning time, sessions, accuracy & per-category status (`Completed` / `Practicing`), Smart Revision launch, Favorites, Recent Activity, master volume slider (`0–100%`), daily time limit reminder, category visibility toggles, voice toggle, Theme settings & progress reset |
 
 ### Animated Mascot Moods (`MascotMood`)
 
@@ -76,18 +82,19 @@ Early childhood mobile education requires zero visual clutter, oversized tactile
 
 Little Genius implements a centralized, token-driven **Material 3 Theme Management System** engineered for live switching without `Activity` recreation and zero cold-start flicker.
 
-### 4 Curated Preschool Themes (Light + Cozy Dark Palettes)
+### 5 Curated Preschool Themes (Light + Cozy Dark Palettes)
 
 1. **Little Sunshine (Default)**: Warm Cream (`#FFF9F0`), Soft Yellow (`#FFE49A`), Mint Green (`#C5E8D1`), Soft Peach (`#FFD3BE`), Dark Text (`#343434`).
-2. **Sky Dream**: Soft Sky Blue, Cloud White, Lavender, and gentle blue accents.
-3. **Peach Blossom**: Warm Peach, Soft Pink, Cream, and gentle coral accents.
-4. **Nature Garden**: Mint Green, Soft Leaf Green, Warm Yellow, and natural cream surfaces.
+2. **Eye Comfort (Baby Safe • Low Blue Light)**: Warm oat-paper & butter-linen (`#F6EFE0` / `#FAF5E8` Day, `#1E1A15` Candlelight Night) with sage/amber tones, softened flashcard tints, and an ultra-gentle warm paper eye-shield filter (`eyeShieldTint`) — 1-tap toggleable from Home, Parent Dashboard, and Theme Settings.
+3. **Sky Dream**: Soft Sky Blue, Cloud White, Lavender, and gentle blue accents.
+4. **Peach Blossom**: Warm Peach, Soft Pink, Cream, and gentle coral accents.
+5. **Nature Garden**: Mint Green, Soft Leaf Green, Warm Yellow, and natural cream surfaces.
 
 ### Appearance Modes & Child-Friendly Dark Mode
 
 - Supports **Light Mode**, **Dark Mode**, and **System Default** (`AppearanceMode`).
 - Dark palettes use warm, low-glare twilight surfaces (never harsh `#000000` inversion) while preserving illustration clarity, flashcard contrast (`flashcardTint`, `flashcardAccent`, `contrastContentOn`), and WCAG-safe text readability (`>= 7.0:1` primary text contrast ratio on backgrounds and surfaces).
-- **Theme & Appearance Screen (`ThemeSettingsScreen`)**: Accessible inside the gated Parent Dashboard with a **Live Preview** card, **Appearance Mode** selector, **4 Theme Cards** showing mini UI scene previews and 5-color swatch palettes, clear active badges, and **Reset to Default Theme**.
+- **Theme & Appearance Screen (`ThemeSettingsScreen`)**: Accessible inside the gated Parent Dashboard with a **Live Preview** card, **Appearance Mode** selector, featured **Baby Eye Comfort** card + **4 Theme Cards** showing mini UI scene previews and 5-color swatch palettes, clear active badges, and **Reset to Default Theme**.
 - **Anti-Flicker & Instant Home Startup**: `ThemeManager` preloads from `SettingsDataStore` with a bounded startup wait and serializes rapid writes via `Mutex`, while `AudioEngine` loads SoundPool WAV assets asynchronously on `Dispatchers.IO` and defers `TextToSpeech` initialization post-first-frame so `HomeScreen` renders immediately without jank.
 
 ---
@@ -111,21 +118,25 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 ┌────────────────────────────────────────────────────────────────────┐
 │                    Presentation Layer (Jetpack Compose)            │
 │  MainActivity ─▶ AppTheme (ThemeManager) ─▶ LittleGeniusNavHost    │
-│  14 Learning Modules · Common Game System · Stars · Parent Center  │
+│  18 Learning Categories · Games · Story Time · Draw & Trace        │
+│  Voice Play · Smart Revision · Daily Journey · Achievement Garden  │
 │  ViewModels: AppSessionViewModel · GameViewModel                   │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │ StateFlow / Events
 ┌───────────────────────────────▼────────────────────────────────────┐
-│                        Domain & Audio Layer                        │
-│  LearningModels (14 Categories, 5 Stages, Progress, ThemeSpecs)    │
-│  AudioEngine (Async SoundPool + Bilingual TTS + Audio Focus)       │
+│                    Domain, Use Cases & Audio Layer                 │
+│  LearningModels & AdvancedLearningModels (18 Categories, 5 Stages) │
+│  SmartRevisionUseCase · AchievementGardenUseCase · DailyJourneyUC  │
+│  AudioEngine (Async SoundPool + Bilingual TTS + Master Volume)     │
+│  VoiceRecognitionHelper (On-Demand SpeechRecognizer, No Recording) │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │ Repository Contracts
 ┌───────────────────────────────▼────────────────────────────────────┐
 │                             Data Layer                             │
-│  LearningRepository ─┬─▶ Room DB v2 (Item + ModuleProgressEntity)  │
+│  LearningRepository ─┬─▶ Room DB v3 (Item, Module, Story, Garden,  │
+│                      │   Session & DailyJourney Entities)          │
 │                      ├─▶ SettingsDataStore (DataStore Preferences) │
-│                      └─▶ CurriculumCatalog & ExtendedCurriculum    │
+│                      └─▶ CurriculumCatalog & AdvancedCurriculum    │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -160,33 +171,39 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 │       │   │   ├── LittleGeniusApp.kt                  # Application entry & Koin DI bootstrap
 │       │   │   ├── MainActivity.kt                     # Edge-to-edge host, ThemeManager preload & lifecycle tracking
 │       │   │   ├── audio/
-│       │   │   │   └── AudioEngine.kt                  # Async SoundPool SFX, vehicle sounds, bilingual TTS & audio focus
+│       │   │   │   ├── AudioEngine.kt                  # Async SoundPool SFX, vehicle sounds, bilingual TTS & volume scaling
+│       │   │   │   └── VoiceRecognitionHelper.kt       # On-demand privacy-first SpeechRecognizer helper
 │       │   │   ├── data/
 │       │   │   │   ├── curriculum/
 │       │   │   │   │   ├── CurriculumCatalog.kt        # Core curriculum facade
-│       │   │   │   │   └── ExtendedCurriculumCatalog.kt# Family, Vehicles, Habits, Emotions & Phonics datasets
+│       │   │   │   │   ├── ExtendedCurriculumCatalog.kt# Family, Vehicles, Habits, Emotions & Phonics datasets
+│       │   │   │   │   └── AdvancedCurriculumCatalog.kt# Tracing, Maths, Stories, First Words & Garden specs
 │       │   │   │   ├── local/
-│       │   │   │   │   ├── LearningEntities.kt         # Room entities (ItemProgressEntity & ModuleProgressEntity)
-│       │   │   │   │   ├── LearningProgressDao.kt      # Reactive Flow DAOs for item & module stats
-│       │   │   │   │   ├── LittleGeniusDatabase.kt     # Room database v2 with non-destructive MIGRATION_1_2
-│       │   │   │   │   └── SettingsDataStore.kt        # DataStore Preferences (audio, resume, theme, mode)
+│       │   │   │   │   ├── LearningEntities.kt         # Room v3 entities (Item, Module, Story, Garden, Session, Journey)
+│       │   │   │   │   ├── LearningProgressDao.kt      # Reactive Flow DAOs for all progress & analytics metrics
+│       │   │   │   │   ├── LittleGeniusDatabase.kt     # Room v3 with MIGRATION_1_2 & MIGRATION_2_3
+│       │   │   │   │   └── SettingsDataStore.kt        # DataStore Preferences (audio, volume, limits, theme, mode)
 │       │   │   │   └── repository/
-│       │   │   │       └── LearningRepository.kt       # Unified learning, quiz, activity & revision tracking
+│       │   │   │       └── LearningRepository.kt       # Unified learning, quiz, story, garden & revision tracking
 │       │   │   ├── di/
 │       │   │   │   └── AppModule.kt                    # Koin dependency injection graph
-│       │   │   ├── domain/model/
-│       │   │   │   └── LearningModels.kt               # Domain models, 14 categories, 5 stages & theme specs
+│       │   │   ├── domain/
+│       │   │   │   ├── model/
+│       │   │   │   │   ├── LearningModels.kt           # Core domain models, 18 categories, 5 stages & theme specs
+│       │   │   │   │   └── AdvancedLearningModels.kt   # Tracing, Maths, Stories, First Words, Garden & Journey models
+│       │   │   │   └── usecase/
+│       │   │   │       └── AdvancedLearningUseCases.kt # SmartRevision, AchievementGarden & DailyJourney use cases
 │       │   │   └── ui/
 │       │   │       ├── components/
 │       │   │       │   ├── BabyElephantMascot.kt       # Animated 3D clay baby elephant mascot (8 moods)
 │       │   │       │   ├── CartoonIllustrations.kt     # Core Canvas 3D clay illustration library
-│       │   │       │   ├── ExtendedIllustrations.kt    # Family, vehicle, habit, emotion & phonics illustrations
+│       │   │       │   ├── ExtendedIllustrations.kt    # Family, vehicle, habit, emotion, story & garden illustrations
 │       │   │       │   ├── HumanBodyIllustration.kt    # Interactive child-safe body & face explorer canvas
 │       │   │       │   ├── CommonComponents.kt         # Reusable top bar, mascot banner, bouncy buttons
-│       │   │       │   ├── ReusableGameComponents.kt   # Shared StageBar, Listen, Quiz, Match, Sort & Revise boards
+│       │   │       │   ├── ReusableGameComponents.kt   # Shared Quiz, Match, Sort, Counting, WordMatch, Voice & Revise boards
 │       │   │       │   └── MotionEffects.kt            # Confetti bursts & reduced-motion environment
 │       │   │       ├── navigation/
-│       │   │       │   └── LittleGeniusNavGraph.kt     # Type-safe Navigation Compose graph (all 14+ routes)
+│       │   │       │   └── LittleGeniusNavGraph.kt     # Type-safe Navigation Compose graph (all 20+ routes)
 │       │   │       ├── screens/
 │       │   │       │   ├── HomeScreen.kt
 │       │   │       │   ├── EnglishAbcdScreen.kt
@@ -200,6 +217,14 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 │       │   │       │   ├── DailyActivitiesHabitsScreen.kt
 │       │   │       │   ├── FeelingsEmotionsScreen.kt
 │       │   │       │   ├── PhonicsSoundsScreen.kt
+│       │   │       │   ├── DrawTraceScreen.kt
+│       │   │       │   ├── MathsOperationsScreen.kt
+│       │   │       │   ├── StoryTimeScreen.kt
+│       │   │       │   ├── VoiceLearningScreen.kt
+│       │   │       │   ├── FirstWordsScreen.kt
+│       │   │       │   ├── SmartRevisionScreen.kt
+│       │   │       │   ├── AchievementGardenScreen.kt
+│       │   │       │   ├── DailyJourneyScreen.kt
 │       │   │       │   ├── GamesHubScreen.kt
 │       │   │       │   ├── GamePlayScreen.kt
 │       │   │       │   ├── MyStarsScreen.kt
@@ -221,7 +246,7 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 │       │       ├── mipmap-*/                           # Adaptive launcher icons
 │       │       └── values/                             # Strings, colors & base window theme
 │       └── test/java/com/example/
-│           ├── ExampleUnitTest.kt                      # Curriculum (14 categories), responsive & theme/contrast tests
+│           ├── ExampleUnitTest.kt                      # Curriculum (18 categories), use cases, voice, responsive & theme tests
 │           ├── LearningLogicTest.kt
 │           └── ExampleRobolectricTest.kt
 ├── build.gradle.kts
@@ -260,7 +285,7 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 
 ## Testing & Quality Assurance
 
-Run the JVM unit test suite (`18` tests covering all `14` learning categories, bilingual curriculum datasets, responsive window breakpoints, theme parsing, and WCAG light/dark palette contrast safety):
+Run the JVM unit test suite (`26` tests covering all `18` learning categories, Eye Comfort low-blue-light theme safety, tracing, maths operations, offline stories, first words, voice matching, Smart Revision, Achievement Garden, Daily Journey, responsive breakpoints, theme parsing, and WCAG light/dark contrast safety):
 
 ```bash
 ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"
@@ -277,8 +302,8 @@ Run the full unit test suite (requires Maven Central / Robolectric SDK cache whe
 ## Child Safety, Privacy & Accessibility
 
 - **Zero Ads & Zero Tracking**: No advertising SDKs, analytics trackers, or external browser links exposed to toddlers.
-- **Parental Gate Protection**: Accessing `ParentDashboardScreen` and `ThemeSettingsScreen` is protected behind `ParentGateDialog` to prevent accidental toddler navigation into settings or progress reset.
-- **Least-Privilege Manifest**: Declares no unnecessary dangerous runtime permissions.
+- **Privacy-First Optional Voice Practice**: Spoken practice (`VoiceLearningScreen`) uses on-demand Android `SpeechRecognizer` with zero background listening, zero audio recording/uploading, explicit parental disclosure prior to `RECORD_AUDIO` permission request, parent disable toggle, and an always-present touch-only fallback.
+- **Parental Gate Protection**: Accessing `ParentDashboardScreen` and `ThemeSettingsScreen` is protected behind `ParentGateDialog` to prevent accidental toddler navigation into settings, category visibility controls, or progress reset.
 - **Accessibility**: Minimum `48dp` interactive touch targets, semantic `contentDescription` labels, `testTag` coverage on primary interactive controls, and automatic reduced-motion fallback (`LocalAnimationsActive`).
 
 ---

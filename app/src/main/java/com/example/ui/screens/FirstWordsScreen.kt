@@ -1,0 +1,489 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.audio.AudioEngine
+import com.example.data.curriculum.AdvancedCurriculumCatalog
+import com.example.data.local.ItemProgressEntity
+import com.example.domain.model.FirstWordCategory
+import com.example.domain.model.LearningCategory
+import com.example.domain.model.MascotMood
+import com.example.domain.model.SimpleSentenceItem
+import com.example.ui.components.*
+import com.example.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private enum class FirstWordsTab(val id: String, val label: String) {
+    WORDS("words", "Words & Actions"),
+    SENTENCES("sentences", "Build Sentences"),
+    MATCH_QUIZ("match", "Match & Play"),
+    REVISE("revise", "Revise")
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FirstWordsScreen(
+    initialIndex: Int = 0,
+    starsCount: Int,
+    voiceEnabled: Boolean,
+    autoSpeakOnCard: Boolean,
+    audioEngine: AudioEngine,
+    itemProgressMap: Map<String, ItemProgressEntity>,
+    onModuleVisited: (LearningCategory) -> Unit,
+    onCardViewed: (String, LearningCategory, String, Int) -> Unit,
+    onQuizAttempt: (String, LearningCategory, Boolean) -> Unit,
+    onActivityCompleted: (LearningCategory) -> Unit,
+    onRevisionCompleted: (String, LearningCategory) -> Unit,
+    onToggleVoice: () -> Unit,
+    onOpenStars: () -> Unit,
+    onBack: () -> Unit
+) {
+    val windowInfo = rememberWindowAdaptiveInfo()
+    val colors = AppTheme.colors
+    val scope = rememberCoroutineScope()
+    val isSpeaking by audioEngine.isSpeaking.collectAsState()
+
+    var activeTab by remember { mutableStateOf(FirstWordsTab.WORDS) }
+    var selectedCategory by remember { mutableStateOf<FirstWordCategory?>(null) }
+    var wordIndex by remember { mutableIntStateOf(initialIndex.coerceAtLeast(0)) }
+    var sentenceIndex by remember { mutableIntStateOf(0) }
+    var celebrate by remember { mutableStateOf(false) }
+    var mascotMessage by remember { mutableStateOf("Tap any word or build happy sentences together!") }
+    var refreshKey by remember { mutableIntStateOf(0) }
+
+    val visibleWords = remember(selectedCategory) {
+        if (selectedCategory == null) AdvancedCurriculumCatalog.firstWords
+        else AdvancedCurriculumCatalog.firstWords.filter { it.wordCategory == selectedCategory }
+    }
+    val activeWord = visibleWords[wordIndex.coerceIn(0, visibleWords.lastIndex)]
+    val sentences = AdvancedCurriculumCatalog.simpleSentences
+    val activeSentence = sentences[sentenceIndex % sentences.size]
+
+    LaunchedEffect(Unit) {
+        onModuleVisited(LearningCategory.FIRST_WORDS)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { audioEngine.stopSpeaking() }
+    }
+
+    LaunchedEffect(activeTab, wordIndex, selectedCategory) {
+        if (activeTab == FirstWordsTab.WORDS) {
+            onCardViewed(activeWord.id, LearningCategory.FIRST_WORDS, activeWord.englishWord, wordIndex)
+            mascotMessage = "${activeWord.englishWord} (${activeWord.hindiWord}) – ${activeWord.examplePhrase}"
+            if (autoSpeakOnCard) {
+                audioEngine.speakEnglish(activeWord.spokenEnglish)
+            }
+        }
+    }
+
+    val matchPairs = remember(refreshKey, colors) {
+        AdvancedCurriculumCatalog.firstWords.shuffled().take(3).map { w ->
+            ReusableMatchPair(
+                id = w.id,
+                promptLabel = "${w.englishWord}\n${w.hindiWord}",
+                illustrationKey = w.illustrationKey,
+                spokenLabel = w.englishWord,
+                accentColor = colors.flashcardAccent(w.accentColor),
+                cardColor = colors.flashcardTint(w.cardColor, w.accentColor)
+            )
+        }
+    }
+
+    val revisionDeck = remember(colors) {
+        AdvancedCurriculumCatalog.firstWords.map { w ->
+            ReusableRevisionItem(
+                id = w.id,
+                englishTitle = w.englishWord,
+                hindiTitle = w.hindiWord,
+                detailHint = w.examplePhrase,
+                illustrationKey = w.illustrationKey,
+                spokenEnglish = w.spokenEnglish,
+                spokenHindi = w.spokenHindi,
+                accentColor = colors.flashcardAccent(w.accentColor),
+                cardColor = colors.flashcardTint(w.cardColor, w.accentColor)
+            )
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            ToddlerTopBar(
+                title = "First Words",
+                starsCount = starsCount,
+                voiceEnabled = voiceEnabled,
+                onBackClick = onBack,
+                onToggleVoice = onToggleVoice,
+                onStarsClick = onOpenStars
+            )
+
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = windowInfo.horizontalPadding, vertical = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = windowInfo.maxReadableWidth)
+                ) {
+                    itemsIndexed(FirstWordsTab.entries) { _, tab ->
+                        val selected = tab == activeTab
+                        Surface(
+                            onClick = {
+                                audioEngine.playTap()
+                                activeTab = tab
+                            },
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) colors.primary else colors.surface,
+                            border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("firstwords_tab_${tab.id}")
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (selected) colors.onPrimary else colors.textPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .widthIn(max = windowInfo.maxReadableWidth)
+                    .align(Alignment.CenterHorizontally)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                MascotSpeechBanner(
+                    message = mascotMessage,
+                    mood = if (celebrate) MascotMood.CELEBRATING else MascotMood.HAPPY_JUMP,
+                    compact = true,
+                    isSpeaking = isSpeaking,
+                    onMascotTap = {
+                        audioEngine.playTap()
+                        audioEngine.speakEnglish(mascotMessage)
+                    }
+                )
+
+                when (activeTab) {
+                    FirstWordsTab.WORDS -> {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            item {
+                                FilterChip(
+                                    selected = selectedCategory == null,
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        selectedCategory = null
+                                        wordIndex = 0
+                                    },
+                                    label = { Text("All") },
+                                    modifier = Modifier.height(48.dp)
+                                )
+                            }
+                            itemsIndexed(FirstWordCategory.entries) { _, cat ->
+                                FilterChip(
+                                    selected = selectedCategory == cat,
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        selectedCategory = cat
+                                        wordIndex = 0
+                                    },
+                                    label = { Text(cat.label) },
+                                    modifier = Modifier.height(48.dp)
+                                )
+                            }
+                        }
+
+                        ReusableListenCard(
+                            englishTitle = activeWord.englishWord,
+                            hindiTitle = activeWord.hindiWord,
+                            subtitle = "${activeWord.wordCategory.label} · ${activeWord.examplePhrase}",
+                            illustrationKey = activeWord.illustrationKey,
+                            spokenEnglish = activeWord.spokenEnglish,
+                            spokenHindi = activeWord.spokenHindi,
+                            cardAccent = colors.flashcardAccent(activeWord.accentColor),
+                            cardFill = colors.flashcardTint(activeWord.cardColor, activeWord.accentColor),
+                            audioEngine = audioEngine,
+                            isSpeaking = isSpeaking,
+                            onNextItem = {
+                                wordIndex = (wordIndex + 1) % visibleWords.size
+                            },
+                            onPreviousItem = {
+                                wordIndex = if (wordIndex > 0) wordIndex - 1 else visibleWords.lastIndex
+                            },
+                            testTagPrefix = "firstwords_listen"
+                        )
+                    }
+
+                    FirstWordsTab.SENTENCES -> {
+                        SentenceBuilderCard(
+                            sentence = activeSentence,
+                            audioEngine = audioEngine,
+                            onSentenceBuilt = {
+                                celebrate = true
+                                mascotMessage = "Super sentence! ${activeSentence.fullSentence}"
+                                onQuizAttempt(activeSentence.id, LearningCategory.FIRST_WORDS, true)
+                                onActivityCompleted(LearningCategory.FIRST_WORDS)
+                                scope.launch {
+                                    delay(1500L)
+                                    celebrate = false
+                                    sentenceIndex = (sentenceIndex + 1) % sentences.size
+                                }
+                            }
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    audioEngine.playNext()
+                                    sentenceIndex = if (sentenceIndex > 0) sentenceIndex - 1 else sentences.lastIndex
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                            ) { Text("← Prev Sentence") }
+                            FilledTonalButton(
+                                onClick = {
+                                    audioEngine.playNext()
+                                    sentenceIndex = (sentenceIndex + 1) % sentences.size
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                            ) { Text("Next Sentence →") }
+                        }
+                    }
+
+                    FirstWordsTab.MATCH_QUIZ -> {
+                        ReusableWordPictureMatchBoard(
+                            category = LearningCategory.FIRST_WORDS,
+                            pairs = matchPairs,
+                            audioEngine = audioEngine,
+                            onPairMatched = { id, cat -> onQuizAttempt(id, cat, true) },
+                            onBoardCompleted = onActivityCompleted,
+                            onRefreshBoard = { refreshKey++ },
+                            onCelebrateChange = { celebrate = it },
+                            onMascotFeedback = { mascotMessage = it },
+                            testTagPrefix = "firstwords_match"
+                        )
+                    }
+
+                    FirstWordsTab.REVISE -> {
+                        ReusableRevisionDeck(
+                            category = LearningCategory.FIRST_WORDS,
+                            allItems = revisionDeck,
+                            progressMap = itemProgressMap,
+                            audioEngine = audioEngine,
+                            onMarkRevised = onRevisionCompleted,
+                            onCelebrateChange = { celebrate = it },
+                            onMascotFeedback = { mascotMessage = it },
+                            testTagPrefix = "firstwords_revise"
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+
+        ConfettiAndStarsBurst(active = celebrate, modifier = Modifier.fillMaxSize())
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SentenceBuilderCard(
+    sentence: SimpleSentenceItem,
+    audioEngine: AudioEngine,
+    onSentenceBuilt: () -> Unit
+) {
+    val colors = AppTheme.colors
+    val accent = colors.flashcardAccent(sentence.accentColor)
+    val fill = colors.flashcardTint(sentence.cardColor, sentence.accentColor)
+
+    val shuffledWords = remember(sentence.id) {
+        sentence.sentenceWords.mapIndexed { idx, w -> idx to w }.shuffled()
+    }
+    var selectedIndices by remember(sentence.id) { mutableStateOf<List<Int>>(emptyList()) }
+    var solved by remember(sentence.id) { mutableStateOf(false) }
+
+    val builtPhrase = selectedIndices.joinToString(" ") { idx -> shuffledWords[idx].second }
+
+    Surface(
+        shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
+        color = colors.surface,
+        border = BorderStroke(2.dp, accent.copy(alpha = 0.45f)),
+        shadowElevation = LittleGeniusElevation.card,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("sentence_builder_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(fill)
+                .padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CartoonIllustration(
+                illustrationKey = sentence.illustrationKey,
+                accentColor = accent,
+                modifier = Modifier.size(116.dp)
+            )
+            Text(
+                text = "Tap the word tiles in order!",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.textSecondary
+            )
+            Text(
+                text = sentence.fullSentence,
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.textPrimary,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = sentence.hindiTranslation,
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
+                color = accent,
+                textAlign = TextAlign.Center
+            )
+
+            // Answer slot preview
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = if (solved) colors.successContainer else colors.surface,
+                border = BorderStroke(1.5.dp, if (solved) colors.success else accent.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = if (builtPhrase.isBlank()) "Tap words below to build sentence..." else builtPhrase,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                        color = if (builtPhrase.isBlank()) colors.textSecondary else colors.textPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                shuffledWords.forEachIndexed { tileIdx, (_, word) ->
+                    val alreadyPicked = tileIdx in selectedIndices
+                    Surface(
+                        onClick = {
+                            if (!solved && !alreadyPicked) {
+                                audioEngine.playTap()
+                                audioEngine.speakEnglish(word)
+                                val nextList = selectedIndices + tileIdx
+                                val expectedWord = sentence.sentenceWords[nextList.size - 1]
+                                if (word == expectedWord) {
+                                    selectedIndices = nextList
+                                    if (nextList.size == sentence.sentenceWords.size) {
+                                        solved = true
+                                        audioEngine.playStar()
+                                        audioEngine.speakEnglish(sentence.spokenEnglish)
+                                        onSentenceBuilt()
+                                    }
+                                } else {
+                                    audioEngine.playGentleHint()
+                                    audioEngine.speakEnglish("Start with ${expectedWord}!")
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (alreadyPicked) colors.highlightContainer else colors.surface,
+                        border = BorderStroke(1.5.dp, if (alreadyPicked) colors.highlight else accent),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("sentence_tile_${tileIdx}")
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            Text(
+                                text = word,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        audioEngine.playTap()
+                        selectedIndices = emptyList()
+                        solved = false
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Reset")
+                }
+
+                BouncyPillButton(
+                    text = "Hear Sentence",
+                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                    containerColor = accent,
+                    contentColor = colors.contrastContentOn(accent),
+                    onClick = {
+                        audioEngine.playTap()
+                        audioEngine.speakEnglish(sentence.spokenEnglish)
+                    },
+                    modifier = Modifier.weight(1.25f)
+                )
+            }
+        }
+    }
+}

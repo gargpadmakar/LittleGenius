@@ -25,12 +25,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.local.LearningSessionEntity
+import com.example.domain.model.AppThemeOption
 import com.example.domain.model.CategoryProgressSummary
+import com.example.domain.model.GardenRewardStatus
+import com.example.domain.model.LearningCategory
 import com.example.domain.model.LearningDashboardStats
 import com.example.domain.model.ParentSettings
+import com.example.domain.model.RevisionRecommendation
 import com.example.domain.model.SpeechSpeed
+import com.example.domain.model.StoryBookItem
 import com.example.domain.model.ThemePreference
 import com.example.ui.theme.*
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 @Composable
@@ -177,23 +184,36 @@ private fun ParentGateOptionButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ParentDashboardScreen(
     stats: LearningDashboardStats,
     settings: ParentSettings,
     themePreference: ThemePreference,
+    totalSessionsCount: Int = 0,
+    recentSessions: List<LearningSessionEntity> = emptyList(),
+    recommendations: List<RevisionRecommendation> = emptyList(),
+    gardenRewards: List<GardenRewardStatus> = emptyList(),
+    favoriteStories: List<StoryBookItem> = emptyList(),
     onOpenThemeSettings: () -> Unit,
+    onSetEyeComfortEnabled: (Boolean) -> Unit = {},
+    onStartRevisionSession: () -> Unit = {},
     onSetVoiceEnabled: (Boolean) -> Unit,
     onSetSoundEffectsEnabled: (Boolean) -> Unit,
     onSetAutoSpeakOnCard: (Boolean) -> Unit,
     onSetSpeechSpeed: (SpeechSpeed) -> Unit,
     onSetHindiPromptEnabled: (Boolean) -> Unit,
+    onSetVoiceActivitiesEnabled: (Boolean) -> Unit = {},
+    onSetAudioVolumePercent: (Int) -> Unit = {},
+    onSetDailyTimeLimitMinutes: (Int) -> Unit = {},
+    onSetCategoryHidden: (String, Boolean) -> Unit = { _, _ -> },
     onResetProgress: () -> Unit,
     onBack: () -> Unit
 ) {
     val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     var showResetConfirm by remember { mutableStateOf(false) }
+    var showCategoryManager by remember { mutableStateOf(false) }
     val dashboardMaxWidth = if (windowInfo.useTwoPane) 980.dp else 760.dp
 
     if (showResetConfirm) {
@@ -208,7 +228,7 @@ fun ParentDashboardScreen(
             },
             text = {
                 Text(
-                    text = "This clears all saved stars and category progress stored locally on this device.",
+                    text = "This clears all saved stars, garden badges, stories, and category progress stored locally on this device.",
                     color = colors.textSecondary
                 )
             },
@@ -270,7 +290,7 @@ fun ParentDashboardScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Parent Dashboard",
+                        text = "Parent Learning Dashboard",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontSize = if (windowInfo.isSmallPhone) 20.sp else 24.sp
                         ),
@@ -279,7 +299,7 @@ fun ParentDashboardScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Offline Progress & Safety Settings",
+                        text = "Insights, Smart Revision & Child Safety Controls",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                         maxLines = 1,
@@ -307,6 +327,7 @@ fun ParentDashboardScreen(
                     val mins = stats.totalLearningSeconds / 60
                     val secs = stats.totalLearningSeconds % 60
                     val formattedTime = if (mins > 0) "${mins}m ${secs}s" else "${secs}s"
+                    val displayedSessions = maxOf(totalSessionsCount, stats.modulesVisitedCount)
 
                     if (windowInfo.widthDp >= 720.dp) {
                         Row(
@@ -314,9 +335,9 @@ fun ParentDashboardScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             StatMetricCard(
-                                label = "Letters Introduced",
-                                value = stats.lettersIntroduced.toString(),
-                                icon = Icons.Rounded.Abc,
+                                label = "Sessions",
+                                value = displayedSessions.toString(),
+                                icon = Icons.Rounded.History,
                                 color = colors.primary,
                                 bgColor = colors.primaryContainer,
                                 isSmallPhone = false,
@@ -357,16 +378,16 @@ fun ParentDashboardScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 StatMetricCard(
-                                    label = "Letters Introduced",
-                                    value = stats.lettersIntroduced.toString(),
-                                    icon = Icons.Rounded.Abc,
+                                    label = "Total Sessions",
+                                    value = displayedSessions.toString(),
+                                    icon = Icons.Rounded.History,
                                     color = colors.primary,
                                     bgColor = colors.primaryContainer,
                                     isSmallPhone = windowInfo.isSmallPhone,
                                     modifier = Modifier.weight(1f)
                                 )
                                 StatMetricCard(
-                                    label = "Repeatedly Recognized",
+                                    label = "Recognized",
                                     value = stats.itemsRepeatedlyRecognized.toString(),
                                     icon = Icons.Rounded.Verified,
                                     color = colors.tertiary,
@@ -402,6 +423,66 @@ fun ParentDashboardScreen(
                     }
                 }
 
+                // Revision Recommendations + Launch Button
+                item {
+                    RevisionRecommendationsCard(
+                        recommendations = recommendations,
+                        onStartRevisionSession = onStartRevisionSession
+                    )
+                }
+
+                // Visual Progress Chart + Garden & Favorite Stories Summary
+                item {
+                    val unlockedBadges = gardenRewards.filter { it.isUnlocked }
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = colors.surface,
+                        border = BorderStroke(1.5.dp, colors.outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "Garden Rewards & Favorites",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${unlockedBadges.size}/${gardenRewards.size} garden rewards unlocked" +
+                                    if (unlockedBadges.isNotEmpty()) " (${unlockedBadges.joinToString { it.spec.title }})" else "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary
+                            )
+                            if (favoriteStories.isNotEmpty()) {
+                                Text(
+                                    text = "Favorite Stories: ${favoriteStories.joinToString { it.englishTitle }}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.primary
+                                )
+                            }
+                            if (recentSessions.isNotEmpty()) {
+                                HorizontalDivider(color = colors.outline.copy(alpha = 0.6f))
+                                Text(
+                                    text = "Recent Activity History",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = colors.textPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                recentSessions.take(4).forEach { s ->
+                                    Text(
+                                        text = "• ${s.activityLabel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (windowInfo.widthDp >= 720.dp) {
                     item {
                         Row(
@@ -431,9 +512,13 @@ fun ParentDashboardScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    text = "Parent Settings",
+                                    text = "Parent Controls",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = colors.textPrimary
+                                )
+                                BabyEyeComfortCard(
+                                    enabled = themePreference.themeOption == AppThemeOption.EYE_COMFORT,
+                                    onToggle = onSetEyeComfortEnabled
                                 )
                                 ThemeSettingsEntryCard(
                                     themePreference = themePreference,
@@ -445,7 +530,16 @@ fun ParentDashboardScreen(
                                     onSetSoundEffectsEnabled = onSetSoundEffectsEnabled,
                                     onSetAutoSpeakOnCard = onSetAutoSpeakOnCard,
                                     onSetHindiPromptEnabled = onSetHindiPromptEnabled,
+                                    onSetVoiceActivitiesEnabled = onSetVoiceActivitiesEnabled,
+                                    onSetAudioVolumePercent = onSetAudioVolumePercent,
+                                    onSetDailyTimeLimitMinutes = onSetDailyTimeLimitMinutes,
                                     onSetSpeechSpeed = onSetSpeechSpeed
+                                )
+                                CategoryVisibilityCard(
+                                    hiddenCategoryIds = settings.hiddenCategoryIds,
+                                    expanded = showCategoryManager,
+                                    onToggleExpand = { showCategoryManager = !showCategoryManager },
+                                    onToggleCategory = onSetCategoryHidden
                                 )
                                 SafetyModeCard()
                                 ResetProgressButton(onClick = { showResetConfirm = true })
@@ -471,10 +565,17 @@ fun ParentDashboardScreen(
 
                     item {
                         Text(
-                            text = "Theme & Audio Settings",
+                            text = "Theme, Time Limit & Audio Controls",
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.textPrimary,
                             modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+
+                    item {
+                        BabyEyeComfortCard(
+                            enabled = themePreference.themeOption == AppThemeOption.EYE_COMFORT,
+                            onToggle = onSetEyeComfortEnabled
                         )
                     }
 
@@ -492,7 +593,19 @@ fun ParentDashboardScreen(
                             onSetSoundEffectsEnabled = onSetSoundEffectsEnabled,
                             onSetAutoSpeakOnCard = onSetAutoSpeakOnCard,
                             onSetHindiPromptEnabled = onSetHindiPromptEnabled,
+                            onSetVoiceActivitiesEnabled = onSetVoiceActivitiesEnabled,
+                            onSetAudioVolumePercent = onSetAudioVolumePercent,
+                            onSetDailyTimeLimitMinutes = onSetDailyTimeLimitMinutes,
                             onSetSpeechSpeed = onSetSpeechSpeed
+                        )
+                    }
+
+                    item {
+                        CategoryVisibilityCard(
+                            hiddenCategoryIds = settings.hiddenCategoryIds,
+                            expanded = showCategoryManager,
+                            onToggleExpand = { showCategoryManager = !showCategoryManager },
+                            onToggleCategory = onSetCategoryHidden
                         )
                     }
 
@@ -505,6 +618,198 @@ fun ParentDashboardScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RevisionRecommendationsCard(
+    recommendations: List<RevisionRecommendation>,
+    onStartRevisionSession: () -> Unit
+) {
+    val colors = AppTheme.colors
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = colors.highlightContainer.copy(alpha = 0.65f),
+        border = BorderStroke(1.5.dp, colors.highlight),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
+                    Text(
+                        text = "Smart Revision Recommendations",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            if (recommendations.isEmpty()) {
+                Text(
+                    text = "Great balance across modules! Launch a mixed recap anytime.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
+                )
+            } else {
+                recommendations.take(3).forEach { rec ->
+                    Text(
+                        text = "• ${rec.title} — ${rec.reason}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary
+                    )
+                }
+            }
+            Button(
+                onClick = onStartRevisionSession,
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("parent_launch_revision_button")
+            ) {
+                Text("Start Revision Session", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryVisibilityCard(
+    hiddenCategoryIds: Set<String>,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onToggleCategory: (String, Boolean) -> Unit
+) {
+    val colors = AppTheme.colors
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surface,
+        border = BorderStroke(1.5.dp, colors.outline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Manage Available Categories",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${LearningCategory.entries.size - hiddenCategoryIds.size} of ${LearningCategory.entries.size} shown on Home",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary
+                    )
+                }
+                TextButton(
+                    onClick = onToggleExpand,
+                    modifier = Modifier.testTag("parent_manage_categories_toggle")
+                ) {
+                    Text(if (expanded) "Hide List" else "Customize")
+                }
+            }
+
+            if (expanded) {
+                HorizontalDivider(color = colors.outline)
+                LearningCategory.entries.forEach { cat ->
+                    val visible = cat.id !in hiddenCategoryIds
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = cat.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = visible,
+                            onCheckedChange = { checked -> onToggleCategory(cat.id, !checked) },
+                            modifier = Modifier.testTag("parent_cat_toggle_${cat.id}")
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BabyEyeComfortCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    val colors = AppTheme.colors
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = if (enabled) colors.tertiaryContainer.copy(alpha = 0.72f) else colors.surface,
+        border = BorderStroke(1.5.dp, if (enabled) colors.tertiary else colors.outline),
+        shadowElevation = LittleGeniusElevation.subtle,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = colors.tertiaryContainer,
+                modifier = Modifier.size(46.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Visibility,
+                        contentDescription = null,
+                        tint = colors.tertiary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "Baby Eye Comfort Theme",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Warm low blue-light paper colors gentle on baby & toddler eyes",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onToggle,
+                modifier = Modifier.testTag("parent_eye_comfort_switch")
+            )
         }
     }
 }
@@ -610,37 +915,43 @@ private fun CategoryProgressRowCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "${summary.introducedCount}/${summary.totalCount} seen • ${summary.recognizedCount} mastered",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = if (isSmallPhone) 12.sp else 14.sp
-                    ),
-                    color = colors.textSecondary
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (summary.isCompleted) colors.successContainer else colors.primaryContainer
+                ) {
+                    Text(
+                        text = summary.statusLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textPrimary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
             }
             LinearProgressIndicator(
                 progress = { summary.progressFraction },
-                color = colors.primary,
+                color = if (summary.isCompleted) colors.success else colors.primary,
                 trackColor = colors.primaryContainer,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(10.dp)
             )
-            if (summary.visited || summary.activitiesCompleted > 0 || summary.quizAttempts > 0 || summary.revisionsCompleted > 0) {
-                Text(
-                    text = "Visited • ${summary.activitiesCompleted} activities • ${summary.quizCorrect}/${summary.quizAttempts} quiz • ${summary.revisionsCompleted} revised",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = if (isSmallPhone) 11.sp else 12.sp
-                    ),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = "${summary.introducedCount}/${summary.totalCount} explored • ${summary.recognizedCount} mastered" +
+                    if (summary.quizAttempts > 0 || summary.revisionsCompleted > 0) {
+                        " • ${summary.quizCorrect}/${summary.quizAttempts} quiz • ${summary.revisionsCompleted} revised"
+                    } else "",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = if (isSmallPhone) 11.sp else 12.sp
+                ),
+                color = colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioSettingsCard(
     settings: ParentSettings,
@@ -648,6 +959,9 @@ private fun AudioSettingsCard(
     onSetSoundEffectsEnabled: (Boolean) -> Unit,
     onSetAutoSpeakOnCard: (Boolean) -> Unit,
     onSetHindiPromptEnabled: (Boolean) -> Unit,
+    onSetVoiceActivitiesEnabled: (Boolean) -> Unit,
+    onSetAudioVolumePercent: (Int) -> Unit,
+    onSetDailyTimeLimitMinutes: (Int) -> Unit,
     onSetSpeechSpeed: (SpeechSpeed) -> Unit
 ) {
     val colors = AppTheme.colors
@@ -692,6 +1006,53 @@ private fun AudioSettingsCard(
                 onCheckedChange = onSetHindiPromptEnabled,
                 testTag = "setting_hindi_toggle"
             )
+            HorizontalDivider(color = colors.outline)
+            SettingToggleRow(
+                title = "Optional Voice Activities",
+                subtitle = "Allow Voice Play & tap-to-speak microphone",
+                checked = settings.voiceActivitiesEnabled,
+                onCheckedChange = onSetVoiceActivitiesEnabled,
+                testTag = "setting_voice_activities_toggle"
+            )
+            HorizontalDivider(color = colors.outline)
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "App Audio Volume (${settings.audioVolumePercent}%)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary
+                )
+                Slider(
+                    value = settings.audioVolumePercent.toFloat(),
+                    onValueChange = { v -> onSetAudioVolumePercent(v.roundToInt()) },
+                    valueRange = 0f..100f,
+                    modifier = Modifier.testTag("setting_volume_slider")
+                )
+            }
+
+            HorizontalDivider(color = colors.outline)
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Daily Gentle Time Reminder",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(0, 15, 20, 30, 45).forEach { mins ->
+                        FilterChip(
+                            selected = settings.dailyTimeLimitMinutes == mins,
+                            onClick = { onSetDailyTimeLimitMinutes(mins) },
+                            label = { Text(if (mins == 0) "Off" else "${mins}m") },
+                            modifier = Modifier.testTag("setting_time_limit_$mins")
+                        )
+                    }
+                }
+            }
+
             HorizontalDivider(color = colors.outline)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -751,7 +1112,7 @@ private fun SafetyModeCard() {
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "No ads, no external links, no account required, and all progress stays privately on this device.",
+                    text = "No ads, no external links, no account required, no background recording, and all progress stays privately on this device.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary
                 )

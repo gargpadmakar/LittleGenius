@@ -21,7 +21,11 @@ enum class LearningCategory(
     VEHICLES_TRANSPORT("vehicles_transport", "Vehicles & Transport", "Road, Air, Water & Rail", 16),
     DAILY_ACTIVITIES_HABITS("daily_activities_habits", "Daily Activities & Habits", "Routines & Good Manners", 19),
     FEELINGS_EMOTIONS("feelings_emotions", "Feelings & Emotions", "All Feelings Are Okay", 10),
-    PHONICS_SOUNDS("phonics_sounds", "Phonics & Sounds", "A–Z Beginning Sounds", 26)
+    PHONICS_SOUNDS("phonics_sounds", "Phonics & Sounds", "A–Z Beginning Sounds", 26),
+    DRAW_TRACE("draw_trace", "Draw & Trace", "Trace Letters, Numbers & Art", 72),
+    MATHS_OPERATIONS("maths_operations", "Maths & Numbers", "Count, Add, Subtract & Compare", 30),
+    STORY_TIME("story_time", "Story Time", "English & Hindi Stories", 6),
+    FIRST_WORDS("first_words", "First Words", "Words, Actions & Sentences", 34)
 }
 
 enum class HindiGroup(val label: String) {
@@ -163,7 +167,11 @@ data class ParentSettings(
     val soundEffectsEnabled: Boolean = true,
     val autoSpeakOnCard: Boolean = true,
     val speechSpeed: SpeechSpeed = SpeechSpeed.NORMAL,
-    val hindiPromptEnabled: Boolean = true
+    val hindiPromptEnabled: Boolean = true,
+    val voiceActivitiesEnabled: Boolean = true,
+    val audioVolumePercent: Int = 100,
+    val dailyTimeLimitMinutes: Int = 0,
+    val hiddenCategoryIds: Set<String> = emptySet()
 )
 
 data class CategoryProgressSummary(
@@ -176,10 +184,19 @@ data class CategoryProgressSummary(
     val activitiesCompleted: Int = 0,
     val quizAttempts: Int = 0,
     val quizCorrect: Int = 0,
-    val revisionsCompleted: Int = 0
+    val revisionsCompleted: Int = 0,
+    val lastVisitedMs: Long = 0L,
+    val lastRevisedMs: Long = 0L
 ) {
     val isCompleted: Boolean get() = introducedCount >= totalCount && totalCount > 0
     val progressFraction: Float get() = if (totalCount == 0) 0f else (introducedCount.toFloat() / totalCount).coerceIn(0f, 1f)
+    val statusLabel: String
+        get() = when {
+            isCompleted -> "Completed"
+            recognizedCount >= 3 || quizAttempts >= 3 -> "Practicing"
+            visited -> "Learning in progress"
+            else -> "Ready to explore"
+        }
 }
 
 data class LearningDashboardStats(
@@ -206,6 +223,11 @@ enum class AppThemeOption(
         id = "little_sunshine",
         title = "Little Sunshine",
         subtitle = "Warm cream, sunshine yellow & mint"
+    ),
+    EYE_COMFORT(
+        id = "eye_comfort",
+        title = "Eye Comfort",
+        subtitle = "Warm low blue-light paper for baby eyes"
     ),
     SKY_DREAM(
         id = "sky_dream",

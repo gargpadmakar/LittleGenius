@@ -2,12 +2,17 @@ package com.example.ui.navigation
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,7 +20,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.data.curriculum.AdvancedCurriculumCatalog
 import com.example.data.curriculum.CurriculumCatalog
+import com.example.domain.model.AppThemeOption
 import com.example.domain.model.GameType
 import com.example.domain.model.HindiGroup
 import com.example.domain.model.LearningCategory
@@ -45,6 +52,14 @@ sealed interface AppRoute {
     @Serializable data class DailyActivitiesHabits(val initialIndex: Int = 0) : AppRoute
     @Serializable data class FeelingsEmotions(val initialIndex: Int = 0) : AppRoute
     @Serializable data class PhonicsSounds(val initialIndex: Int = 0) : AppRoute
+    @Serializable data object DrawTrace : AppRoute
+    @Serializable data object MathsOperations : AppRoute
+    @Serializable data object StoryTime : AppRoute
+    @Serializable data object VoiceLearning : AppRoute
+    @Serializable data class FirstWords(val initialIndex: Int = 0) : AppRoute
+    @Serializable data object SmartRevision : AppRoute
+    @Serializable data object AchievementGarden : AppRoute
+    @Serializable data object DailyJourney : AppRoute
     @Serializable data object GamesHub : AppRoute
     @Serializable data class GamePlay(val gameTypeId: String) : AppRoute
     @Serializable data object MyStars : AppRoute
@@ -61,11 +76,91 @@ fun LittleGeniusNavHost(
     val settings by sessionViewModel.settings.collectAsStateWithLifecycle()
     val stats by sessionViewModel.dashboardStats.collectAsStateWithLifecycle()
     val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
+    val storyProgressMap by sessionViewModel.storyProgressMap.collectAsStateWithLifecycle()
+    val recentSessions by sessionViewModel.recentSessions.collectAsStateWithLifecycle()
+    val totalSessionsCount by sessionViewModel.totalSessionsCount.collectAsStateWithLifecycle()
+    val todayLearningSeconds by sessionViewModel.todayLearningSeconds.collectAsStateWithLifecycle()
     val continueLearning by sessionViewModel.continueLearningInfo.collectAsStateWithLifecycle()
+    val revisionRecommendations by sessionViewModel.revisionRecommendations.collectAsStateWithLifecycle()
+    val gardenRewards by sessionViewModel.gardenRewards.collectAsStateWithLifecycle()
+    val dailyJourneySteps by sessionViewModel.dailyJourneySteps.collectAsStateWithLifecycle()
     val themePreference by themeManager.themeState.collectAsStateWithLifecycle()
     val audioEngine = sessionViewModel.audioEngine
 
     var showParentGate by remember { mutableStateOf(false) }
+    var dismissedTimeReminderForMinutes by remember { mutableIntStateOf(-1) }
+
+    val navigateToCategory: (LearningCategory, Int) -> Unit = { category, itemIndex ->
+        when (category) {
+            LearningCategory.ENGLISH_ABCD ->
+                navController.navigate(AppRoute.EnglishAbcd(itemIndex))
+            LearningCategory.HINDI_SWAR ->
+                navController.navigate(AppRoute.HindiVarnamala(isVyanjan = false, initialIndex = itemIndex))
+            LearningCategory.HINDI_VYANJAN ->
+                navController.navigate(AppRoute.HindiVarnamala(isVyanjan = true, initialIndex = itemIndex))
+            LearningCategory.NUMBERS ->
+                navController.navigate(AppRoute.Numbers(itemIndex))
+            LearningCategory.FRUITS_VEGGIES ->
+                navController.navigate(AppRoute.FruitsVeggies)
+            LearningCategory.ANIMALS_BIRDS ->
+                navController.navigate(AppRoute.AnimalsBirds)
+            LearningCategory.COLORS_SHAPES ->
+                navController.navigate(AppRoute.ColorsShapes)
+            LearningCategory.MY_BODY ->
+                navController.navigate(AppRoute.MyBody(itemIndex))
+            LearningCategory.MULTIPLICATION_TABLES ->
+                navController.navigate(AppRoute.MultiplicationTables(itemIndex))
+            LearningCategory.MY_FAMILY ->
+                navController.navigate(AppRoute.MyFamily(itemIndex))
+            LearningCategory.VEHICLES_TRANSPORT ->
+                navController.navigate(AppRoute.VehiclesTransport(itemIndex))
+            LearningCategory.DAILY_ACTIVITIES_HABITS ->
+                navController.navigate(AppRoute.DailyActivitiesHabits(itemIndex))
+            LearningCategory.FEELINGS_EMOTIONS ->
+                navController.navigate(AppRoute.FeelingsEmotions(itemIndex))
+            LearningCategory.PHONICS_SOUNDS ->
+                navController.navigate(AppRoute.PhonicsSounds(itemIndex))
+            LearningCategory.DRAW_TRACE ->
+                navController.navigate(AppRoute.DrawTrace)
+            LearningCategory.MATHS_OPERATIONS ->
+                navController.navigate(AppRoute.MathsOperations)
+            LearningCategory.STORY_TIME ->
+                navController.navigate(AppRoute.StoryTime)
+            LearningCategory.FIRST_WORDS ->
+                navController.navigate(AppRoute.FirstWords(itemIndex))
+        }
+    }
+
+    val limitMinutes = settings.dailyTimeLimitMinutes
+    val activeMinutes = maxOf((todayLearningSeconds / 60L).toInt(), sessionViewModel.getActiveSessionMinutes())
+    if (limitMinutes > 0 && activeMinutes >= limitMinutes && dismissedTimeReminderForMinutes != limitMinutes) {
+        AlertDialog(
+            onDismissRequest = { dismissedTimeReminderForMinutes = limitMinutes },
+            containerColor = AppTheme.colors.surface,
+            title = { Text("Time for a Cozy Break!", color = AppTheme.colors.textPrimary) },
+            text = {
+                Text(
+                    text = "You have been learning for $limitMinutes minutes today! Bobo says great job — stretch your arms or drink water, and play more whenever a parent says okay.",
+                    color = AppTheme.colors.textSecondary
+                )
+            },
+            confirmButton = {
+                Button(onClick = { dismissedTimeReminderForMinutes = limitMinutes }) {
+                    Text("Okay, Thanks Bobo!")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        dismissedTimeReminderForMinutes = limitMinutes
+                        showParentGate = true
+                    }
+                ) {
+                    Text("Parent Controls", color = AppTheme.colors.primary)
+                }
+            }
+        )
+    }
 
     if (showParentGate) {
         ParentGateDialog(
@@ -97,40 +192,16 @@ fun LittleGeniusNavHost(
                         stats = stats,
                         continueLearning = continueLearning,
                         voiceEnabled = settings.voiceEnabled,
+                        voiceActivitiesEnabled = settings.voiceActivitiesEnabled,
+                        isEyeComfortActive = themePreference.themeOption == AppThemeOption.EYE_COMFORT,
+                        hiddenCategoryIds = settings.hiddenCategoryIds,
+                        journeyCompletedCount = dailyJourneySteps.count { it.isCompletedToday },
+                        journeyTotalCount = dailyJourneySteps.size,
+                        gardenUnlockedCount = gardenRewards.count { it.isUnlocked },
                         audioEngine = audioEngine,
                         onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
-                        onContinueLearning = { info ->
-                            when (info.category) {
-                                LearningCategory.ENGLISH_ABCD ->
-                                    navController.navigate(AppRoute.EnglishAbcd(info.itemIndex))
-                                LearningCategory.HINDI_SWAR ->
-                                    navController.navigate(AppRoute.HindiVarnamala(isVyanjan = false, initialIndex = info.itemIndex))
-                                LearningCategory.HINDI_VYANJAN ->
-                                    navController.navigate(AppRoute.HindiVarnamala(isVyanjan = true, initialIndex = info.itemIndex))
-                                LearningCategory.NUMBERS ->
-                                    navController.navigate(AppRoute.Numbers(info.itemIndex))
-                                LearningCategory.FRUITS_VEGGIES ->
-                                    navController.navigate(AppRoute.FruitsVeggies)
-                                LearningCategory.ANIMALS_BIRDS ->
-                                    navController.navigate(AppRoute.AnimalsBirds)
-                                LearningCategory.COLORS_SHAPES ->
-                                    navController.navigate(AppRoute.ColorsShapes)
-                                LearningCategory.MY_BODY ->
-                                    navController.navigate(AppRoute.MyBody(info.itemIndex))
-                                LearningCategory.MULTIPLICATION_TABLES ->
-                                    navController.navigate(AppRoute.MultiplicationTables(info.itemIndex))
-                                LearningCategory.MY_FAMILY ->
-                                    navController.navigate(AppRoute.MyFamily(info.itemIndex))
-                                LearningCategory.VEHICLES_TRANSPORT ->
-                                    navController.navigate(AppRoute.VehiclesTransport(info.itemIndex))
-                                LearningCategory.DAILY_ACTIVITIES_HABITS ->
-                                    navController.navigate(AppRoute.DailyActivitiesHabits(info.itemIndex))
-                                LearningCategory.FEELINGS_EMOTIONS ->
-                                    navController.navigate(AppRoute.FeelingsEmotions(info.itemIndex))
-                                LearningCategory.PHONICS_SOUNDS ->
-                                    navController.navigate(AppRoute.PhonicsSounds(info.itemIndex))
-                            }
-                        },
+                        onToggleEyeComfort = themeManager::toggleEyeComfort,
+                        onContinueLearning = { info -> navigateToCategory(info.category, info.itemIndex) },
                         onOpenEnglishAbcd = { navController.navigate(AppRoute.EnglishAbcd()) },
                         onOpenHindiVarnamala = { navController.navigate(AppRoute.HindiVarnamala()) },
                         onOpenNumbers = { navController.navigate(AppRoute.Numbers()) },
@@ -144,6 +215,14 @@ fun LittleGeniusNavHost(
                         onOpenDailyActivitiesHabits = { navController.navigate(AppRoute.DailyActivitiesHabits()) },
                         onOpenFeelingsEmotions = { navController.navigate(AppRoute.FeelingsEmotions()) },
                         onOpenPhonicsSounds = { navController.navigate(AppRoute.PhonicsSounds()) },
+                        onOpenDrawTrace = { navController.navigate(AppRoute.DrawTrace) },
+                        onOpenMathsOperations = { navController.navigate(AppRoute.MathsOperations) },
+                        onOpenStoryTime = { navController.navigate(AppRoute.StoryTime) },
+                        onOpenFirstWords = { navController.navigate(AppRoute.FirstWords()) },
+                        onOpenVoiceLearning = { navController.navigate(AppRoute.VoiceLearning) },
+                        onOpenSmartRevision = { navController.navigate(AppRoute.SmartRevision) },
+                        onOpenAchievementGarden = { navController.navigate(AppRoute.AchievementGarden) },
+                        onOpenDailyJourney = { navController.navigate(AppRoute.DailyJourney) },
                         onOpenGames = { navController.navigate(AppRoute.GamesHub) },
                         onOpenMyStars = { navController.navigate(AppRoute.MyStars) },
                         onOpenParentDashboard = { showParentGate = true }
@@ -388,6 +467,127 @@ fun LittleGeniusNavHost(
                     )
                 }
 
+                composable<AppRoute.DrawTrace> {
+                    DrawTraceScreen(
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.MathsOperations> {
+                    MathsOperationsScreen(
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.StoryTime> {
+                    StoryTimeScreen(
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        audioEngine = audioEngine,
+                        storyProgressMap = storyProgressMap,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onToggleFavorite = sessionViewModel::toggleStoryFavorite,
+                        onStoryPageRead = sessionViewModel::recordStoryPageRead,
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.VoiceLearning> {
+                    VoiceLearningScreen(
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        voiceActivitiesEnabled = settings.voiceActivitiesEnabled,
+                        audioEngine = audioEngine,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.FirstWords> { backStackEntry ->
+                    val route = backStackEntry.toRoute<AppRoute.FirstWords>()
+                    FirstWordsScreen(
+                        initialIndex = route.initialIndex,
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        autoSpeakOnCard = settings.autoSpeakOnCard,
+                        audioEngine = audioEngine,
+                        itemProgressMap = itemProgressMap,
+                        onModuleVisited = sessionViewModel::recordModuleVisited,
+                        onCardViewed = sessionViewModel::recordCardViewed,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onRevisionCompleted = { id, cat -> sessionViewModel.recordRevisionCompleted(id, cat) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.SmartRevision> {
+                    SmartRevisionScreen(
+                        starsCount = stats.totalStars,
+                        voiceEnabled = settings.voiceEnabled,
+                        audioEngine = audioEngine,
+                        recommendations = revisionRecommendations,
+                        onBuildSession = sessionViewModel::buildSmartRevisionSession,
+                        onQuizAttempt = { id, cat, correct -> sessionViewModel.recordQuizAttempt(id, cat, correct) },
+                        onRevisionCompleted = { id, cat -> sessionViewModel.recordRevisionCompleted(id, cat) },
+                        onActivityCompleted = { cat -> sessionViewModel.recordActivityCompleted(cat) },
+                        onOpenCategory = { cat -> navigateToCategory(cat, 0) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.AchievementGarden> {
+                    AchievementGardenScreen(
+                        starsCount = stats.totalStars,
+                        rewards = gardenRewards,
+                        voiceEnabled = settings.voiceEnabled,
+                        audioEngine = audioEngine,
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<AppRoute.DailyJourney> {
+                    DailyJourneyScreen(
+                        starsCount = stats.totalStars,
+                        steps = dailyJourneySteps,
+                        voiceEnabled = settings.voiceEnabled,
+                        audioEngine = audioEngine,
+                        onOpenCategory = { cat -> navigateToCategory(cat, 0) },
+                        onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
+                        onOpenStars = { navController.navigate(AppRoute.MyStars) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
                 composable<AppRoute.GamesHub> {
                     GamesHubScreen(
                         starsCount = stats.totalStars,
@@ -428,16 +628,30 @@ fun LittleGeniusNavHost(
                 }
 
                 composable<AppRoute.ParentDashboard> {
+                    val favoriteStories = remember(storyProgressMap) {
+                        AdvancedCurriculumCatalog.stories.filter { storyProgressMap[it.id]?.isFavorite == true }
+                    }
                     ParentDashboardScreen(
                         stats = stats,
                         settings = settings,
                         themePreference = themePreference,
+                        totalSessionsCount = totalSessionsCount,
+                        recentSessions = recentSessions,
+                        recommendations = revisionRecommendations,
+                        gardenRewards = gardenRewards,
+                        favoriteStories = favoriteStories,
                         onOpenThemeSettings = { navController.navigate(AppRoute.ThemeSettings) },
+                        onSetEyeComfortEnabled = themeManager::setEyeComfortEnabled,
+                        onStartRevisionSession = { navController.navigate(AppRoute.SmartRevision) },
                         onSetVoiceEnabled = sessionViewModel::setVoiceEnabled,
                         onSetSoundEffectsEnabled = sessionViewModel::setSoundEffectsEnabled,
                         onSetAutoSpeakOnCard = sessionViewModel::setAutoSpeakOnCard,
                         onSetSpeechSpeed = sessionViewModel::setSpeechSpeed,
                         onSetHindiPromptEnabled = sessionViewModel::setHindiPromptEnabled,
+                        onSetVoiceActivitiesEnabled = sessionViewModel::setVoiceActivitiesEnabled,
+                        onSetAudioVolumePercent = sessionViewModel::setAudioVolumePercent,
+                        onSetDailyTimeLimitMinutes = sessionViewModel::setDailyTimeLimitMinutes,
+                        onSetCategoryHidden = sessionViewModel::setCategoryHidden,
                         onResetProgress = sessionViewModel::resetProgress,
                         onBack = { navController.popBackStack() }
                     )
@@ -452,6 +666,14 @@ fun LittleGeniusNavHost(
                         onBack = { navController.popBackStack() }
                     )
                 }
+            }
+
+            if (AppTheme.colors.eyeShieldTint.alpha > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(AppTheme.colors.eyeShieldTint)
+                )
             }
         }
     }

@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -89,6 +88,37 @@ internal fun DrawScope.drawExtendedIllustration(
         // Phonics extras
         "hat" -> drawHat(cx, cy, r)
         "phonics_hero" -> drawPhonicsHero(cx, cy, r, accentColor)
+
+        // Story Time
+        "story_crow_pitcher" -> drawCrowAndPot(cx, cy, r)
+        "story_mouse" -> drawCuteMouse(cx, cy, r)
+        "story_woodcutter_axe" -> drawWoodcutterAxe(cx, cy, r)
+        "story_greedy_dog" -> drawPuppyAndWater(cx, cy, r)
+        "story_bedtime_cloud" -> drawBedtimeCloud(cx, cy, r, phase)
+
+        // First Words & Actions
+        "fw_chair" -> drawChair(cx, cy, r)
+        "fw_table" -> drawTable(cx, cy, r)
+        "fw_pencil" -> drawPencil(cx, cy, r)
+        "fw_bag" -> drawSchoolBag(cx, cy, r)
+        "fw_shirt" -> drawCuteShirt(cx, cy, r)
+        "fw_shoes" -> drawShoes(cx, cy, r)
+        "fw_park" -> drawSunnyPark(cx, cy, r)
+        "fw_action_run" -> drawActionSticker(cx, cy, r, CoralBerry, "run")
+        "fw_action_walk" -> drawActionSticker(cx, cy, r, MintMeadow, "walk")
+        "fw_action_jump" -> drawActionSticker(cx, cy, r, LeafGreen, "jump")
+        "fw_action_dance" -> drawActionSticker(cx, cy, r, SunnyGold, "dance")
+
+        // Modules & Achievement Garden
+        "draw_palette" -> drawPaintPalette(cx, cy, r)
+        "story_book" -> drawOpenStoryBook(cx, cy, r)
+        "voice_mic" -> drawFriendlyMic(cx, cy, r, accentColor)
+        "journey_map" -> drawJourneyMap(cx, cy, r)
+        "maths_abacus" -> drawMathsAbacus(cx, cy, r)
+        "garden_sunflower" -> drawSunflower(cx, cy, r)
+        "garden_flower_bloom" -> drawThankYouFlower(cx, cy, r)
+        "garden_tree" -> drawGardenTree(cx, cy, r)
+        "garden_rainbow" -> drawGardenRainbow(cx, cy, r)
 
         else -> return false
     }
@@ -689,4 +719,221 @@ private fun DrawScope.drawPhonicsHero(cx: Float, cy: Float, r: Float, accent: Co
     drawLine(Color.White, Offset(cx - r * 0.05f, cy + r * 0.18f), Offset(cx - r * 0.05f, cy - r * 0.28f), r * 0.09f, StrokeCap.Round)
     drawLine(Color.White, Offset(cx - r * 0.05f, cy - r * 0.28f), Offset(cx + r * 0.28f, cy - r * 0.16f), r * 0.09f, StrokeCap.Round)
     drawArc(SoftYellow, -40f, 80f, false, Offset(cx + r * 0.08f, cy - r * 0.28f), Size(r * 0.44f, r * 0.64f), style = Stroke(width = r * 0.08f, cap = StrokeCap.Round))
+}
+
+private fun DrawScope.drawCrowAndPot(cx: Float, cy: Float, r: Float) {
+    // Clay pot
+    drawOval(softClay(PeachCoralAccent, cx + r * 0.14f, cy + r * 0.34f, r * 0.65f), Offset(cx - r * 0.28f, cy + r * 0.02f), Size(r * 0.86f, r * 0.72f))
+    drawRoundRect(softClay(PeachCoralAccent, cx + r * 0.14f, cy, r * 0.4f), Offset(cx - r * 0.08f, cy - r * 0.12f), Size(r * 0.46f, r * 0.22f), CornerRadius(r * 0.08f, r * 0.08f))
+    drawOval(SkyBlueAccent, Offset(cx - r * 0.02f, cy - r * 0.10f), Size(r * 0.34f, r * 0.10f))
+    // Friendly crow perched on left
+    drawCircle(softClay(Color(0xFF455166), cx - r * 0.38f, cy - r * 0.22f, r * 0.4f), r * 0.26f, Offset(cx - r * 0.36f, cy - r * 0.18f))
+    drawCircle(Color(0xFF455166), r * 0.17f, Offset(cx - r * 0.24f, cy - r * 0.42f))
+    drawCircle(Color.White, r * 0.055f, Offset(cx - r * 0.20f, cy - r * 0.44f))
+    drawCircle(IllustrationInk, r * 0.03f, Offset(cx - r * 0.19f, cy - r * 0.44f))
+    val beak = Path().apply {
+        moveTo(cx - r * 0.10f, cy - r * 0.44f)
+        lineTo(cx + r * 0.06f, cy - r * 0.38f)
+        lineTo(cx - r * 0.10f, cy - r * 0.33f)
+        close()
+    }
+    drawPath(beak, HoneyGold)
+}
+
+private fun DrawScope.drawCuteMouse(cx: Float, cy: Float, r: Float) {
+    val fur = Color(0xFFC9D2DF)
+    drawCircle(softClay(fur, cx - r * 0.32f, cy - r * 0.34f, r * 0.3f), r * 0.22f, Offset(cx - r * 0.32f, cy - r * 0.34f))
+    drawCircle(softClay(fur, cx + r * 0.32f, cy - r * 0.34f, r * 0.3f), r * 0.22f, Offset(cx + r * 0.32f, cy - r * 0.34f))
+    drawCircle(Color(0xFFFFB7CB), r * 0.13f, Offset(cx - r * 0.32f, cy - r * 0.34f))
+    drawCircle(Color(0xFFFFB7CB), r * 0.13f, Offset(cx + r * 0.32f, cy - r * 0.34f))
+    drawOval(softClay(fur, cx, cy + r * 0.1f, r * 0.8f), Offset(cx - r * 0.48f, cy - r * 0.28f), Size(r * 0.96f, r * 0.82f))
+    drawFriendlyEyesAndSmile(cx, cy - r * 0.02f, r * 0.16f, r * 0.055f)
+    drawCircle(RoseBerryAccent, r * 0.08f, Offset(cx, cy + r * 0.14f))
+}
+
+private fun DrawScope.drawWoodcutterAxe(cx: Float, cy: Float, r: Float) {
+    // Handle
+    drawRoundRect(
+        brush = softClay(Color(0xFFB87B49), cx, cy, r),
+        topLeft = Offset(cx - r * 0.10f, cy - r * 0.62f),
+        size = Size(r * 0.20f, r * 1.38f),
+        cornerRadius = CornerRadius(r * 0.09f, r * 0.09f)
+    )
+    // Shiny rounded toy axe head
+    drawRoundRect(
+        brush = softClay(Color(0xFFD6E2EF), cx + r * 0.22f, cy - r * 0.38f, r * 0.6f),
+        topLeft = Offset(cx - r * 0.12f, cy - r * 0.60f),
+        size = Size(r * 0.64f, r * 0.42f),
+        cornerRadius = CornerRadius(r * 0.14f, r * 0.14f)
+    )
+    drawCircle(HoneyGold, r * 0.11f, Offset(cx + r * 0.50f, cy - r * 0.66f))
+}
+
+private fun DrawScope.drawPuppyAndWater(cx: Float, cy: Float, r: Float) {
+    // Gentle river wave at bottom
+    drawRoundRect(
+        color = SkyBlueAccent.copy(alpha = 0.72f),
+        topLeft = Offset(cx - r * 0.84f, cy + r * 0.36f),
+        size = Size(r * 1.68f, r * 0.34f),
+        cornerRadius = CornerRadius(r * 0.17f, r * 0.17f)
+    )
+    val coat = Color(0xFFE7B67E)
+    drawOval(softClay(coat, cx, cy, r * 0.65f), Offset(cx - r * 0.44f, cy - r * 0.56f), Size(r * 0.88f, r * 0.76f))
+    drawOval(Color(0xFF9C6943), Offset(cx - r * 0.54f, cy - r * 0.44f), Size(r * 0.22f, r * 0.44f))
+    drawOval(Color(0xFF9C6943), Offset(cx + r * 0.32f, cy - r * 0.44f), Size(r * 0.22f, r * 0.44f))
+    drawFriendlyEyesAndSmile(cx, cy - r * 0.22f, r * 0.16f, r * 0.055f)
+}
+
+private fun DrawScope.drawBedtimeCloud(cx: Float, cy: Float, r: Float, phase: Float) {
+    val bob = sin(phase * 2f * PI.toFloat()) * r * 0.05f
+    drawCircle(HoneyGold, r * 0.26f, Offset(cx + r * 0.46f, cy - r * 0.42f))
+    drawCircle(Color.White, r * 0.34f, Offset(cx - r * 0.30f, cy + bob))
+    drawCircle(Color.White, r * 0.42f, Offset(cx, cy - r * 0.16f + bob))
+    drawCircle(Color.White, r * 0.34f, Offset(cx + r * 0.30f, cy + bob))
+    drawRoundRect(Color.White, Offset(cx - r * 0.60f, cy - r * 0.04f + bob), Size(r * 1.20f, r * 0.42f), CornerRadius(r * 0.22f, r * 0.22f))
+    drawFriendlyEyesAndSmile(cx, cy + r * 0.04f + bob, r * 0.15f, r * 0.045f)
+}
+
+private fun DrawScope.drawChair(cx: Float, cy: Float, r: Float) {
+    val wood = Color(0xFFE09F5A)
+    drawRoundRect(softClay(wood, cx, cy, r), Offset(cx - r * 0.38f, cy - r * 0.64f), Size(r * 0.76f, r * 0.56f), CornerRadius(r * 0.14f, r * 0.14f))
+    drawRoundRect(softClay(PeachCoralAccent, cx, cy + r * 0.08f, r), Offset(cx - r * 0.46f, cy - r * 0.08f), Size(r * 0.92f, r * 0.24f), CornerRadius(r * 0.10f, r * 0.10f))
+    drawRoundRect(wood, Offset(cx - r * 0.36f, cy + r * 0.16f), Size(r * 0.14f, r * 0.54f), CornerRadius(r * 0.05f, r * 0.05f))
+    drawRoundRect(wood, Offset(cx + r * 0.22f, cy + r * 0.16f), Size(r * 0.14f, r * 0.54f), CornerRadius(r * 0.05f, r * 0.05f))
+}
+
+private fun DrawScope.drawTable(cx: Float, cy: Float, r: Float) {
+    val wood = Color(0xFFD68D4A)
+    drawRoundRect(softClay(wood, cx, cy - r * 0.18f, r), Offset(cx - r * 0.78f, cy - r * 0.30f), Size(r * 1.56f, r * 0.26f), CornerRadius(r * 0.10f, r * 0.10f))
+    drawRoundRect(wood, Offset(cx - r * 0.60f, cy - r * 0.04f), Size(r * 0.16f, r * 0.64f), CornerRadius(r * 0.05f, r * 0.05f))
+    drawRoundRect(wood, Offset(cx + r * 0.44f, cy - r * 0.04f), Size(r * 0.16f, r * 0.64f), CornerRadius(r * 0.05f, r * 0.05f))
+}
+
+private fun DrawScope.drawPencil(cx: Float, cy: Float, r: Float) {
+    drawRoundRect(softClay(HoneyGold, cx, cy, r), Offset(cx - r * 0.18f, cy - r * 0.46f), Size(r * 0.36f, r * 0.96f), CornerRadius(r * 0.08f, r * 0.08f))
+    drawRoundRect(RoseBerryAccent, Offset(cx - r * 0.18f, cy - r * 0.66f), Size(r * 0.36f, r * 0.22f), CornerRadius(r * 0.10f, r * 0.10f))
+    val tip = Path().apply {
+        moveTo(cx - r * 0.18f, cy + r * 0.48f)
+        lineTo(cx + r * 0.18f, cy + r * 0.48f)
+        lineTo(cx, cy + r * 0.76f)
+        close()
+    }
+    drawPath(tip, Color(0xFFF6D4B1))
+    drawCircle(IllustrationInk, r * 0.055f, Offset(cx, cy + r * 0.72f))
+}
+
+private fun DrawScope.drawSchoolBag(cx: Float, cy: Float, r: Float) {
+    drawArc(RoseBerryAccent, 180f, 180f, false, Offset(cx - r * 0.24f, cy - r * 0.76f), Size(r * 0.48f, r * 0.42f), style = Stroke(width = r * 0.12f, cap = StrokeCap.Round))
+    drawRoundRect(softClay(CoralBerry, cx, cy, r), Offset(cx - r * 0.56f, cy - r * 0.52f), Size(r * 1.12f, r * 1.16f), CornerRadius(r * 0.28f, r * 0.28f))
+    drawRoundRect(softClay(SoftYellow, cx, cy + r * 0.20f, r * 0.5f), Offset(cx - r * 0.36f, cy + r * 0.04f), Size(r * 0.72f, r * 0.44f), CornerRadius(r * 0.16f, r * 0.16f))
+}
+
+private fun DrawScope.drawCuteShirt(cx: Float, cy: Float, r: Float) {
+    drawRoundRect(softClay(SkyBlueAccent, cx, cy, r), Offset(cx - r * 0.42f, cy - r * 0.56f), Size(r * 0.84f, r * 1.12f), CornerRadius(r * 0.16f, r * 0.16f))
+    drawRoundRect(softClay(SkyBlueAccent, cx - r * 0.54f, cy - r * 0.36f, r * 0.4f), Offset(cx - r * 0.72f, cy - r * 0.54f), Size(r * 0.34f, r * 0.44f), CornerRadius(r * 0.12f, r * 0.12f))
+    drawRoundRect(softClay(SkyBlueAccent, cx + r * 0.54f, cy - r * 0.36f, r * 0.4f), Offset(cx + r * 0.38f, cy - r * 0.54f), Size(r * 0.34f, r * 0.44f), CornerRadius(r * 0.12f, r * 0.12f))
+    drawCircle(SoftYellow, r * 0.18f, Offset(cx, cy - r * 0.04f))
+}
+
+private fun DrawScope.drawShoes(cx: Float, cy: Float, r: Float) {
+    // Pair of rounded cheerful sneakers
+    drawRoundRect(softClay(CoralBerry, cx - r * 0.38f, cy + r * 0.08f, r * 0.5f), Offset(cx - r * 0.76f, cy - r * 0.24f), Size(r * 0.66f, r * 0.50f), CornerRadius(r * 0.20f, r * 0.20f))
+    drawRoundRect(Color.White, Offset(cx - r * 0.76f, cy + r * 0.18f), Size(r * 0.66f, r * 0.14f), CornerRadius(r * 0.07f, r * 0.07f))
+    drawRoundRect(softClay(SkyBlueAccent, cx + r * 0.38f, cy + r * 0.16f, r * 0.5f), Offset(cx + r * 0.08f, cy - r * 0.14f), Size(r * 0.66f, r * 0.50f), CornerRadius(r * 0.20f, r * 0.20f))
+    drawRoundRect(Color.White, Offset(cx + r * 0.08f, cy + r * 0.28f), Size(r * 0.66f, r * 0.14f), CornerRadius(r * 0.07f, r * 0.07f))
+}
+
+private fun DrawScope.drawSunnyPark(cx: Float, cy: Float, r: Float) {
+    drawOval(LeafGreen, Offset(cx - r * 0.86f, cy + r * 0.24f), Size(r * 1.72f, r * 0.52f))
+    drawRoundRect(Color(0xFFA66B43), Offset(cx - r * 0.46f, cy - r * 0.06f), Size(r * 0.18f, r * 0.54f), CornerRadius(r * 0.06f, r * 0.06f))
+    drawCircle(softClay(MintMeadow, cx - r * 0.37f, cy - r * 0.28f, r * 0.5f), r * 0.36f, Offset(cx - r * 0.37f, cy - r * 0.28f))
+    drawCircle(HoneyGold, r * 0.22f, Offset(cx + r * 0.44f, cy - r * 0.46f))
+}
+
+private fun DrawScope.drawActionSticker(cx: Float, cy: Float, r: Float, color: Color, kind: String) {
+    drawCircle(softClay(color, cx, cy, r), r * 0.80f, Offset(cx, cy))
+    // Cute active buddy figure inside
+    val headOffsetY = if (kind == "jump") -r * 0.34f else -r * 0.24f
+    drawCircle(Color.White, r * 0.20f, Offset(cx, cy + headOffsetY))
+    val armAngle = when (kind) {
+        "dance" -> -r * 0.24f
+        "jump" -> -r * 0.32f
+        "run" -> -r * 0.06f
+        else -> r * 0.08f
+    }
+    drawLine(Color.White, Offset(cx, cy + headOffsetY + r * 0.22f), Offset(cx, cy + r * 0.24f), r * 0.12f, StrokeCap.Round)
+    drawLine(Color.White, Offset(cx - r * 0.32f, cy + armAngle), Offset(cx + r * 0.32f, cy - armAngle * 0.4f), r * 0.10f, StrokeCap.Round)
+    drawLine(Color.White, Offset(cx, cy + r * 0.24f), Offset(cx - r * 0.22f, cy + r * 0.52f), r * 0.10f, StrokeCap.Round)
+    drawLine(Color.White, Offset(cx, cy + r * 0.24f), Offset(cx + r * 0.24f, cy + r * 0.50f), r * 0.10f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawPaintPalette(cx: Float, cy: Float, r: Float) {
+    drawOval(softClay(Color(0xFFFFE4BE), cx, cy, r), Offset(cx - r * 0.82f, cy - r * 0.64f), Size(r * 1.64f, r * 1.28f))
+    drawCircle(CoralBerry, r * 0.16f, Offset(cx - r * 0.36f, cy - r * 0.24f))
+    drawCircle(SunnyGold, r * 0.16f, Offset(cx + r * 0.04f, cy - r * 0.34f))
+    drawCircle(SkyBlue, r * 0.16f, Offset(cx + r * 0.42f, cy - r * 0.14f))
+    drawCircle(LeafGreen, r * 0.16f, Offset(cx + r * 0.34f, cy + r * 0.26f))
+    drawCircle(IllustrationInk.copy(alpha = 0.22f), r * 0.12f, Offset(cx - r * 0.36f, cy + r * 0.24f))
+}
+
+private fun DrawScope.drawOpenStoryBook(cx: Float, cy: Float, r: Float) {
+    drawRoundRect(softClay(PeriwinklePrimary, cx, cy + r * 0.08f, r), Offset(cx - r * 0.82f, cy - r * 0.52f), Size(r * 1.64f, r * 1.08f), CornerRadius(r * 0.18f, r * 0.18f))
+    drawRoundRect(Color.White, Offset(cx - r * 0.72f, cy - r * 0.44f), Size(r * 0.68f, r * 0.90f), CornerRadius(r * 0.10f, r * 0.10f))
+    drawRoundRect(Color(0xFFFFFBF2), Offset(cx + r * 0.04f, cy - r * 0.44f), Size(r * 0.68f, r * 0.90f), CornerRadius(r * 0.10f, r * 0.10f))
+    drawCircle(HoneyGold, r * 0.16f, Offset(cx - r * 0.38f, cy - r * 0.10f))
+    drawLine(PeriwinklePrimary.copy(alpha = 0.45f), Offset(cx + r * 0.16f, cy - r * 0.18f), Offset(cx + r * 0.58f, cy - r * 0.18f), r * 0.07f, StrokeCap.Round)
+    drawLine(PeriwinklePrimary.copy(alpha = 0.45f), Offset(cx + r * 0.16f, cy + r * 0.06f), Offset(cx + r * 0.52f, cy + r * 0.06f), r * 0.07f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawFriendlyMic(cx: Float, cy: Float, r: Float, accent: Color) {
+    drawRoundRect(softClay(accent, cx, cy - r * 0.16f, r * 0.8f), Offset(cx - r * 0.30f, cy - r * 0.68f), Size(r * 0.60f, r * 0.88f), CornerRadius(r * 0.30f, r * 0.30f))
+    drawArc(IllustrationInk, 10f, 160f, false, Offset(cx - r * 0.44f, cy - r * 0.24f), Size(r * 0.88f, r * 0.64f), style = Stroke(width = r * 0.09f, cap = StrokeCap.Round))
+    drawLine(IllustrationInk, Offset(cx, cy + r * 0.40f), Offset(cx, cy + r * 0.70f), r * 0.10f, StrokeCap.Round)
+    drawLine(IllustrationInk, Offset(cx - r * 0.28f, cy + r * 0.70f), Offset(cx + r * 0.28f, cy + r * 0.70f), r * 0.10f, StrokeCap.Round)
+}
+
+private fun DrawScope.drawJourneyMap(cx: Float, cy: Float, r: Float) {
+    drawRoundRect(softClay(MintContainer, cx, cy, r), Offset(cx - r * 0.78f, cy - r * 0.62f), Size(r * 1.56f, r * 1.24f), CornerRadius(r * 0.22f, r * 0.22f))
+    val path = Path().apply {
+        moveTo(cx - r * 0.46f, cy + r * 0.32f)
+        cubicTo(cx - r * 0.20f, cy - r * 0.38f, cx + r * 0.18f, cy + r * 0.36f, cx + r * 0.46f, cy - r * 0.28f)
+    }
+    drawPath(path, SunnyGold, style = Stroke(width = r * 0.12f, cap = StrokeCap.Round))
+    drawCircle(CoralBerry, r * 0.14f, Offset(cx - r * 0.46f, cy + r * 0.32f))
+    drawCircle(LeafGreen, r * 0.16f, Offset(cx + r * 0.46f, cy - r * 0.28f))
+}
+
+private fun DrawScope.drawMathsAbacus(cx: Float, cy: Float, r: Float) {
+    drawRoundRect(softClay(Color(0xFFD68D4A), cx, cy, r), Offset(cx - r * 0.76f, cy - r * 0.64f), Size(r * 1.52f, r * 1.28f), CornerRadius(r * 0.18f, r * 0.18f), style = Stroke(width = r * 0.14f))
+    drawLine(IllustrationInk, Offset(cx - r * 0.68f, cy - r * 0.24f), Offset(cx + r * 0.68f, cy - r * 0.24f), r * 0.06f)
+    drawLine(IllustrationInk, Offset(cx - r * 0.68f, cy + r * 0.24f), Offset(cx + r * 0.68f, cy + r * 0.24f), r * 0.06f)
+    drawCircle(CoralBerry, r * 0.15f, Offset(cx - r * 0.36f, cy - r * 0.24f))
+    drawCircle(SunnyGold, r * 0.15f, Offset(cx, cy - r * 0.24f))
+    drawCircle(SkyBlue, r * 0.15f, Offset(cx - r * 0.24f, cy + r * 0.24f))
+    drawCircle(LeafGreen, r * 0.15f, Offset(cx + r * 0.28f, cy + r * 0.24f))
+}
+
+private fun DrawScope.drawSunflower(cx: Float, cy: Float, r: Float) {
+    drawLine(LeafGreen, Offset(cx, cy + r * 0.14f), Offset(cx, cy + r * 0.80f), r * 0.12f, StrokeCap.Round)
+    for (i in 0 until 8) {
+        val a = i * (PI / 4.0)
+        drawCircle(SunnyGold, r * 0.20f, Offset(cx + cos(a).toFloat() * r * 0.38f, cy - r * 0.14f + sin(a).toFloat() * r * 0.38f))
+    }
+    drawCircle(softClay(Color(0xFF8C5A3C), cx, cy - r * 0.14f, r * 0.4f), r * 0.26f, Offset(cx, cy - r * 0.14f))
+}
+
+private fun DrawScope.drawGardenTree(cx: Float, cy: Float, r: Float) {
+    drawRoundRect(Color(0xFFA66B43), Offset(cx - r * 0.14f, cy + r * 0.12f), Size(r * 0.28f, r * 0.66f), CornerRadius(r * 0.08f, r * 0.08f))
+    drawCircle(softClay(LeafGreen, cx, cy - r * 0.22f, r), r * 0.56f, Offset(cx, cy - r * 0.22f))
+    drawCircle(CoralBerry, r * 0.11f, Offset(cx - r * 0.22f, cy - r * 0.28f))
+    drawCircle(SunnyGold, r * 0.11f, Offset(cx + r * 0.22f, cy - r * 0.18f))
+}
+
+private fun DrawScope.drawGardenRainbow(cx: Float, cy: Float, r: Float) {
+    val bands = listOf(CoralBerry to r * 0.78f, HoneyGold to r * 0.62f, MintMeadow to r * 0.46f, SkyBlue to r * 0.30f)
+    bands.forEach { (col, rad) ->
+        drawArc(col, 180f, 180f, false, Offset(cx - rad, cy + r * 0.28f - rad), Size(rad * 2f, rad * 2f), style = Stroke(width = r * 0.13f, cap = StrokeCap.Round))
+    }
+    drawCircle(Color.White, r * 0.20f, Offset(cx - r * 0.66f, cy + r * 0.28f))
+    drawCircle(Color.White, r * 0.20f, Offset(cx + r * 0.66f, cy + r * 0.28f))
 }

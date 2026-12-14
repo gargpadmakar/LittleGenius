@@ -37,9 +37,15 @@ class ThemeManager(
     private val _isLoaded = MutableStateFlow(false)
     val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
+    @Volatile
+    private var lastRegularTheme: AppThemeOption = AppThemeOption.LITTLE_SUNSHINE
+
     init {
         scope.launch {
             settingsDataStore.themePreferenceFlow.collect { pref ->
+                if (pref.themeOption != AppThemeOption.EYE_COMFORT) {
+                    lastRegularTheme = pref.themeOption
+                }
                 if (pendingWrites.get() == 0) {
                     _themeState.value = pref
                 }
@@ -55,13 +61,21 @@ class ThemeManager(
                 settingsDataStore.readInitialThemePreference()
             }
         }
-        if (initial != null && pendingWrites.get() == 0) {
-            _themeState.value = initial
+        if (initial != null) {
+            if (initial.themeOption != AppThemeOption.EYE_COMFORT) {
+                lastRegularTheme = initial.themeOption
+            }
+            if (pendingWrites.get() == 0) {
+                _themeState.value = initial
+            }
         }
         _isLoaded.value = true
     }
 
     fun selectTheme(themeOption: AppThemeOption) {
+        if (themeOption != AppThemeOption.EYE_COMFORT) {
+            lastRegularTheme = themeOption
+        }
         _themeState.value = _themeState.value.copy(themeOption = themeOption)
         pendingWrites.incrementAndGet()
         scope.launch {
@@ -73,6 +87,16 @@ class ThemeManager(
                 pendingWrites.decrementAndGet()
             }
         }
+    }
+
+    fun setEyeComfortEnabled(enabled: Boolean) {
+        val target = if (enabled) AppThemeOption.EYE_COMFORT else lastRegularTheme
+        selectTheme(target)
+    }
+
+    fun toggleEyeComfort() {
+        val isActive = _themeState.value.themeOption == AppThemeOption.EYE_COMFORT
+        setEyeComfortEnabled(!isActive)
     }
 
     fun setAppearanceMode(mode: AppearanceMode) {
@@ -90,6 +114,7 @@ class ThemeManager(
     }
 
     fun resetToDefault() {
+        lastRegularTheme = AppThemeOption.LITTLE_SUNSHINE
         _themeState.value = ThemePreference(
             themeOption = AppThemeOption.LITTLE_SUNSHINE,
             appearanceMode = AppearanceMode.SYSTEM

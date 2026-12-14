@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.domain.model.AppThemeOption
 import com.example.domain.model.AppearanceMode
@@ -34,6 +35,10 @@ class SettingsDataStore(private val context: Context) {
         val AUTO_SPEAK_ON_CARD = booleanPreferencesKey("auto_speak_on_card")
         val SPEECH_SPEED = stringPreferencesKey("speech_speed")
         val HINDI_PROMPT_ENABLED = booleanPreferencesKey("hindi_prompt_enabled")
+        val VOICE_ACTIVITIES_ENABLED = booleanPreferencesKey("voice_activities_enabled")
+        val AUDIO_VOLUME_PERCENT = intPreferencesKey("audio_volume_percent")
+        val DAILY_TIME_LIMIT_MINUTES = intPreferencesKey("daily_time_limit_minutes")
+        val HIDDEN_CATEGORY_IDS = stringSetPreferencesKey("hidden_category_ids")
         val LAST_CATEGORY_ID = stringPreferencesKey("last_category_id")
         val LAST_ITEM_LABEL = stringPreferencesKey("last_item_label")
         val LAST_ITEM_INDEX = intPreferencesKey("last_item_index")
@@ -58,7 +63,11 @@ class SettingsDataStore(private val context: Context) {
             soundEffectsEnabled = prefs[Keys.SOUND_EFFECTS_ENABLED] ?: true,
             autoSpeakOnCard = prefs[Keys.AUTO_SPEAK_ON_CARD] ?: true,
             speechSpeed = speed,
-            hindiPromptEnabled = prefs[Keys.HINDI_PROMPT_ENABLED] ?: true
+            hindiPromptEnabled = prefs[Keys.HINDI_PROMPT_ENABLED] ?: true,
+            voiceActivitiesEnabled = prefs[Keys.VOICE_ACTIVITIES_ENABLED] ?: true,
+            audioVolumePercent = (prefs[Keys.AUDIO_VOLUME_PERCENT] ?: 100).coerceIn(0, 100),
+            dailyTimeLimitMinutes = (prefs[Keys.DAILY_TIME_LIMIT_MINUTES] ?: 0).coerceAtLeast(0),
+            hiddenCategoryIds = prefs[Keys.HIDDEN_CATEGORY_IDS] ?: emptySet()
         )
     }
 
@@ -132,6 +141,33 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setHindiPromptEnabled(enabled: Boolean) {
         runCatching {
             context.parentSettingsDataStore.edit { it[Keys.HINDI_PROMPT_ENABLED] = enabled }
+        }
+    }
+
+    suspend fun setVoiceActivitiesEnabled(enabled: Boolean) {
+        runCatching {
+            context.parentSettingsDataStore.edit { it[Keys.VOICE_ACTIVITIES_ENABLED] = enabled }
+        }
+    }
+
+    suspend fun setAudioVolumePercent(percent: Int) {
+        runCatching {
+            context.parentSettingsDataStore.edit { it[Keys.AUDIO_VOLUME_PERCENT] = percent.coerceIn(0, 100) }
+        }
+    }
+
+    suspend fun setDailyTimeLimitMinutes(minutes: Int) {
+        runCatching {
+            context.parentSettingsDataStore.edit { it[Keys.DAILY_TIME_LIMIT_MINUTES] = minutes.coerceAtLeast(0) }
+        }
+    }
+
+    suspend fun setCategoryHidden(categoryId: String, hidden: Boolean) {
+        runCatching {
+            context.parentSettingsDataStore.edit { prefs ->
+                val current = prefs[Keys.HIDDEN_CATEGORY_IDS] ?: emptySet()
+                prefs[Keys.HIDDEN_CATEGORY_IDS] = if (hidden) current + categoryId else current - categoryId
+            }
         }
     }
 

@@ -713,4 +713,11 @@ object CurriculumCatalog {
     val goodHabitsOnly: List<DailyActivityHabitItem> get() = ExtendedCurriculumCatalog.goodHabitsOnly
     val emotions: List<EmotionItem> get() = ExtendedCurriculumCatalog.emotions
     val phonicsSounds: List<PhonicsSoundItem> get() = ExtendedCurriculumCatalog.phonicsSounds
+
+    val traceTemplates get() = AdvancedCurriculumCatalog.allTraceTemplates
+    val mathsProblems get() = AdvancedCurriculumCatalog.mathsOperationProblems
+    val stories get() = AdvancedCurriculumCatalog.stories
+    val firstWords get() = AdvancedCurriculumCatalog.firstWords
+    val simpleSentences get() = AdvancedCurriculumCatalog.simpleSentences
+    val gardenRewards get() = AdvancedCurriculumCatalog.gardenRewards
 }

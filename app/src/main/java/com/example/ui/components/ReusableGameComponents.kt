@@ -1,9 +1,10 @@
 package com.example.ui.components
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,23 +15,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.example.audio.AudioEngine
+import com.example.audio.VoiceListenState
+import com.example.audio.VoiceRecognitionHelper
 import com.example.data.local.ItemProgressEntity
 import com.example.domain.model.LearningCategory
 import com.example.domain.model.LearningStage
@@ -1212,3 +1218,376 @@ fun ReusableRevisionDeck(
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ReusableNumberCountingBoard(
+    category: LearningCategory,
+    targetCount: Int,
+    illustrationKey: String,
+    title: String,
+    accentColor: Color,
+    audioEngine: AudioEngine,
+    onSolved: () -> Unit,
+    testTagPrefix: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    val windowInfo = rememberWindowAdaptiveInfo()
+    var tappedIndices by remember(targetCount, illustrationKey) { mutableStateOf(emptySet<Int>()) }
+    var answeredCorrect by remember(targetCount, illustrationKey) { mutableStateOf(false) }
+
+    val options = remember(targetCount) {
+        val set = linkedSetOf(targetCount)
+        if (targetCount > 1) set += targetCount - 1 else set += targetCount + 2
+        set += targetCount + 1
+        set.shuffled()
+    }
+
+    Surface(
+        shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
+        color = colors.surface,
+        border = BorderStroke(2.dp, colors.flashcardAccent(accentColor).copy(alpha = 0.45f)),
+        shadowElevation = LittleGeniusElevation.card,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("${testTagPrefix}_counting_board")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "Tap each picture to count together! (${tappedIndices.size} / $targetCount)",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center
+            )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                repeat(targetCount) { index ->
+                    val tapped = index in tappedIndices
+                    Surface(
+                        onClick = {
+                            if (!tapped) {
+                                val next = tappedIndices + index
+                                tappedIndices = next
+                                audioEngine.playTap()
+                                audioEngine.speakEnglish("${next.size}")
+                            } else {
+                                audioEngine.playTap()
+                            }
+                        },
+                        shape = RoundedCornerShape(LittleGeniusRadii.card),
+                        color = if (tapped) colors.highlightContainer else colors.surfaceElevated,
+                        border = BorderStroke(1.5.dp, if (tapped) colors.highlight else colors.outline),
+                        modifier = Modifier.size(if (windowInfo.isSmallPhone) 58.dp else 68.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(6.dp)) {
+                            CartoonIllustration(
+                                illustrationKey = illustrationKey,
+                                accentColor = colors.flashcardAccent(accentColor),
+                                animateSubject = false,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                options.forEach { num ->
+                    val isWinner = answeredCorrect && num == targetCount
+                    Surface(
+                        onClick = {
+                            if (!answeredCorrect) {
+                                if (num == targetCount) {
+                                    answeredCorrect = true
+                                    audioEngine.playStar()
+                                    audioEngine.speakEnglish("Yay! $num!")
+                                    onSolved()
+                                } else {
+                                    audioEngine.playGentleHint()
+                                    audioEngine.speakEnglish("Let's count the pictures together!")
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(LittleGeniusRadii.button),
+                        color = if (isWinner) colors.successContainer else colors.primaryContainer,
+                        border = BorderStroke(2.dp, if (isWinner) colors.success else colors.primary.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(54.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = num.toString(),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ReusableWordPictureMatchBoard(
+    category: LearningCategory,
+    pairs: List<ReusableMatchPair>,
+    audioEngine: AudioEngine,
+    onPairMatched: (String, LearningCategory) -> Unit,
+    onBoardCompleted: (LearningCategory) -> Unit,
+    onRefreshBoard: () -> Unit,
+    onCelebrateChange: (Boolean) -> Unit,
+    onMascotFeedback: (String) -> Unit,
+    testTagPrefix: String,
+    modifier: Modifier = Modifier
+) {
+    ReusableMemoryMatchBoard(
+        category = category,
+        pairs = pairs,
+        audioEngine = audioEngine,
+        onPairMatched = onPairMatched,
+        onBoardCompleted = onBoardCompleted,
+        onRefreshBoard = onRefreshBoard,
+        onCelebrateChange = onCelebrateChange,
+        onMascotFeedback = onMascotFeedback,
+        testTagPrefix = testTagPrefix,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun ReusableVoiceActivityBoard(
+    promptItemId: String,
+    category: LearningCategory,
+    promptTitle: String,
+    spokenTargetPhrase: String,
+    expectedVoiceWords: List<String>,
+    illustrationKey: String,
+    cardAccent: Color,
+    voiceActivitiesEnabled: Boolean,
+    audioEngine: AudioEngine,
+    isSpeaking: Boolean,
+    onSuccess: (itemId: String, category: LearningCategory) -> Unit,
+    onNextItem: () -> Unit,
+    testTagPrefix: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val colors = AppTheme.colors
+    val helper = remember(context) { VoiceRecognitionHelper(context) }
+    val listenState by helper.state.collectAsState()
+    var showParentMicDisclosure by remember { mutableStateOf(false) }
+
+    val hasPermission = remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasPermission.value = granted
+        if (granted) {
+            helper.startListening(expectedWords = expectedVoiceWords)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            helper.stopListening()
+        }
+    }
+
+    LaunchedEffect(listenState) {
+        val current = listenState
+        if (current is VoiceListenState.Result) {
+            if (current.isMatch) {
+                audioEngine.playStar()
+                audioEngine.speakEnglish("Wonderful! You said ${expectedVoiceWords.firstOrNull().orEmpty()}!")
+                onSuccess(promptItemId, category)
+            } else {
+                audioEngine.playGentleHint()
+                audioEngine.speakEnglish("Good try! Let's say ${expectedVoiceWords.firstOrNull().orEmpty()} together!")
+            }
+        }
+    }
+
+    if (showParentMicDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showParentMicDisclosure = false },
+            containerColor = colors.surface,
+            title = { Text("Optional Voice Practice", color = colors.textPrimary) },
+            text = {
+                Text(
+                    text = "Little Genius listens ONLY when the microphone button is tapped so your child can practice saying words aloud. No audio is ever recorded, saved, or uploaded. You can always play without a microphone using the tap buttons.",
+                    color = colors.textSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showParentMicDisclosure = false
+                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                ) {
+                    Text("Allow Mic")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showParentMicDisclosure = false }) {
+                    Text("Use Tap Mode", color = colors.textSecondary)
+                }
+            }
+        )
+    }
+
+    val accent = colors.flashcardAccent(cardAccent)
+    Surface(
+        shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
+        color = colors.surface,
+        border = BorderStroke(2.dp, accent.copy(alpha = 0.45f)),
+        shadowElevation = LittleGeniusElevation.card,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("${testTagPrefix}_voice_board")
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CartoonIllustration(
+                illustrationKey = illustrationKey,
+                accentColor = accent,
+                modifier = Modifier.size(120.dp)
+            )
+            Text(
+                text = promptTitle,
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center
+            )
+
+            BouncyPillButton(
+                text = if (isSpeaking) "Listening..." else "Hear Word First",
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+                onClick = {
+                    audioEngine.playTap()
+                    audioEngine.speakEnglish(spokenTargetPhrase)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                testTag = "${testTagPrefix}_hear_word"
+            )
+
+            if (voiceActivitiesEnabled) {
+                val isListening = listenState is VoiceListenState.Listening
+                BouncyPillButton(
+                    text = if (isListening) "Listening... Tap to Stop" else "Tap Mic & Say It!",
+                    icon = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                    containerColor = if (isListening) colors.highlight else accent,
+                    contentColor = colors.contrastContentOn(if (isListening) colors.highlight else accent),
+                    onClick = {
+                        if (isListening) {
+                            helper.stopListening()
+                        } else if (hasPermission.value) {
+                            helper.startListening(expectedVoiceWords)
+                        } else {
+                            showParentMicDisclosure = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "${testTagPrefix}_mic_button"
+                )
+            }
+
+            when (val st = listenState) {
+                is VoiceListenState.Result -> {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (st.isMatch) colors.successContainer else colors.highlightContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (st.isMatch) {
+                                "Yay! You said \"${st.spokenText}\"!"
+                            } else {
+                                "Nice try (\"${st.spokenText}\")! Tap Mic to try again or tap I Said It!"
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.textPrimary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+                is VoiceListenState.Error -> {
+                    Text(
+                        text = st.friendlyMessage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                else -> {}
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        helper.resetState()
+                        audioEngine.playStar()
+                        audioEngine.speakEnglish("Great practice!")
+                        onSuccess(promptItemId, category)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("${testTagPrefix}_touch_fallback")
+                ) {
+                    Text("I Said It! ★")
+                }
+                FilledTonalButton(
+                    onClick = {
+                        helper.stopListening()
+                        helper.resetState()
+                        audioEngine.playNext()
+                        onNextItem()
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text("Next →")
+                }
+            }
+        }
+    }
+}
+

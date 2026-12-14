@@ -3,16 +3,28 @@ package com.example
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.example.audio.VoiceRecognitionHelper
+import com.example.data.curriculum.AdvancedCurriculumCatalog
 import com.example.data.curriculum.CurriculumCatalog
+import com.example.data.local.ItemProgressEntity
+import com.example.data.local.StoryProgressEntity
 import com.example.domain.model.AppThemeOption
 import com.example.domain.model.AppearanceMode
 import com.example.domain.model.CategoryProgressSummary
 import com.example.domain.model.ContinueLearningInfo
+import com.example.domain.model.FirstWordCategory
 import com.example.domain.model.GameType
 import com.example.domain.model.LearningCategory
+import com.example.domain.model.LearningDashboardStats
 import com.example.domain.model.MascotMood
+import com.example.domain.model.MathsTopicTab
+import com.example.domain.model.ParentSettings
+import com.example.domain.model.StoryCategory
 import com.example.domain.model.ThemePreference
 import com.example.domain.model.TopicSubGroup
+import com.example.domain.usecase.AchievementGardenUseCase
+import com.example.domain.usecase.DailyLearningJourneyUseCase
+import com.example.domain.usecase.SmartRevisionUseCase
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.AppSpacing
 import com.example.ui.theme.LittleSunshineLightColors
@@ -230,11 +242,38 @@ class ExampleUnitTest {
             assertEquals(dark.background, darkScheme.background)
         }
 
-        // All 4 themes have distinct visual backgrounds in both light and dark modes
-        assertEquals(4, lightBackgrounds.size)
-        assertEquals(4, darkBackgrounds.size)
+        // All 5 themes have distinct visual backgrounds in both light and dark modes
+        assertEquals(5, lightBackgrounds.size)
+        assertEquals(5, darkBackgrounds.size)
         assertTrue(AppSpacing.md == 16.dp)
         assertTrue(AppShapes.medium != AppShapes.small)
+    }
+
+    @Test
+    fun `eye comfort theme reduces blue light glare for baby eyes in light and dark modes`() {
+        val eyeLight = appColorsFor(AppThemeOption.EYE_COMFORT, isDark = false)
+        val eyeDark = appColorsFor(AppThemeOption.EYE_COMFORT, isDark = true)
+
+        assertTrue(eyeLight.isEyeComfort)
+        assertTrue(eyeDark.isEyeComfort)
+        assertTrue(eyeLight.eyeShieldTint.alpha > 0f)
+        assertTrue(eyeDark.eyeShieldTint.alpha > 0f)
+
+        // Warm low-blue-light spectrum: red channel leads blue channel in surfaces
+        assertTrue(eyeLight.background.red > eyeLight.background.blue)
+        assertTrue(eyeLight.surface.red > eyeLight.surface.blue)
+        assertTrue(eyeDark.background.red > eyeDark.background.blue)
+        assertTrue(eyeDark.surface.red > eyeDark.surface.blue)
+
+        // Comfortable high readability without stark #FFFFFF glare
+        assertTrue(eyeLight.surface != Color.White)
+        assertTrue(contrastRatio(eyeLight.textPrimary, eyeLight.background) >= 7.0f)
+        assertTrue(contrastRatio(eyeDark.textPrimary, eyeDark.background) >= 7.0f)
+
+        // Other themes do not activate the warm amber eye-shield tint
+        val regularLight = appColorsFor(AppThemeOption.LITTLE_SUNSHINE, isDark = false)
+        assertFalse(regularLight.isEyeComfort)
+        assertEquals(Color.Transparent, regularLight.eyeShieldTint)
     }
 
     @Test
@@ -427,8 +466,8 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun `all 14 learning categories expose valid totals and dashboard metrics`() {
-        assertEquals(14, LearningCategory.entries.size)
+    fun `all 18 learning categories expose valid totals and dashboard metrics`() {
+        assertEquals(18, LearningCategory.entries.size)
         LearningCategory.entries.forEach { cat ->
             assertTrue(cat.title.isNotBlank())
             assertTrue(cat.totalItems > 0)
@@ -450,5 +489,165 @@ class ExampleUnitTest {
         assertEquals(5, summary.quizAttempts)
         assertEquals(4, summary.quizCorrect)
         assertEquals(3, summary.revisionsCompleted)
+        assertEquals("Practicing", summary.statusLabel)
+
+        val defaultParent = ParentSettings()
+        assertEquals(100, defaultParent.audioVolumePercent)
+        assertTrue(defaultParent.voiceActivitiesEnabled)
+        assertEquals(0, defaultParent.dailyTimeLimitMinutes)
+        assertTrue(defaultParent.hiddenCategoryIds.isEmpty())
+    }
+
+    @Test
+    fun `draw and trace templates cover english, hindi swar and vyanjan, numbers 0 to 20, shapes and drawings`() {
+        assertEquals(26, AdvancedCurriculumCatalog.englishTraceItems.size)
+        assertEquals(13, AdvancedCurriculumCatalog.hindiSwarTraceItems.size)
+        assertEquals(36, AdvancedCurriculumCatalog.hindiVyanjanTraceItems.size)
+        assertEquals(21, AdvancedCurriculumCatalog.numberTraceItems.size)
+        assertEquals(5, AdvancedCurriculumCatalog.shapeTraceItems.size)
+        assertEquals(4, AdvancedCurriculumCatalog.simpleDrawingTraceItems.size)
+        assertEquals(105, AdvancedCurriculumCatalog.allTraceTemplates.size)
+
+        AdvancedCurriculumCatalog.allTraceTemplates.forEach { template ->
+            assertTrue(template.strokes.isNotEmpty())
+            assertTrue(template.spokenPrompt.isNotBlank())
+            template.strokes.forEach { stroke ->
+                assertTrue(stroke.points.size >= 2)
+                assertTrue(stroke.points.all { it.x in 0f..1f && it.y in 0f..1f })
+            }
+        }
+    }
+
+    @Test
+    fun `maths and basic operations catalog covers counting, addition, subtraction, comparison, sequences and groups`() {
+        assertEquals((0..20).toList(), AdvancedCurriculumCatalog.mathsRecognitionRange)
+        val problems = AdvancedCurriculumCatalog.mathsOperationProblems
+        assertTrue(problems.any { it.topic == MathsTopicTab.COUNTING })
+        assertTrue(problems.any { it.topic == MathsTopicTab.ADDITION && it.leftCount + it.rightCount == it.answerValue })
+        assertTrue(problems.any { it.topic == MathsTopicTab.SUBTRACTION && it.leftCount - it.rightCount == it.answerValue })
+        assertTrue(problems.any { it.topic == MathsTopicTab.COMPARISON && it.comparisonSymbol in listOf(">", "<", "=") })
+        assertTrue(problems.any { it.topic == MathsTopicTab.SEQUENCES && it.sequenceValues.contains(null) })
+        assertTrue(problems.any { it.topic == MathsTopicTab.GROUPS && it.leftCount * it.rightCount == it.answerValue })
+    }
+
+    @Test
+    fun `story time catalog provides 6 offline bilingual stories with reflection questions`() {
+        val stories = AdvancedCurriculumCatalog.stories
+        assertEquals(6, stories.size)
+        assertTrue(stories.any { it.englishTitle == "The Thirsty Crow" })
+        assertTrue(stories.any { it.englishTitle == "The Lion and the Mouse" })
+        assertTrue(stories.any { StoryCategory.BEDTIME in it.categories })
+
+        stories.forEach { story ->
+            assertTrue(story.englishTitle.isNotBlank())
+            assertTrue(story.hindiTitle.isNotBlank())
+            assertTrue(story.moralLesson.isNotBlank())
+            assertTrue(story.pages.size >= 3)
+            story.pages.forEach { page ->
+                assertTrue(page.englishText.isNotBlank())
+                assertTrue(page.hindiText.isNotBlank())
+                assertTrue(page.spokenEnglish.isNotBlank())
+                assertTrue(page.spokenHindi.isNotBlank())
+            }
+        }
+    }
+
+    @Test
+    fun `first words and sentences include all action words and buildable sentences`() {
+        val words = AdvancedCurriculumCatalog.firstWords
+        assertTrue(words.any { it.wordCategory == FirstWordCategory.HOUSEHOLD })
+        assertTrue(words.any { it.wordCategory == FirstWordCategory.SCHOOL })
+        assertTrue(words.any { it.wordCategory == FirstWordCategory.FOOD })
+        assertTrue(words.any { it.wordCategory == FirstWordCategory.CLOTHES })
+        assertTrue(words.any { it.wordCategory == FirstWordCategory.TOYS })
+        assertTrue(words.any { it.wordCategory == FirstWordCategory.PLACES })
+
+        val actionTitles = words.filter { it.wordCategory == FirstWordCategory.ACTIONS }
+            .map { it.englishWord }
+            .toSet()
+        val requiredActions = setOf(
+            "Run", "Walk", "Eat", "Drink", "Sleep",
+            "Read", "Write", "Play", "Jump", "Dance"
+        )
+        assertEquals(requiredActions, actionTitles)
+
+        AdvancedCurriculumCatalog.simpleSentences.forEach { sentence ->
+            assertTrue(sentence.sentenceWords.size >= 3)
+            assertTrue(sentence.hindiTranslation.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `voice recognition matcher identifies child spoken target words accurately`() {
+        assertTrue(VoiceRecognitionHelper.matchesTargetWord("Apple!", listOf("Apple")))
+        assertTrue(VoiceRecognitionHelper.matchesTargetWord("I said red apple", listOf("Apple")))
+        assertTrue(VoiceRecognitionHelper.matchesTargetWord("lion", listOf("Lion", "Tiger")))
+        assertFalse(VoiceRecognitionHelper.matchesTargetWord("banana", listOf("Apple")))
+        assertFalse(VoiceRecognitionHelper.matchesTargetWord("", listOf("Apple")))
+    }
+
+    @Test
+    fun `smart revision prioritizes unrevised or missed items without repeating recent questions`() {
+        val useCase = SmartRevisionUseCase()
+        val stats = LearningDashboardStats(
+            totalStars = 12,
+            lettersIntroduced = 15,
+            modulesVisitedCount = 3,
+            totalLearningSeconds = 420L,
+            categorySummaries = listOf(
+                CategoryProgressSummary(
+                    category = LearningCategory.ENGLISH_ABCD,
+                    introducedCount = 4,
+                    recognizedCount = 2,
+                    totalCount = 26,
+                    starsEarned = 8,
+                    visited = true,
+                    quizAttempts = 4,
+                    quizCorrect = 2
+                )
+            )
+        )
+        val progress = mapOf(
+            "alpha_a" to ItemProgressEntity("alpha_a", LearningCategory.ENGLISH_ABCD.id, introducedCount = 1, attemptCount = 3, correctCount = 1, revisedCount = 0)
+        )
+
+        val recommendations = useCase.buildRecommendations(stats, progress, emptyMap())
+        assertTrue(recommendations.isNotEmpty())
+        assertTrue(recommendations.any { it.category == LearningCategory.ENGLISH_ABCD })
+
+        val session1 = useCase.generateSmartRevisionSession(progress, recentlyAskedIds = emptySet(), questionCount = 6)
+        assertEquals(6, session1.size)
+        assertEquals("alpha_a", session1.first().itemId)
+
+        val session2 = useCase.generateSmartRevisionSession(progress, recentlyAskedIds = session1.map { it.itemId }.toSet(), questionCount = 6)
+        assertEquals(6, session2.size)
+        assertTrue(session2.none { q -> session1.any { it.itemId == q.itemId } })
+    }
+
+    @Test
+    fun `achievement garden unlocks milestone badges and daily journey tracks 5 daily steps`() {
+        val gardenUseCase = AchievementGardenUseCase()
+        val progress = (1..5).associate { i ->
+            val id = "eng_$i"
+            id to ItemProgressEntity(id, LearningCategory.ENGLISH_ABCD.id, introducedCount = 1)
+        }
+        val stories = mapOf(
+            "story_thirsty_crow" to StoryProgressEntity("story_thirsty_crow", completedCount = 1, lastPageIndex = 3)
+        )
+        val stats = LearningDashboardStats(totalStars = 12, modulesVisitedCount = 3)
+        val rewards = gardenUseCase.evaluateRewards(stats, progress, stories, emptyMap())
+        val unlockedIds = rewards.filter { it.isUnlocked }.map { it.spec.id }.toSet()
+
+        assertTrue("badge_alphabet_explorer" in unlockedIds)
+        assertTrue("badge_story_explorer" in unlockedIds)
+        assertTrue("decor_butterfly_buddy" in unlockedIds)
+        assertFalse("badge_learning_champion" in unlockedIds)
+
+        val journeyUseCase = DailyLearningJourneyUseCase()
+        val steps = journeyUseCase.buildTodaySteps(completedIds = setOf("journey_english_letters", "journey_story"))
+        assertEquals(5, steps.size)
+        assertTrue(steps.first { it.id == "journey_english_letters" }.isCompletedToday)
+        assertTrue(steps.first { it.id == "journey_story" }.isCompletedToday)
+        assertFalse(steps.first { it.id == "journey_animals" }.isCompletedToday)
     }
 }
