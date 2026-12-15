@@ -31,6 +31,8 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val WaveOffsets = floatArrayOf(0f, 1.3f, 2.6f, 3.8f)
+
 /**
  * Animated sound-wave bars synchronized with AudioEngine.isSpeaking.
  */
@@ -61,8 +63,7 @@ fun SoundWaveIndicator(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val offsets = listOf(0f, 1.3f, 2.6f, 3.8f)
-        offsets.forEach { offset ->
+        for (offset in WaveOffsets) {
             val factor = if (isPlaying && animationsActive) {
                 0.35f + 0.65f * ((sin(phase + offset) + 1f) * 0.5f)
             } else if (isPlaying) {
@@ -118,6 +119,8 @@ fun ConfettiAndStarsBurst(
         )
     }
 
+    val starPath = remember { Path() }
+
     Box(modifier = modifier) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val w = size.width
@@ -128,7 +131,7 @@ fun ConfettiAndStarsBurst(
                 val x = w * xFrac + sin(p * 8f + idx) * 14f
                 val y = h * 0.72f + h * dyFrac * p
                 if (idx % 2 == 0) {
-                    val starPath = Path()
+                    starPath.reset()
                     val r = 13f * (0.7f + (1f - p) * 0.4f)
                     for (k in 0 until 10) {
                         val a = -PI / 2.0 + k * (PI / 5.0)

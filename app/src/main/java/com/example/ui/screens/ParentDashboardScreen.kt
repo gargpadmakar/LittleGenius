@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -171,15 +170,14 @@ private fun ParentGateOptionButton(
             containerColor = colors.primary,
             contentColor = colors.onPrimary
         ),
-        contentPadding = PaddingValues(horizontal = 4.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         modifier = modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .testTag("parent_gate_opt_$num")
     ) {
         Text(
             text = num.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1
+            style = MaterialTheme.typography.titleMedium
         )
     }
 }
@@ -276,7 +274,7 @@ fun ParentDashboardScreen(
                     color = colors.surface,
                     border = BorderStroke(2.dp, colors.outline),
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(windowInfo.minTouchTarget)
                         .testTag("parent_back_button")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -292,18 +290,14 @@ fun ParentDashboardScreen(
                     Text(
                         text = "Parent Learning Dashboard",
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = if (windowInfo.isSmallPhone) 20.sp else 24.sp
+                            fontSize = if (windowInfo.isUltraCompact) 17.sp else if (windowInfo.isSmallPhone) 20.sp else 24.sp
                         ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colors.textPrimary
                     )
                     Text(
                         text = "Insights, Smart Revision & Child Safety Controls",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -329,7 +323,46 @@ fun ParentDashboardScreen(
                     val formattedTime = if (mins > 0) "${mins}m ${secs}s" else "${secs}s"
                     val displayedSessions = maxOf(totalSessionsCount, stats.modulesVisitedCount)
 
-                    if (windowInfo.widthDp >= 720.dp) {
+                    if (windowInfo.isUltraCompact) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatMetricCard(
+                                label = "Total Sessions",
+                                value = displayedSessions.toString(),
+                                icon = Icons.Rounded.History,
+                                color = colors.primary,
+                                bgColor = colors.primaryContainer,
+                                isSmallPhone = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            StatMetricCard(
+                                label = "Recognized",
+                                value = stats.itemsRepeatedlyRecognized.toString(),
+                                icon = Icons.Rounded.Verified,
+                                color = colors.tertiary,
+                                bgColor = colors.tertiaryContainer,
+                                isSmallPhone = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            StatMetricCard(
+                                label = "Categories Completed",
+                                value = "${stats.categoriesCompleted}/${stats.totalCategories}",
+                                icon = Icons.Rounded.EmojiEvents,
+                                color = colors.highlight,
+                                bgColor = colors.highlightContainer,
+                                isSmallPhone = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            StatMetricCard(
+                                label = "Learning Time",
+                                value = formattedTime,
+                                icon = Icons.Rounded.Timer,
+                                color = colors.info,
+                                bgColor = colors.infoContainer,
+                                isSmallPhone = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else if (windowInfo.widthDp >= 720.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -680,10 +713,10 @@ private fun RevisionRecommendationsCard(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("parent_launch_revision_button")
             ) {
-                Text("Start Revision Session", style = MaterialTheme.typography.titleMedium)
+                Text("Start Revision Session", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
         }
     }
@@ -860,9 +893,7 @@ private fun ThemeSettingsEntryCard(
                 Text(
                     text = "${themePreference.themeOption.title} • ${themePreference.appearanceMode.label}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = colors.textSecondary
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     colors.previewSwatches.forEach { swatch ->
@@ -910,9 +941,7 @@ private fun CategoryProgressRowCard(
                     text = summary.category.title,
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Surface(
@@ -943,9 +972,7 @@ private fun CategoryProgressRowCard(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = if (isSmallPhone) 11.sp else 12.sp
                 ),
-                color = colors.textSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = colors.textSecondary
             )
         }
     }
@@ -1060,9 +1087,10 @@ private fun AudioSettingsCard(
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary
                 )
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     SpeechSpeed.entries.forEach { speed ->
                         val selected = settings.speechSpeed == speed
@@ -1070,13 +1098,8 @@ private fun AudioSettingsCard(
                             selected = selected,
                             onClick = { onSetSpeechSpeed(speed) },
                             label = {
-                                Text(
-                                    text = speed.label,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
+                                Text(text = speed.label)
+                            }
                         )
                     }
                 }
@@ -1130,13 +1153,14 @@ private fun ResetProgressButton(onClick: () -> Unit) {
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .testTag("parent_reset_button")
     ) {
         Text(
             text = "Reset Local Progress",
             color = colors.danger,
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -1176,9 +1200,7 @@ private fun StatMetricCard(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = if (isSmallPhone) 12.sp else 14.sp
                 ),
-                color = colors.textSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                color = colors.textSecondary
             )
         }
     }

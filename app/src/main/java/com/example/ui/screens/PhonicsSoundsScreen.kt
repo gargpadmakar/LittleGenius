@@ -133,12 +133,23 @@ fun PhonicsSoundsScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = windowInfo.roundVerticalPadding)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Phonics & Sounds",
                 starsCount = starsCount,
@@ -165,16 +176,19 @@ fun PhonicsSoundsScreen(
             )
 
             Box(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (scrollChrome) Modifier else Modifier.weight(1f))
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
+                    modifier = (if (scrollChrome) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    })
                         .widthIn(max = windowInfo.maxReadableWidth)
-                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -323,10 +337,8 @@ fun PhonicsSoundsScreen(
                                             textAlign = TextAlign.Center
                                         )
 
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
+                                        val minTouch = windowInfo.minTouchTarget.coerceAtLeast(52.dp)
+                                        val playSoundBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                                             Surface(
                                                 onClick = {
                                                     audioEngine.playTap()
@@ -334,9 +346,8 @@ fun PhonicsSoundsScreen(
                                                 },
                                                 shape = RoundedCornerShape(LittleGeniusRadii.button),
                                                 color = pAccent,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 52.dp)
+                                                modifier = btnModifier
+                                                    .heightIn(min = minTouch)
                                                     .testTag("phonics_play_sound_${item.uppercase}")
                                             ) {
                                                 Row(
@@ -346,10 +357,16 @@ fun PhonicsSoundsScreen(
                                                 ) {
                                                     Icon(Icons.Rounded.MusicNote, contentDescription = "Play phoneme sound", tint = btnContent)
                                                     Spacer(Modifier.width(6.dp))
-                                                    Text("Play Sound", style = MaterialTheme.typography.titleMedium, color = btnContent, maxLines = 1)
+                                                    Text(
+                                                        text = "Play Sound",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = btnContent,
+                                                        textAlign = TextAlign.Center
+                                                    )
                                                 }
                                             }
-
+                                        }
+                                        val playWordBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                                             Surface(
                                                 onClick = {
                                                     audioEngine.playTap()
@@ -358,9 +375,8 @@ fun PhonicsSoundsScreen(
                                                 shape = RoundedCornerShape(LittleGeniusRadii.button),
                                                 color = colors.surface,
                                                 border = BorderStroke(1.5.dp, pAccent),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .heightIn(min = 52.dp)
+                                                modifier = btnModifier
+                                                    .heightIn(min = minTouch)
                                                     .testTag("phonics_play_word_${item.uppercase}")
                                             ) {
                                                 Row(
@@ -370,8 +386,31 @@ fun PhonicsSoundsScreen(
                                                 ) {
                                                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Play example word", tint = pAccent)
                                                     Spacer(Modifier.width(6.dp))
-                                                    Text("Play Word", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, maxLines = 1)
+                                                    Text(
+                                                        text = "Play Word",
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = colors.textPrimary,
+                                                        textAlign = TextAlign.Center
+                                                    )
                                                 }
+                                            }
+                                        }
+
+                                        if (windowInfo.isUltraCompact) {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                playSoundBtn(Modifier.fillMaxWidth())
+                                                playWordBtn(Modifier.fillMaxWidth())
+                                            }
+                                        } else {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                playSoundBtn(Modifier.weight(1f))
+                                                playWordBtn(Modifier.weight(1f))
                                             }
                                         }
                                     }

@@ -126,12 +126,23 @@ fun FirstWordsScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = windowInfo.roundVerticalPadding)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "First Words",
                 starsCount = starsCount,
@@ -160,15 +171,18 @@ fun FirstWordsScreen(
                             color = if (selected) colors.primary else colors.surface,
                             border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 .testTag("firstwords_tab_${tab.id}")
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
                                 Text(
                                     text = tab.label,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (selected) colors.onPrimary else colors.textPrimary,
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -177,12 +191,16 @@ fun FirstWordsScreen(
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                modifier = (if (scrollChrome) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                })
                     .widthIn(max = windowInfo.maxReadableWidth)
                     .align(Alignment.CenterHorizontally)
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -213,7 +231,7 @@ fun FirstWordsScreen(
                                         wordIndex = 0
                                     },
                                     label = { Text("All") },
-                                    modifier = Modifier.height(48.dp)
+                                    modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 )
                             }
                             itemsIndexed(FirstWordCategory.entries) { _, cat ->
@@ -225,7 +243,7 @@ fun FirstWordsScreen(
                                         wordIndex = 0
                                     },
                                     label = { Text(cat.label) },
-                                    modifier = Modifier.height(48.dp)
+                                    modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 )
                             }
                         }
@@ -334,6 +352,7 @@ private fun SentenceBuilderCard(
     audioEngine: AudioEngine,
     onSentenceBuilt: () -> Unit
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     val accent = colors.flashcardAccent(sentence.accentColor)
     val fill = colors.flashcardTint(sentence.cardColor, sentence.accentColor)
@@ -453,25 +472,22 @@ private fun SentenceBuilderCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            val minTouch = windowInfo.minTouchTarget.coerceAtLeast(48.dp)
+            val resetBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                 OutlinedButton(
                     onClick = {
                         audioEngine.playTap()
                         selectedIndices = emptyList()
                         solved = false
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+                    modifier = btnModifier.heightIn(min = minTouch)
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Reset")
+                    Text("Reset", textAlign = TextAlign.Center)
                 }
-
+            }
+            val hearSentenceBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                 BouncyPillButton(
                     text = "Hear Sentence",
                     icon = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -481,8 +497,25 @@ private fun SentenceBuilderCard(
                         audioEngine.playTap()
                         audioEngine.speakEnglish(sentence.spokenEnglish)
                     },
-                    modifier = Modifier.weight(1.25f)
+                    modifier = btnModifier
                 )
+            }
+            if (windowInfo.isUltraCompact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    resetBtn(Modifier.fillMaxWidth())
+                    hearSentenceBtn(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    resetBtn(Modifier.weight(1f))
+                    hearSentenceBtn(Modifier.weight(1.25f))
+                }
             }
         }
     }

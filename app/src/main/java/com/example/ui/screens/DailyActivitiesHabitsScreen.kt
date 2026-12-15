@@ -170,12 +170,23 @@ fun DailyActivitiesHabitsScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = windowInfo.roundVerticalPadding)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Activities & Habits",
                 starsCount = starsCount,
@@ -202,16 +213,19 @@ fun DailyActivitiesHabitsScreen(
             )
 
             Box(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (scrollChrome) Modifier else Modifier.weight(1f))
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
+                    modifier = (if (scrollChrome) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    })
                         .widthIn(max = windowInfo.maxReadableWidth)
-                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -293,8 +307,7 @@ fun DailyActivitiesHabitsScreen(
                                             Text(
                                                 text = item.englishTitle,
                                                 style = MaterialTheme.typography.labelLarge,
-                                                color = if (selected) colors.contrastContentOn(iAccent) else colors.textPrimary,
-                                                maxLines = 1
+                                                color = if (selected) colors.contrastContentOn(iAccent) else colors.textPrimary
                                             )
                                         }
                                     }
@@ -462,23 +475,42 @@ fun DailyActivitiesHabitsScreen(
                         }
 
                         LearningStage.PLAY -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                HabitPlayMode.entries.forEach { mode ->
-                                    FilterChip(
-                                        selected = playMode == mode,
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            celebrateBurst = false
-                                            playMode = mode
-                                        },
-                                        label = { Text(mode.label, maxLines = 1) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                    )
+                            val minTouch = windowInfo.minTouchTarget.coerceAtLeast(48.dp)
+                            val modeChip: @Composable (HabitPlayMode, Modifier) -> Unit = { mode, chipModifier ->
+                                FilterChip(
+                                    selected = playMode == mode,
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        celebrateBurst = false
+                                        playMode = mode
+                                    },
+                                    label = {
+                                        Text(
+                                            text = mode.label,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(vertical = 4.dp)
+                                        )
+                                    },
+                                    modifier = chipModifier.heightIn(min = minTouch)
+                                )
+                            }
+                            if (windowInfo.isUltraCompact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    HabitPlayMode.entries.forEach { mode ->
+                                        modeChip(mode, Modifier.fillMaxWidth())
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    HabitPlayMode.entries.forEach { mode ->
+                                        modeChip(mode, Modifier.weight(1f))
+                                    }
                                 }
                             }
 

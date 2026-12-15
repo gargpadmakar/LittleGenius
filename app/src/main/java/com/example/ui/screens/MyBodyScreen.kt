@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -253,10 +252,20 @@ fun MyBodyScreen(
         MyBodyMode.QUIZ -> colors.primary
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = windowInfo.roundVerticalPadding)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+        }
     ) {
         ToddlerTopBar(
             title = "My Body",
@@ -300,30 +309,33 @@ fun MyBodyScreen(
                     border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                     shadowElevation = if (selected) LittleGeniusElevation.card else 0.dp,
                     modifier = Modifier
-                        .height(44.dp)
+                        .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                         .testTag("body_mode_${mode.id}")
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
                         Text(
                             text = mode.label,
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selected) colors.onPrimary else colors.textPrimary,
-                            maxLines = 1
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
             }
         }
 
-        Box(modifier = Modifier.weight(1f)) {
+        Box(modifier = if (scrollChrome) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 6.dp),
+                modifier = (if (scrollChrome) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                }).padding(horizontal = windowInfo.horizontalPadding, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (windowInfo.isCompactHeight) 8.dp else 12.dp)
             ) {
@@ -438,9 +450,8 @@ fun MyBodyScreen(
                                     text = illHintText,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
                             val illHeight = when {
@@ -829,12 +840,12 @@ fun MyBodyScreen(
                                 color = if (selected) chipAccent else colors.surface,
                                 border = BorderStroke(1.5.dp, if (selected) chipAccent else colors.outline),
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("body_chip_${item.id}")
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 14.dp)
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                 ) {
                                     Text(
                                         text = "${item.englishName} · ${item.hindiName}",
@@ -843,7 +854,7 @@ fun MyBodyScreen(
                                             fontSize = 15.sp
                                         ),
                                         color = if (selected) colors.contrastContentOn(chipAccent) else colors.textPrimary,
-                                        maxLines = 1
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -897,6 +908,7 @@ private fun BodyPartDetailCard(
     onSpeakHindi: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     Surface(
         shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
@@ -914,86 +926,168 @@ private fun BodyPartDetailCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        onClick = onSpeakEnglish,
-                        shape = RoundedCornerShape(LittleGeniusRadii.card),
-                        color = colors.surface,
-                        border = BorderStroke(1.5.dp, cardAccent.copy(alpha = 0.45f)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("body_english_button")
+                if (windowInfo.isUltraCompact) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Surface(
+                            onClick = onSpeakEnglish,
+                            shape = RoundedCornerShape(LittleGeniusRadii.card),
+                            color = colors.surface,
+                            border = BorderStroke(1.5.dp, cardAccent.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("body_english_button")
                         ) {
-                            Text(
-                                text = "English",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.textSecondary
-                            )
-                            Text(
-                                text = part.englishName,
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontSize = if (isSmallPhone) 21.sp else 25.sp
-                                ),
-                                color = cardAccent,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Speak English",
-                                tint = cardAccent,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "English",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = part.englishName,
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontSize = 20.sp
+                                    ),
+                                    color = cardAccent,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = "Speak English",
+                                    tint = cardAccent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = onSpeakHindi,
+                            shape = RoundedCornerShape(LittleGeniusRadii.card),
+                            color = colors.surface,
+                            border = BorderStroke(1.5.dp, colors.secondary.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("body_hindi_button")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "हिन्दी",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = DevanagariFontFamily
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = part.hindiName,
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        fontSize = 20.sp
+                                    ),
+                                    color = colors.secondary,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = "Speak Hindi",
+                                    tint = colors.secondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
-
-                    Surface(
-                        onClick = onSpeakHindi,
-                        shape = RoundedCornerShape(LittleGeniusRadii.card),
-                        color = colors.surface,
-                        border = BorderStroke(1.5.dp, colors.secondary.copy(alpha = 0.45f)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("body_hindi_button")
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Surface(
+                            onClick = onSpeakEnglish,
+                            shape = RoundedCornerShape(LittleGeniusRadii.card),
+                            color = colors.surface,
+                            border = BorderStroke(1.5.dp, cardAccent.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("body_english_button")
                         ) {
-                            Text(
-                                text = "हिन्दी",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = DevanagariFontFamily
-                                ),
-                                color = colors.textSecondary
-                            )
-                            Text(
-                                text = part.hindiName,
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontFamily = DevanagariFontFamily,
-                                    fontSize = if (isSmallPhone) 21.sp else 25.sp
-                                ),
-                                color = colors.secondary,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Speak Hindi",
-                                tint = colors.secondary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "English",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = part.englishName,
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontSize = if (isSmallPhone) 21.sp else 25.sp
+                                    ),
+                                    color = cardAccent,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = "Speak English",
+                                    tint = cardAccent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = onSpeakHindi,
+                            shape = RoundedCornerShape(LittleGeniusRadii.card),
+                            color = colors.surface,
+                            border = BorderStroke(1.5.dp, colors.secondary.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("body_hindi_button")
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "हिन्दी",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = DevanagariFontFamily
+                                    ),
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = part.hindiName,
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        fontSize = if (isSmallPhone) 21.sp else 25.sp
+                                    ),
+                                    color = colors.secondary,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = "Speak Hindi",
+                                    tint = colors.secondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }

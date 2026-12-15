@@ -24,7 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.AppThemeOption
@@ -92,18 +92,14 @@ fun ThemeSettingsScreen(
                     Text(
                         text = "Theme & Appearance",
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = if (windowInfo.isSmallPhone) 20.sp else 24.sp
+                            fontSize = if (windowInfo.isUltraCompact) 18.sp else if (windowInfo.isSmallPhone) 20.sp else 24.sp
                         ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colors.textPrimary
                     )
                     Text(
                         text = "Live theme, colors & dark mode settings",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -201,7 +197,7 @@ fun ThemeSettingsScreen(
                         ThemeGridSection(
                             selectedTheme = themePreference.themeOption,
                             previewIsDark = previewIsDark,
-                            columns = if (windowInfo.isSmallPhone) 1 else 2,
+                            columns = if (windowInfo.isSmallPhone || windowInfo.isWearOs) 1 else 2,
                             onSelectTheme = onSelectTheme
                         )
                     }
@@ -285,9 +281,7 @@ private fun LiveThemePreviewSection(
                             Text(
                                 text = "${themePreference.themeOption.title} • ${themePreference.appearanceMode.label}",
                                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = colors.textPrimary
                             )
                         }
                     }
@@ -358,6 +352,7 @@ private fun AppearanceModeSection(
     onSelectMode: (AppearanceMode) -> Unit,
     isSmallPhone: Boolean
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -366,65 +361,122 @@ private fun AppearanceModeSection(
             color = colors.textPrimary
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(if (isSmallPhone) 8.dp else 10.dp)
-        ) {
-            AppearanceMode.entries.forEach { mode ->
-                val isSelected = selectedMode == mode
-                val icon: ImageVector = when (mode) {
-                    AppearanceMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-                    AppearanceMode.LIGHT -> Icons.Rounded.LightMode
-                    AppearanceMode.DARK -> Icons.Rounded.DarkMode
-                }
-                Surface(
-                    onClick = { onSelectMode(mode) },
-                    shape = RoundedCornerShape(LittleGeniusRadii.card),
-                    color = if (isSelected) colors.primaryContainer else colors.surface,
-                    border = BorderStroke(
-                        width = if (isSelected) 2.5.dp else 1.5.dp,
-                        color = if (isSelected) colors.primary else colors.outline
-                    ),
-                    shadowElevation = if (isSelected) LittleGeniusElevation.card else LittleGeniusElevation.subtle,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 84.dp)
-                        .testTag("appearance_mode_${mode.id}")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+        if (windowInfo.isUltraCompact) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AppearanceMode.entries.forEach { mode ->
+                    val isSelected = selectedMode == mode
+                    val icon: ImageVector = when (mode) {
+                        AppearanceMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                        AppearanceMode.LIGHT -> Icons.Rounded.LightMode
+                        AppearanceMode.DARK -> Icons.Rounded.DarkMode
+                    }
+                    Surface(
+                        onClick = { onSelectMode(mode) },
+                        shape = RoundedCornerShape(LittleGeniusRadii.card),
+                        color = if (isSelected) colors.primaryContainer else colors.surface,
+                        border = BorderStroke(
+                            width = if (isSelected) 2.5.dp else 1.5.dp,
+                            color = if (isSelected) colors.primary else colors.outline
+                        ),
+                        shadowElevation = if (isSelected) LittleGeniusElevation.card else LittleGeniusElevation.subtle,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .testTag("appearance_mode_${mode.id}")
                     ) {
                         Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = mode.label,
                                 tint = if (isSelected) colors.primary else colors.textSecondary,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (isSelected) colors.onPrimaryContainer else colors.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
                             )
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = "Selected",
                                     tint = colors.primary,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
-                        Text(
-                            text = mode.label,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = if (isSmallPhone) 14.sp else 16.sp
-                            ),
-                            color = if (isSelected) colors.onPrimaryContainer else colors.textPrimary,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (isSmallPhone) 8.dp else 10.dp)
+            ) {
+                AppearanceMode.entries.forEach { mode ->
+                    val isSelected = selectedMode == mode
+                    val icon: ImageVector = when (mode) {
+                        AppearanceMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                        AppearanceMode.LIGHT -> Icons.Rounded.LightMode
+                        AppearanceMode.DARK -> Icons.Rounded.DarkMode
+                    }
+                    Surface(
+                        onClick = { onSelectMode(mode) },
+                        shape = RoundedCornerShape(LittleGeniusRadii.card),
+                        color = if (isSelected) colors.primaryContainer else colors.surface,
+                        border = BorderStroke(
+                            width = if (isSelected) 2.5.dp else 1.5.dp,
+                            color = if (isSelected) colors.primary else colors.outline
+                        ),
+                        shadowElevation = if (isSelected) LittleGeniusElevation.card else LittleGeniusElevation.subtle,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 84.dp)
+                            .testTag("appearance_mode_${mode.id}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = mode.label,
+                                    tint = if (isSelected) colors.primary else colors.textSecondary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = "Selected",
+                                        tint = colors.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = if (isSmallPhone) 14.sp else 16.sp
+                                ),
+                                color = if (isSelected) colors.onPrimaryContainer else colors.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -602,16 +654,12 @@ private fun ThemeOptionCard(
                         text = option.title,
                         style = MaterialTheme.typography.titleMedium,
                         color = activeColors.textPrimary,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = option.subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = activeColors.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        color = activeColors.textSecondary
                     )
                 }
                 if (isSelected) {
@@ -658,7 +706,7 @@ private fun ResetThemeDefaultButton(
         shape = RoundedCornerShape(LittleGeniusRadii.button),
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .testTag("theme_reset_default_button")
     ) {
         Icon(
@@ -672,8 +720,7 @@ private fun ResetThemeDefaultButton(
             text = if (isDefault) "Using Default Theme (Little Sunshine)" else "Reset to Default Theme",
             style = MaterialTheme.typography.titleMedium,
             color = if (isDefault) colors.textSecondary else colors.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.Center
         )
     }
 }

@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -140,12 +139,15 @@ fun LearningStageBar(
                 border = BorderStroke(1.5.dp, if (selected) activeBg else colors.outline),
                 shadowElevation = if (selected) LittleGeniusElevation.card else 0.dp,
                 modifier = Modifier
-                    .height(48.dp)
+                    .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                     .testTag("${testTagPrefix}_stage_${stage.id}")
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(horizontal = if (windowInfo.isSmallPhone) 12.dp else 16.dp)
+                    modifier = Modifier.padding(
+                        horizontal = if (windowInfo.isSmallPhone) 12.dp else 16.dp,
+                        vertical = 8.dp
+                    )
                 ) {
                     Text(
                         text = stage.label,
@@ -153,7 +155,7 @@ fun LearningStageBar(
                             fontSize = if (windowInfo.isSmallPhone) 13.sp else 15.sp
                         ),
                         color = if (selected) activeContent else colors.textPrimary,
-                        maxLines = 1
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -240,66 +242,143 @@ fun ReusableListenCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    onClick = {
-                        tapCount++
-                        audioEngine.playTap()
-                        audioEngine.speakEnglish(spokenEnglish)
-                    },
-                    shape = RoundedCornerShape(LittleGeniusRadii.button),
-                    color = cardAccent,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 52.dp)
-                        .testTag("${testTagPrefix}_listen_english")
+            if (windowInfo.isUltraCompact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (isSpeaking) {
-                            SoundWaveIndicator(isPlaying = true, color = buttonContent)
-                        } else {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear English", tint = buttonContent)
-                        }
-                        Spacer(Modifier.width(6.dp))
-                        Text("English Audio", style = MaterialTheme.typography.titleMedium, color = buttonContent, maxLines = 1)
-                    }
-                }
-
-                if (spokenHindi.isNotBlank()) {
                     Surface(
                         onClick = {
                             tapCount++
                             audioEngine.playTap()
-                            audioEngine.speakHindiAlwaysIfVoiceOn(spokenHindi)
+                            audioEngine.speakEnglish(spokenEnglish)
                         },
                         shape = RoundedCornerShape(LittleGeniusRadii.button),
-                        color = colors.surface,
-                        border = BorderStroke(1.5.dp, colors.secondary),
+                        color = cardAccent,
                         modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 52.dp)
-                            .testTag("${testTagPrefix}_listen_hindi")
+                            .fillMaxWidth()
+                            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
+                            .testTag("${testTagPrefix}_listen_english")
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Hindi", tint = colors.secondary)
+                            if (isSpeaking) {
+                                SoundWaveIndicator(isPlaying = true, color = buttonContent)
+                            } else {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear English", tint = buttonContent)
+                            }
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "हिन्दी सुनें",
-                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                                color = colors.textPrimary,
-                                maxLines = 1
+                                text = "English Audio",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = buttonContent,
+                                textAlign = TextAlign.Center
                             )
+                        }
+                    }
+
+                    if (spokenHindi.isNotBlank()) {
+                        Surface(
+                            onClick = {
+                                tapCount++
+                                audioEngine.playTap()
+                                audioEngine.speakHindiAlwaysIfVoiceOn(spokenHindi)
+                            },
+                            shape = RoundedCornerShape(LittleGeniusRadii.button),
+                            color = colors.surface,
+                            border = BorderStroke(1.5.dp, colors.secondary),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
+                                .testTag("${testTagPrefix}_listen_hindi")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Hindi", tint = colors.secondary)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "हिन्दी सुनें",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
+                                    color = colors.textPrimary,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        onClick = {
+                            tapCount++
+                            audioEngine.playTap()
+                            audioEngine.speakEnglish(spokenEnglish)
+                        },
+                        shape = RoundedCornerShape(LittleGeniusRadii.button),
+                        color = cardAccent,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
+                            .testTag("${testTagPrefix}_listen_english")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (isSpeaking) {
+                                SoundWaveIndicator(isPlaying = true, color = buttonContent)
+                            } else {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear English", tint = buttonContent)
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "English Audio",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = buttonContent,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+
+                    if (spokenHindi.isNotBlank()) {
+                        Surface(
+                            onClick = {
+                                tapCount++
+                                audioEngine.playTap()
+                                audioEngine.speakHindiAlwaysIfVoiceOn(spokenHindi)
+                            },
+                            shape = RoundedCornerShape(LittleGeniusRadii.button),
+                            color = colors.surface,
+                            border = BorderStroke(1.5.dp, colors.secondary),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
+                                .testTag("${testTagPrefix}_listen_hindi")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Hindi", tint = colors.secondary)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "हिन्दी सुनें",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
+                                    color = colors.textPrimary,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
                 }
@@ -320,31 +399,61 @@ fun ReusableListenCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        audioEngine.playNext()
-                        onPreviousItem()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+            if (windowInfo.isUltraCompact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Prev Sound")
+                    OutlinedButton(
+                        onClick = {
+                            audioEngine.playNext()
+                            onPreviousItem()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Prev Sound", textAlign = TextAlign.Center)
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            audioEngine.playNext()
+                            onNextItem()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Next Sound", textAlign = TextAlign.Center)
+                    }
                 }
-                FilledTonalButton(
-                    onClick = {
-                        audioEngine.playNext()
-                        onNextItem()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Next Sound")
+                    OutlinedButton(
+                        onClick = {
+                            audioEngine.playNext()
+                            onPreviousItem()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Prev Sound", textAlign = TextAlign.Center)
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            audioEngine.playNext()
+                            onNextItem()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Next Sound", textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
@@ -815,7 +924,7 @@ fun ReusableMemoryMatchBoard(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(if (windowInfo.isSmallPhone) 82.dp else 94.dp)
+                                .heightIn(min = if (windowInfo.isWearOs) 68.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
                                 .testTag("${testTagPrefix}_match_pic_${tile.pairId}")
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
@@ -864,20 +973,22 @@ fun ReusableMemoryMatchBoard(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(if (windowInfo.isSmallPhone) 82.dp else 94.dp)
+                                .heightIn(min = if (windowInfo.isWearOs) 68.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
                                 .testTag("${testTagPrefix}_match_lbl_${tile.pairId}")
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
                                 Text(
                                     text = tile.label,
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontSize = if (windowInfo.isSmallPhone) 16.sp else 19.sp
+                                        fontSize = when {
+                                            windowInfo.isUltraCompact -> 13.sp
+                                            windowInfo.isSmallPhone -> 16.sp
+                                            else -> 19.sp
+                                        }
                                     ),
                                     color = colors.textPrimary,
                                     fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -1331,7 +1442,7 @@ fun ReusableNumberCountingBoard(
                         border = BorderStroke(2.dp, if (isWinner) colors.success else colors.primary.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .weight(1f)
-                            .height(54.dp)
+                            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(54.dp))
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
@@ -1392,6 +1503,7 @@ fun ReusableVoiceActivityBoard(
     testTagPrefix: String,
     modifier: Modifier = Modifier
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val context = LocalContext.current
     val colors = AppTheme.colors
     val helper = remember(context) { VoiceRecognitionHelper(context) }
@@ -1555,36 +1667,71 @@ fun ReusableVoiceActivityBoard(
                 else -> {}
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        helper.resetState()
-                        audioEngine.playStar()
-                        audioEngine.speakEnglish("Great practice!")
-                        onSuccess(promptItemId, category)
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("${testTagPrefix}_touch_fallback")
+            if (windowInfo.isUltraCompact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("I Said It! ★")
+                    OutlinedButton(
+                        onClick = {
+                            helper.resetState()
+                            audioEngine.playStar()
+                            audioEngine.speakEnglish("Great practice!")
+                            onSuccess(promptItemId, category)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("${testTagPrefix}_touch_fallback")
+                    ) {
+                        Text("I Said It! ★", textAlign = TextAlign.Center)
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            helper.stopListening()
+                            helper.resetState()
+                            audioEngine.playNext()
+                            onNextItem()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Next →", textAlign = TextAlign.Center)
+                    }
                 }
-                FilledTonalButton(
-                    onClick = {
-                        helper.stopListening()
-                        helper.resetState()
-                        audioEngine.playNext()
-                        onNextItem()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Next →")
+                    OutlinedButton(
+                        onClick = {
+                            helper.resetState()
+                            audioEngine.playStar()
+                            audioEngine.speakEnglish("Great practice!")
+                            onSuccess(promptItemId, category)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("${testTagPrefix}_touch_fallback")
+                    ) {
+                        Text("I Said It! ★", textAlign = TextAlign.Center)
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            helper.stopListening()
+                            helper.resetState()
+                            audioEngine.playNext()
+                            onNextItem()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Next →", textAlign = TextAlign.Center)
+                    }
                 }
             }
         }

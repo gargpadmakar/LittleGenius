@@ -106,11 +106,20 @@ fun EnglishAbcdScreen(
     }
 
     val activeCardAccent = colors.flashcardAccent(currentCard.accentColor)
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = windowInfo.roundVerticalPadding)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+        }
     ) {
         ToddlerTopBar(
             title = "English ABCD",
@@ -126,11 +135,14 @@ fun EnglishAbcdScreen(
         )
 
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = windowInfo.horizontalPadding),
+            modifier = (if (scrollChrome) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            }).padding(horizontal = windowInfo.horizontalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (windowInfo.isCompactHeight) 8.dp else 12.dp)
         ) {
@@ -455,7 +467,7 @@ private fun AbcdCardTopRow(
             shape = RoundedCornerShape(50),
             color = cardAccent,
             modifier = Modifier
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .testTag("abcd_pronounce_button")
         ) {
             Row(

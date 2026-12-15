@@ -91,10 +91,20 @@ fun TopicExplorerScreen(
 
     val activeCardAccent = colors.flashcardAccent(currentCard.accentColor)
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = windowInfo.roundVerticalPadding)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+        }
     ) {
         ToddlerTopBar(
             title = screenTitle,
@@ -133,21 +143,20 @@ fun TopicExplorerScreen(
                     shadowElevation = if (isSelected) LittleGeniusElevation.card else LittleGeniusElevation.subtle,
                     modifier = Modifier
                         .weight(1f)
-                        .height(if (windowInfo.isCompactHeight || windowInfo.isSmallPhone) 48.dp else 50.dp)
+                        .heightIn(min = if (windowInfo.isCompactHeight || windowInfo.isSmallPhone) 48.dp else 50.dp)
                         .testTag("topic_tab_${group.name}")
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = label,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = if (windowInfo.isSmallPhone) 15.sp else 18.sp
+                                fontSize = if (windowInfo.isSmallPhone) 14.sp else 18.sp
                             ),
                             color = if (isSelected) colors.onPrimary else colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -155,14 +164,17 @@ fun TopicExplorerScreen(
         }
 
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    horizontal = windowInfo.horizontalPadding,
-                    vertical = if (windowInfo.isCompactHeight) 4.dp else 6.dp
-                ),
+            modifier = (if (scrollChrome) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            }).padding(
+                horizontal = windowInfo.horizontalPadding,
+                vertical = if (windowInfo.isCompactHeight) 4.dp else 6.dp
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (windowInfo.isCompactHeight) 8.dp else 10.dp)
         ) {
@@ -414,7 +426,7 @@ fun TopicExplorerScreen(
                         color = if (selected) colors.flashcardTint(item.cardColor, item.accentColor) else colors.surface,
                         border = BorderStroke(1.5.dp, if (selected) itemAccent else colors.outline),
                         modifier = Modifier
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                             .testTag("topic_chip_${item.id}")
                     ) {
                         Row(

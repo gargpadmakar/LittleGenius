@@ -1,5 +1,6 @@
 package com.example.domain.model
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 // --- 1. Draw & Trace Studio ---
@@ -85,6 +86,7 @@ data class StoryPageItem(
     val questionPraise: String = "Wonderful listening, Little Star!"
 )
 
+@Immutable
 data class StoryBookItem(
     val id: String,
     val englishTitle: String,
@@ -137,6 +139,7 @@ data class SimpleSentenceItem(
 
 // --- 6. Smart Revision System ---
 
+@Immutable
 data class RevisionRecommendation(
     val id: String,
     val category: LearningCategory,
@@ -145,6 +148,7 @@ data class RevisionRecommendation(
     val priorityScore: Int
 )
 
+@Immutable
 data class SmartRevisionQuestion(
     val itemId: String,
     val category: LearningCategory,
@@ -178,6 +182,7 @@ data class GardenRewardSpec(
     val color: Color
 )
 
+@Immutable
 data class GardenRewardStatus(
     val spec: GardenRewardSpec,
     val isUnlocked: Boolean,
@@ -186,6 +191,7 @@ data class GardenRewardStatus(
 
 // --- 9. Daily Learning Journey ---
 
+@Immutable
 data class DailyJourneyStep(
     val id: String,
     val stepNumber: Int,

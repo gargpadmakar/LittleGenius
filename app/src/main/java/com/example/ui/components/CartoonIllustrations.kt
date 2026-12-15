@@ -35,10 +35,13 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val HopMotionKeys = setOf("rabbit", "apple", "mango")
+
 /**
  * Unified Soft 3D Clay Illustration System for Little Genius.
  * Includes built-in subject motion (flying birds, hopping rabbits, swimming fish,
  * flapping butterflies, swaying plants, bouncing fruits) and tap-bounce feedback.
+ * Uses a fast zero-overhead static Canvas branch for dense grids when animateSubject = false.
  */
 @Composable
 fun CartoonIllustration(
@@ -49,6 +52,21 @@ fun CartoonIllustration(
     animateSubject: Boolean = true,
     tapPulseTrigger: Int = 0
 ) {
+    if (!animateSubject && tapPulseTrigger == 0) {
+        val resolvedSwatch = swatchColor ?: accentColor
+        Canvas(modifier = modifier) {
+            drawCartoonSubject(
+                illustrationKey = illustrationKey,
+                animatedAccent = accentColor,
+                animatedSwatch = resolvedSwatch,
+                swatchColor = swatchColor,
+                animationsActive = false,
+                phase = 0.5f
+            )
+        }
+        return
+    }
+
     val animationsActive = LocalAnimationsActive.current && animateSubject
     val animatedSwatch by if (animateSubject) {
         animateColorAsState(
@@ -69,7 +87,7 @@ fun CartoonIllustration(
         remember(accentColor) { mutableStateOf(accentColor) }
     }
 
-    // Entry pop scale whenever illustrationKey changes (only when animated; instant 1f on dense grids)
+    // Entry pop scale whenever illustrationKey changes
     var entered by remember(illustrationKey, animateSubject) { mutableStateOf(!animateSubject) }
     if (animateSubject) {
         LaunchedEffect(illustrationKey) {
@@ -123,7 +141,7 @@ fun CartoonIllustration(
         remember { mutableFloatStateOf(0.5f) }
     }
 
-    val hopValue by if (animationsActive && illustrationKey in listOf("rabbit", "apple", "mango")) {
+    val hopValue by if (animationsActive && illustrationKey in HopMotionKeys) {
         val hopInfinite = rememberInfiniteTransition(label = "hop_motion_transition")
         hopInfinite.animateFloat(
             initialValue = 0f,
@@ -170,6 +188,26 @@ fun CartoonIllustration(
         }
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCartoonSubject(
+                illustrationKey = illustrationKey,
+                animatedAccent = animatedAccent,
+                animatedSwatch = animatedSwatch,
+                swatchColor = swatchColor,
+                animationsActive = animationsActive,
+                phase = phase
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawCartoonSubject(
+    illustrationKey: String,
+    animatedAccent: Color,
+    animatedSwatch: Color,
+    swatchColor: Color?,
+    animationsActive: Boolean,
+    phase: Float
+) {
             val w = size.width
             val h = size.height
             val cx = w / 2f
@@ -269,8 +307,6 @@ fun CartoonIllustration(
                     }
                 }
             }
-        }
-    }
 }
 
 private fun clayBrush(base: Color, cx: Float, cy: Float, r: Float): Brush =

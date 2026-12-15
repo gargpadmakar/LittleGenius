@@ -184,11 +184,13 @@ fun MyStarsScreen(
 
     val columns = windowInfo.gamesGridColumns
     val stickerMinHeight = when {
+        windowInfo.isWearOs -> 124.dp
         windowInfo.isSmallPhone -> 146.dp
         windowInfo.isTabletWidth -> 182.dp
         else -> 164.dp
     }
     val stickerIconSize = when {
+        windowInfo.isWearOs -> 50.dp
         windowInfo.isSmallPhone -> 64.dp
         windowInfo.isTabletWidth -> 82.dp
         else -> 72.dp
@@ -219,8 +221,10 @@ fun MyStarsScreen(
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     contentPadding = PaddingValues(
-                        horizontal = windowInfo.horizontalPadding,
-                        vertical = if (windowInfo.isCompactHeight) 8.dp else 14.dp
+                        start = windowInfo.horizontalPadding,
+                        end = windowInfo.horizontalPadding,
+                        top = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.tvOverscanVerticalPadding,
+                        bottom = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.roundVerticalPadding
                     ),
                     horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
                     verticalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
@@ -291,7 +295,13 @@ fun MyStarsScreen(
                                                 audioEngine.playStar()
                                                 sparkleTrigger = !sparkleTrigger
                                             },
-                                            modifier = Modifier.size(if (windowInfo.isSmallPhone) 96.dp else 124.dp)
+                                            modifier = Modifier.size(
+                                                when {
+                                                    windowInfo.isWearOs -> 72.dp
+                                                    windowInfo.isSmallPhone -> 96.dp
+                                                    else -> 124.dp
+                                                }
+                                            )
                                         )
 
                                         Row(
@@ -302,14 +312,19 @@ fun MyStarsScreen(
                                                 imageVector = Icons.Rounded.Star,
                                                 contentDescription = null,
                                                 tint = colors.highlight,
-                                                modifier = Modifier.size(if (windowInfo.isSmallPhone) 32.dp else 40.dp)
+                                                modifier = Modifier.size(if (windowInfo.isSmallPhone) 30.dp else 40.dp)
                                             )
                                             Text(
                                                 text = "$animatedStars Shiny Stars",
                                                 style = MaterialTheme.typography.headlineLarge.copy(
-                                                    fontSize = if (windowInfo.isSmallPhone) 24.sp else 28.sp
+                                                    fontSize = when {
+                                                        windowInfo.isUltraCompact -> 19.sp
+                                                        windowInfo.isSmallPhone -> 24.sp
+                                                        else -> 28.sp
+                                                    }
                                                 ),
-                                                color = colors.textPrimary
+                                                color = colors.textPrimary,
+                                                textAlign = TextAlign.Center
                                             )
                                         }
                                     }

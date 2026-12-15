@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.audio.AudioEngine
 import com.example.data.curriculum.AdvancedCurriculumCatalog
@@ -26,6 +27,7 @@ private enum class VoiceLearningTab(val id: String, val label: String) {
     SPOKEN_PRACTICE("spoken", "Speak & Practice")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VoiceLearningScreen(
     starsCount: Int,
@@ -128,13 +130,14 @@ fun VoiceLearningScreen(
                 onStarsClick = onOpenStars
             )
 
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = windowInfo.maxReadableWidth)
                     .align(Alignment.CenterHorizontally)
                     .padding(horizontal = windowInfo.horizontalPadding, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 VoiceLearningTab.entries.forEach { tab ->
                     val selected = tab == activeTab
@@ -147,16 +150,18 @@ fun VoiceLearningScreen(
                         color = if (selected) colors.primary else colors.surface,
                         border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                         modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
+                            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                             .testTag("voice_tab_${tab.id}")
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (selected) colors.onPrimary else colors.textPrimary,
-                                maxLines = 1
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

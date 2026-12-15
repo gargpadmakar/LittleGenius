@@ -22,6 +22,7 @@ val appModule = module {
             LittleGeniusDatabase::class.java,
             "little_genius_db"
         )
+            .setJournalMode(androidx.room.RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .addMigrations(
                 LittleGeniusDatabase.MIGRATION_1_2,
                 LittleGeniusDatabase.MIGRATION_2_3

@@ -127,7 +127,13 @@ fun BabyElephantMascot(
         remember { mutableFloatStateOf(0.5f) }
     }
 
-    val wavePhase by if (animationsActive) {
+    val needsWave = animationsActive && (
+        mood == MascotMood.WELCOME ||
+            mood == MascotMood.WAVING ||
+            mood == MascotMood.CELEBRATING ||
+            mood == MascotMood.HAPPY_JUMP
+        )
+    val wavePhase by if (needsWave) {
         infinite.animateFloat(
             initialValue = -1f,
             targetValue = 1f,
@@ -186,6 +192,11 @@ fun BabyElephantMascot(
         Modifier
     }
 
+    val reusableEyePath = remember { Path() }
+    val reusableSmilePath = remember { Path() }
+    val reusableTrunkPath = remember { Path() }
+    val reusableStarPath = remember { Path() }
+
     Box(
         modifier = modifier
             .semantics { contentDescription = "Bobo the friendly baby elephant mascot" }
@@ -228,7 +239,7 @@ fun BabyElephantMascot(
             )
 
             // Cute little front feet
-            listOf(-0.34f, 0.34f).forEach { side ->
+            for (side in MascotFootSides) {
                 val footX = cx + baseR * side
                 val footY = cy + baseR * 0.84f
                 drawOval(
@@ -263,7 +274,7 @@ fun BabyElephantMascot(
                 }
 
                 // Left & Right rounded ears
-                listOf(-1f, 1f).forEach { dir ->
+                for (dir in MascotLeftRightDirs) {
                     val earCenter = Offset(
                         headCenter.x + dir * baseR * 0.76f,
                         headCenter.y - baseR * 0.04f
@@ -314,21 +325,20 @@ fun BabyElephantMascot(
                 val eyeY = headCenter.y - baseR * 0.08f
                 when {
                     mood == MascotMood.SLEEPING -> {
-                        listOf(-1f, 1f).forEach { dir ->
+                        for (dir in MascotLeftRightDirs) {
                             val ex = headCenter.x + dir * eyeSpread
-                            val arcPath = Path().apply {
-                                moveTo(ex - baseR * 0.11f, eyeY)
-                                quadraticTo(ex, eyeY + baseR * 0.1f, ex + baseR * 0.11f, eyeY)
-                            }
+                            reusableEyePath.reset()
+                            reusableEyePath.moveTo(ex - baseR * 0.11f, eyeY)
+                            reusableEyePath.quadraticTo(ex, eyeY + baseR * 0.1f, ex + baseR * 0.11f, eyeY)
                             drawPath(
-                                arcPath,
+                                reusableEyePath,
                                 color = IllustrationInk,
                                 style = Stroke(width = baseR * 0.055f, cap = StrokeCap.Round)
                             )
                         }
                     }
                     isBlinking -> {
-                        listOf(-1f, 1f).forEach { dir ->
+                        for (dir in MascotLeftRightDirs) {
                             val ex = headCenter.x + dir * eyeSpread
                             drawLine(
                                 color = IllustrationInk,
@@ -340,21 +350,20 @@ fun BabyElephantMascot(
                         }
                     }
                     mood == MascotMood.CELEBRATING -> {
-                        listOf(-1f, 1f).forEach { dir ->
+                        for (dir in MascotLeftRightDirs) {
                             val ex = headCenter.x + dir * eyeSpread
-                            val happyArc = Path().apply {
-                                moveTo(ex - baseR * 0.11f, eyeY + baseR * 0.03f)
-                                quadraticTo(ex, eyeY - baseR * 0.11f, ex + baseR * 0.11f, eyeY + baseR * 0.03f)
-                            }
+                            reusableEyePath.reset()
+                            reusableEyePath.moveTo(ex - baseR * 0.11f, eyeY + baseR * 0.03f)
+                            reusableEyePath.quadraticTo(ex, eyeY - baseR * 0.11f, ex + baseR * 0.11f, eyeY + baseR * 0.03f)
                             drawPath(
-                                happyArc,
+                                reusableEyePath,
                                 color = IllustrationInk,
                                 style = Stroke(width = baseR * 0.06f, cap = StrokeCap.Round)
                             )
                         }
                     }
                     else -> {
-                        listOf(-1f, 1f).forEach { dir ->
+                        for (dir in MascotLeftRightDirs) {
                             val ex = headCenter.x + dir * eyeSpread
                             drawCircle(Color.White, radius = baseR * 0.135f, center = Offset(ex, eyeY))
                             drawCircle(IllustrationInk, radius = baseR * 0.095f, center = Offset(ex, eyeY))
@@ -379,17 +388,16 @@ fun BabyElephantMascot(
                 }
 
                 // Friendly Smile under cheeks
-                val smilePath = Path().apply {
-                    moveTo(headCenter.x - baseR * 0.2f, headCenter.y + baseR * 0.21f)
-                    quadraticTo(
-                        headCenter.x,
-                        headCenter.y + baseR * (if (mood == MascotMood.CELEBRATING || mood == MascotMood.HAPPY_JUMP) 0.36f else 0.31f),
-                        headCenter.x + baseR * 0.2f,
-                        headCenter.y + baseR * 0.21f
-                    )
-                }
+                reusableSmilePath.reset()
+                reusableSmilePath.moveTo(headCenter.x - baseR * 0.2f, headCenter.y + baseR * 0.21f)
+                reusableSmilePath.quadraticTo(
+                    headCenter.x,
+                    headCenter.y + baseR * (if (mood == MascotMood.CELEBRATING || mood == MascotMood.HAPPY_JUMP) 0.36f else 0.31f),
+                    headCenter.x + baseR * 0.2f,
+                    headCenter.y + baseR * 0.21f
+                )
                 drawPath(
-                    smilePath,
+                    reusableSmilePath,
                     color = IllustrationInk,
                     style = Stroke(width = baseR * 0.045f, cap = StrokeCap.Round)
                 )
@@ -402,24 +410,23 @@ fun BabyElephantMascot(
                 val trunkTipY = headCenter.y + baseR * (0.38f - trunkRaise * 0.58f)
                 val trunkTipX = headCenter.x + baseR * (0.18f + trunkRaise * 0.18f) + trunkWaveX
 
-                val trunkPath = Path().apply {
-                    moveTo(headCenter.x, headCenter.y + baseR * 0.11f)
-                    cubicTo(
-                        headCenter.x + baseR * 0.04f,
-                        headCenter.y + baseR * 0.36f,
-                        trunkTipX + baseR * 0.12f,
-                        trunkTipY + baseR * 0.18f,
-                        trunkTipX,
-                        trunkTipY
-                    )
-                }
+                reusableTrunkPath.reset()
+                reusableTrunkPath.moveTo(headCenter.x, headCenter.y + baseR * 0.11f)
+                reusableTrunkPath.cubicTo(
+                    headCenter.x + baseR * 0.04f,
+                    headCenter.y + baseR * 0.36f,
+                    trunkTipX + baseR * 0.12f,
+                    trunkTipY + baseR * 0.18f,
+                    trunkTipX,
+                    trunkTipY
+                )
                 drawPath(
-                    trunkPath,
+                    reusableTrunkPath,
                     color = ElephantBlueShadow,
                     style = Stroke(width = baseR * 0.23f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
                 drawPath(
-                    trunkPath,
+                    reusableTrunkPath,
                     color = ElephantBlueBody,
                     style = Stroke(width = baseR * 0.19f, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
@@ -432,9 +439,9 @@ fun BabyElephantMascot(
 
             // Mood Accents: Celebrating Sparkles, Thinking Dot, or Sleeping Zzz
             if (mood == MascotMood.CELEBRATING || mood == MascotMood.HAPPY_JUMP) {
-                drawTinyStar(Offset(cx - baseR * 1.1f, cy - baseR * 0.8f), baseR * 0.15f, HoneyGold)
-                drawTinyStar(Offset(cx + baseR * 1.12f, cy - baseR * 0.72f), baseR * 0.13f, RoseBerryAccent)
-                drawTinyStar(Offset(cx + baseR * 0.88f, cy - baseR * 1.05f), baseR * 0.11f, MintAccent)
+                drawTinyStar(reusableStarPath, Offset(cx - baseR * 1.1f, cy - baseR * 0.8f), baseR * 0.15f, HoneyGold)
+                drawTinyStar(reusableStarPath, Offset(cx + baseR * 1.12f, cy - baseR * 0.72f), baseR * 0.13f, RoseBerryAccent)
+                drawTinyStar(reusableStarPath, Offset(cx + baseR * 0.88f, cy - baseR * 1.05f), baseR * 0.11f, MintAccent)
             } else if (mood == MascotMood.THINKING) {
                 val pulse = 0.85f + breathe * 0.25f
                 drawCircle(SoftYellow, baseR * 0.08f * pulse, Offset(cx + baseR * 0.92f, cy - baseR * 0.65f))
@@ -457,8 +464,11 @@ fun BabyElephantMascot(
     }
 }
 
-private fun DrawScope.drawTinyStar(center: Offset, radius: Float, color: Color) {
-    val path = Path()
+private val MascotFootSides = floatArrayOf(-0.34f, 0.34f)
+private val MascotLeftRightDirs = floatArrayOf(-1f, 1f)
+
+private fun DrawScope.drawTinyStar(path: Path, center: Offset, radius: Float, color: Color) {
+    path.reset()
     for (i in 0 until 10) {
         val angle = -PI / 2.0 + i * (PI / 5.0)
         val r = if (i % 2 == 0) radius else radius * 0.45f

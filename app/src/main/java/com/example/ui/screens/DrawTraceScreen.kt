@@ -54,8 +54,24 @@ import kotlin.math.sin
 private data class DrawnStroke(
     val points: List<Offset>,
     val color: Color,
-    val widthPx: Float
+    val widthPx: Float,
+    val cachedPath: Path = buildSmoothStrokePath(points)
 )
+
+private fun buildSmoothStrokePath(points: List<Offset>): Path {
+    val path = Path()
+    if (points.size <= 1) return path
+    path.moveTo(points.first().x, points.first().y)
+    for (i in 1 until points.size) {
+        val mid = Offset(
+            (points[i - 1].x + points[i].x) * 0.5f,
+            (points[i - 1].y + points[i].y) * 0.5f
+        )
+        path.quadraticTo(points[i - 1].x, points[i - 1].y, mid.x, mid.y)
+    }
+    path.lineTo(points.last().x, points.last().y)
+    return path
+}
 
 @Composable
 fun DrawTraceScreen(
@@ -79,7 +95,9 @@ fun DrawTraceScreen(
     var selectedItemIndex by remember(selectedGroup) { mutableIntStateOf(0) }
     var activeGuideStrokeIndex by remember(selectedGroup, selectedItemIndex) { mutableIntStateOf(0) }
     var drawnStrokes by remember(selectedGroup, selectedItemIndex) { mutableStateOf<List<DrawnStroke>>(emptyList()) }
-    var activePoints by remember(selectedGroup, selectedItemIndex) { mutableStateOf<List<Offset>>(emptyList()) }
+    val activePoints = remember(selectedGroup, selectedItemIndex) { ArrayList<Offset>(64) }
+    val activePath = remember(selectedGroup, selectedItemIndex) { Path() }
+    var activeDrawTick by remember(selectedGroup, selectedItemIndex) { mutableIntStateOf(0) }
     var celebrate by remember { mutableStateOf(false) }
 
     val crayonColors = remember(colors) {
@@ -197,18 +215,33 @@ fun DrawTraceScreen(
                 }
             }
 
+            val gridDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(18f, 14f), 0f) }
+            val guideDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(22f, 18f), 0f) }
+            val reusableGuidePath = remember { Path() }
+
             // Interactive Drawing Canvas
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (windowInfo.isSmallPhone) 265.dp else if (windowInfo.isTabletWidth) 355.dp else 315.dp)
+                    .height(
+                        when {
+                            windowInfo.isWearOs -> 185.dp
+                            windowInfo.isSmallPhone -> 255.dp
+                            windowInfo.isTabletWidth -> 355.dp
+                            else -> 315.dp
+                        }
+                    )
                     .clip(RoundedCornerShape(LittleGeniusRadii.heroCard))
                     .background(colors.surface)
                     .testTag("draw_trace_canvas")
                     .pointerInput(selectedGroup, selectedItemIndex, selectedCrayonIndex, thickBrush) {
                         detectDragGestures(
                             onDragStart = { start ->
-                                activePoints = listOf(start)
+                                activePoints.clear()
+                                activePoints.add(start)
+                                activePath.reset()
+                                activePath.moveTo(start.x, start.y)
+                                activeDrawTick++
                             },
                             onDrag = { change, _ ->
                                 change.consume()
@@ -217,18 +250,28 @@ fun DrawTraceScreen(
                                     change.position.y.coerceIn(0f, size.height.toFloat())
                                 )
                                 val prev = activePoints.lastOrNull()
-                                if (prev == null || (pos - prev).getDistanceSquared() >= 16f) {
-                                    activePoints = activePoints + pos
+                                if (prev == null) {
+                                    activePoints.add(pos)
+                                    activePath.reset()
+                                    activePath.moveTo(pos.x, pos.y)
+                                    activeDrawTick++
+                                } else if ((pos - prev).getDistanceSquared() >= 16f) {
+                                    val mid = Offset((prev.x + pos.x) * 0.5f, (prev.y + pos.y) * 0.5f)
+                                    activePath.quadraticTo(prev.x, prev.y, mid.x, mid.y)
+                                    activePoints.add(pos)
+                                    activeDrawTick++
                                 }
                             },
                             onDragEnd = {
                                 if (activePoints.isNotEmpty()) {
                                     drawnStrokes = drawnStrokes + DrawnStroke(
-                                        points = activePoints,
+                                        points = activePoints.toList(),
                                         color = brushColor,
                                         widthPx = brushStrokeWidth
                                     )
-                                    activePoints = emptyList()
+                                    activePoints.clear()
+                                    activePath.reset()
+                                    activeDrawTick++
                                     if (currentItem != null && activeGuideStrokeIndex + 1 < currentItem.strokes.size) {
                                         activeGuideStrokeIndex++
                                         audioEngine.playTap()
@@ -236,47 +279,50 @@ fun DrawTraceScreen(
                                 }
                             },
                             onDragCancel = {
-                                activePoints = emptyList()
+                                activePoints.clear()
+                                activePath.reset()
+                                activeDrawTick++
                             }
                         )
                     }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    // Read draw tick so pointer drags invalidate only DrawScope without recomposing surrounding UI
+                    activeDrawTick
+
                     // Subtle soft grid guidelines
                     val w = size.width
                     val h = size.height
                     drawRect(color = colors.surface)
-                    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 14f), 0f)
                     drawLine(
                         color = colors.outline.copy(alpha = 0.25f),
                         start = Offset(0f, h * 0.5f),
                         end = Offset(w, h * 0.5f),
                         strokeWidth = 3f,
-                        pathEffect = dashEffect
+                        pathEffect = gridDashEffect
                     )
                     drawLine(
                         color = colors.outline.copy(alpha = 0.18f),
                         start = Offset(w * 0.5f, 0f),
                         end = Offset(w * 0.5f, h),
                         strokeWidth = 3f,
-                        pathEffect = dashEffect
+                        pathEffect = gridDashEffect
                     )
 
                     // Render template dotted strokes + highlight current directional stroke
                     currentItem?.strokes?.forEachIndexed { idx, strokeGuide ->
                         val pts = strokeGuide.points
                         if (pts.size >= 2) {
-                            val path = Path().apply {
-                                pts.forEachIndexed { pIdx, p ->
-                                    val ox = p.x * w
-                                    val oy = p.y * h
-                                    if (pIdx == 0) moveTo(ox, oy) else lineTo(ox, oy)
-                                }
+                            reusableGuidePath.reset()
+                            pts.forEachIndexed { pIdx, p ->
+                                val ox = p.x * w
+                                val oy = p.y * h
+                                if (pIdx == 0) reusableGuidePath.moveTo(ox, oy) else reusableGuidePath.lineTo(ox, oy)
                             }
                             val isActive = idx == activeGuideStrokeIndex
                             val isCompleted = idx < activeGuideStrokeIndex
                             drawPath(
-                                path = path,
+                                path = reusableGuidePath,
                                 color = when {
                                     isActive -> borderColor.copy(alpha = 0.55f)
                                     isCompleted -> colors.success.copy(alpha = 0.35f)
@@ -286,7 +332,7 @@ fun DrawTraceScreen(
                                     width = if (isActive) 18f else 12f,
                                     cap = StrokeCap.Round,
                                     join = StrokeJoin.Round,
-                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(22f, 18f), 0f)
+                                    pathEffect = guideDashEffect
                                 )
                             )
 
@@ -318,31 +364,29 @@ fun DrawTraceScreen(
                         }
                     }
 
-                    // Render child strokes
-                    val allStrokes = if (activePoints.isNotEmpty()) {
-                        drawnStrokes + DrawnStroke(activePoints, brushColor, brushStrokeWidth)
-                    } else {
-                        drawnStrokes
-                    }
-                    allStrokes.forEach { stroke ->
+                    // Render completed child strokes using cached Path (O(1) draw per completed stroke)
+                    for (stroke in drawnStrokes) {
                         val pts = stroke.points
                         if (pts.size == 1) {
                             drawCircle(stroke.color, radius = stroke.widthPx * 0.5f, center = pts.first())
                         } else if (pts.size > 1) {
-                            val path = Path().apply {
-                                moveTo(pts.first().x, pts.first().y)
-                                for (i in 1 until pts.size) {
-                                    val mid = Offset((pts[i - 1].x + pts[i].x) * 0.5f, (pts[i - 1].y + pts[i].y) * 0.5f)
-                                    quadraticTo(pts[i - 1].x, pts[i - 1].y, mid.x, mid.y)
-                                }
-                                lineTo(pts.last().x, pts.last().y)
-                            }
                             drawPath(
-                                path = path,
+                                path = stroke.cachedPath,
                                 color = stroke.color,
                                 style = Stroke(width = stroke.widthPx, cap = StrokeCap.Round, join = StrokeJoin.Round)
                             )
                         }
+                    }
+
+                    // Render live active stroke incrementally with zero Path/List allocation
+                    if (activePoints.size == 1) {
+                        drawCircle(brushColor, radius = brushStrokeWidth * 0.5f, center = activePoints[0])
+                    } else if (activePoints.size > 1) {
+                        drawPath(
+                            path = activePath,
+                            color = brushColor,
+                            style = Stroke(width = brushStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        )
                     }
                 }
 
@@ -356,13 +400,9 @@ fun DrawTraceScreen(
             }
 
             // Crayon Palette & Brush Size Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            val crayonStrip: @Composable (Modifier) -> Unit = { stripModifier ->
                 LazyRow(
-                    modifier = Modifier.weight(1f),
+                    modifier = stripModifier,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     itemsIndexed(crayonColors) { idx, c ->
@@ -381,7 +421,8 @@ fun DrawTraceScreen(
                         ) {}
                     }
                 }
-
+            }
+            val brushChip: @Composable () -> Unit = {
                 FilterChip(
                     selected = thickBrush,
                     onClick = {
@@ -390,15 +431,32 @@ fun DrawTraceScreen(
                     },
                     label = { Text(if (thickBrush) "Crayon" else "Pen") },
                     leadingIcon = { Icon(Icons.Rounded.Brush, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    modifier = Modifier.height(48.dp)
+                    modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                 )
+            }
+            if (windowInfo.isUltraCompact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    crayonStrip(Modifier.fillMaxWidth())
+                    brushChip()
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    crayonStrip(Modifier.weight(1f))
+                    brushChip()
+                }
             }
 
             // Canvas Tools: Undo, Clear/Retry, Complete!
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            val minTouch = windowInfo.minTouchTarget.coerceAtLeast(48.dp)
+            val undoBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                 OutlinedButton(
                     onClick = {
                         if (drawnStrokes.isNotEmpty()) {
@@ -408,33 +466,35 @@ fun DrawTraceScreen(
                         }
                     },
                     enabled = drawnStrokes.isNotEmpty(),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+                    modifier = btnModifier
+                        .heightIn(min = minTouch)
                         .testTag("draw_undo")
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Undo")
+                    Text("Undo", textAlign = TextAlign.Center)
                 }
-
+            }
+            val retryBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                 OutlinedButton(
                     onClick = {
                         audioEngine.playTap()
                         drawnStrokes = emptyList()
-                        activePoints = emptyList()
+                        activePoints.clear()
+                        activePath.reset()
+                        activeDrawTick++
                         activeGuideStrokeIndex = 0
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+                    modifier = btnModifier
+                        .heightIn(min = minTouch)
                         .testTag("draw_clear")
                 ) {
                     Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Retry")
+                    Text("Retry", textAlign = TextAlign.Center)
                 }
-
+            }
+            val doneBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                 BouncyPillButton(
                     text = "Done! ★",
                     icon = Icons.Rounded.CheckCircle,
@@ -460,19 +520,55 @@ fun DrawTraceScreen(
                             audioEngine.speakEnglish("Use your finger to trace on the board first!")
                         }
                     },
-                    modifier = Modifier.weight(1.2f),
+                    modifier = btnModifier,
                     testTag = "draw_complete_button"
                 )
             }
+
+            if (windowInfo.isUltraCompact) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        undoBtn(Modifier.weight(1f))
+                        retryBtn(Modifier.weight(1f))
+                    }
+                    doneBtn(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    undoBtn(Modifier.weight(1f))
+                    retryBtn(Modifier.weight(1f))
+                    doneBtn(Modifier.weight(1.2f))
+                }
+            }
         }
     }
+
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = windowInfo.roundVerticalPadding)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Draw & Trace",
                 starsCount = starsCount,
@@ -502,15 +598,18 @@ fun DrawTraceScreen(
                             color = if (selected) colors.primary else colors.surface,
                             border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 .testTag("draw_group_${grp.id}")
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
                                 Text(
                                     text = grp.label,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (selected) colors.onPrimary else colors.textPrimary,
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -589,11 +688,14 @@ fun DrawTraceScreen(
                 }
             } else {
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
+                    modifier = (if (scrollChrome) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                    }).padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -624,9 +726,12 @@ fun DrawTraceScreen(
                                     shape = RoundedCornerShape(16.dp),
                                     color = if (selected) accent else colors.surface,
                                     border = BorderStroke(1.5.dp, if (selected) accent else colors.outline),
-                                    modifier = Modifier.height(48.dp)
+                                    modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                    ) {
                                         Text(
                                             text = item.label,
                                             style = MaterialTheme.typography.titleMedium,

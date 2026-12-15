@@ -74,16 +74,8 @@ fun LittleGeniusNavHost(
 ) {
     val navController = rememberNavController()
     val settings by sessionViewModel.settings.collectAsStateWithLifecycle()
-    val stats by sessionViewModel.dashboardStats.collectAsStateWithLifecycle()
-    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
-    val storyProgressMap by sessionViewModel.storyProgressMap.collectAsStateWithLifecycle()
-    val recentSessions by sessionViewModel.recentSessions.collectAsStateWithLifecycle()
-    val totalSessionsCount by sessionViewModel.totalSessionsCount.collectAsStateWithLifecycle()
-    val todayLearningSeconds by sessionViewModel.todayLearningSeconds.collectAsStateWithLifecycle()
-    val continueLearning by sessionViewModel.continueLearningInfo.collectAsStateWithLifecycle()
-    val revisionRecommendations by sessionViewModel.revisionRecommendations.collectAsStateWithLifecycle()
-    val gardenRewards by sessionViewModel.gardenRewards.collectAsStateWithLifecycle()
-    val dailyJourneySteps by sessionViewModel.dailyJourneySteps.collectAsStateWithLifecycle()
+    val totalStars by sessionViewModel.totalStars.collectAsStateWithLifecycle()
+    val dailyTimeLimitReached by sessionViewModel.dailyTimeLimitReached.collectAsStateWithLifecycle()
     val themePreference by themeManager.themeState.collectAsStateWithLifecycle()
     val audioEngine = sessionViewModel.audioEngine
 
@@ -132,8 +124,7 @@ fun LittleGeniusNavHost(
     }
 
     val limitMinutes = settings.dailyTimeLimitMinutes
-    val activeMinutes = maxOf((todayLearningSeconds / 60L).toInt(), sessionViewModel.getActiveSessionMinutes())
-    if (limitMinutes > 0 && activeMinutes >= limitMinutes && dismissedTimeReminderForMinutes != limitMinutes) {
+    if (dailyTimeLimitReached && dismissedTimeReminderForMinutes != limitMinutes) {
         AlertDialog(
             onDismissRequest = { dismissedTimeReminderForMinutes = limitMinutes },
             containerColor = AppTheme.colors.surface,
@@ -188,16 +179,20 @@ fun LittleGeniusNavHost(
                 exitTransition = { fadeOut() }
             ) {
                 composable<AppRoute.Home> {
+                    val continueLearning by sessionViewModel.continueLearningInfo.collectAsStateWithLifecycle()
+                    val journeyCompletedCount by sessionViewModel.journeyCompletedCount.collectAsStateWithLifecycle()
+                    val dailyJourneySteps by sessionViewModel.dailyJourneySteps.collectAsStateWithLifecycle()
+                    val gardenUnlockedCount by sessionViewModel.gardenUnlockedCount.collectAsStateWithLifecycle()
                     HomeScreen(
-                        stats = stats,
+                        starsCount = totalStars,
                         continueLearning = continueLearning,
                         voiceEnabled = settings.voiceEnabled,
                         voiceActivitiesEnabled = settings.voiceActivitiesEnabled,
                         isEyeComfortActive = themePreference.themeOption == AppThemeOption.EYE_COMFORT,
                         hiddenCategoryIds = settings.hiddenCategoryIds,
-                        journeyCompletedCount = dailyJourneySteps.count { it.isCompletedToday },
+                        journeyCompletedCount = journeyCompletedCount,
                         journeyTotalCount = dailyJourneySteps.size,
-                        gardenUnlockedCount = gardenRewards.count { it.isUnlocked },
+                        gardenUnlockedCount = gardenUnlockedCount,
                         audioEngine = audioEngine,
                         onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
                         onToggleEyeComfort = themeManager::toggleEyeComfort,
@@ -233,7 +228,7 @@ fun LittleGeniusNavHost(
                     val route = backStackEntry.toRoute<AppRoute.EnglishAbcd>()
                     EnglishAbcdScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -249,7 +244,7 @@ fun LittleGeniusNavHost(
                     HindiVarnamalaScreen(
                         initialGroup = if (route.isVyanjan) HindiGroup.VYANJAN else HindiGroup.SWAR,
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -264,7 +259,7 @@ fun LittleGeniusNavHost(
                     val route = backStackEntry.toRoute<AppRoute.Numbers>()
                     NumbersScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -284,7 +279,7 @@ fun LittleGeniusNavHost(
                             TopicSubGroup.FRUIT to "Fruits",
                             TopicSubGroup.VEGETABLE to "Vegetables"
                         ),
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -304,7 +299,7 @@ fun LittleGeniusNavHost(
                             TopicSubGroup.ANIMAL to "Animals",
                             TopicSubGroup.BIRD to "Birds"
                         ),
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -324,7 +319,7 @@ fun LittleGeniusNavHost(
                             TopicSubGroup.COLOR to "Colors",
                             TopicSubGroup.SHAPE to "Shapes"
                         ),
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -339,7 +334,7 @@ fun LittleGeniusNavHost(
                     val route = backStackEntry.toRoute<AppRoute.MyBody>()
                     MyBodyScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -355,7 +350,7 @@ fun LittleGeniusNavHost(
                     val route = backStackEntry.toRoute<AppRoute.MultiplicationTables>()
                     MultiplicationTablesScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -369,9 +364,10 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.MyFamily> { backStackEntry ->
                     val route = backStackEntry.toRoute<AppRoute.MyFamily>()
+                    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
                     MyFamilyScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -389,9 +385,10 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.VehiclesTransport> { backStackEntry ->
                     val route = backStackEntry.toRoute<AppRoute.VehiclesTransport>()
+                    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
                     VehiclesTransportScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -409,9 +406,10 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.DailyActivitiesHabits> { backStackEntry ->
                     val route = backStackEntry.toRoute<AppRoute.DailyActivitiesHabits>()
+                    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
                     DailyActivitiesHabitsScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -429,9 +427,10 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.FeelingsEmotions> { backStackEntry ->
                     val route = backStackEntry.toRoute<AppRoute.FeelingsEmotions>()
+                    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
                     FeelingsEmotionsScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -449,9 +448,10 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.PhonicsSounds> { backStackEntry ->
                     val route = backStackEntry.toRoute<AppRoute.PhonicsSounds>()
+                    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
                     PhonicsSoundsScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -469,7 +469,7 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.DrawTrace> {
                     DrawTraceScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -484,7 +484,7 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.MathsOperations> {
                     MathsOperationsScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -499,8 +499,9 @@ fun LittleGeniusNavHost(
                 }
 
                 composable<AppRoute.StoryTime> {
+                    val storyProgressMap by sessionViewModel.storyProgressMap.collectAsStateWithLifecycle()
                     StoryTimeScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         audioEngine = audioEngine,
                         storyProgressMap = storyProgressMap,
@@ -515,7 +516,7 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.VoiceLearning> {
                     VoiceLearningScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         voiceActivitiesEnabled = settings.voiceActivitiesEnabled,
                         audioEngine = audioEngine,
@@ -529,9 +530,10 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.FirstWords> { backStackEntry ->
                     val route = backStackEntry.toRoute<AppRoute.FirstWords>()
+                    val itemProgressMap by sessionViewModel.itemProgressMap.collectAsStateWithLifecycle()
                     FirstWordsScreen(
                         initialIndex = route.initialIndex,
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         autoSpeakOnCard = settings.autoSpeakOnCard,
                         audioEngine = audioEngine,
@@ -548,8 +550,9 @@ fun LittleGeniusNavHost(
                 }
 
                 composable<AppRoute.SmartRevision> {
+                    val revisionRecommendations by sessionViewModel.revisionRecommendations.collectAsStateWithLifecycle()
                     SmartRevisionScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         audioEngine = audioEngine,
                         recommendations = revisionRecommendations,
@@ -565,8 +568,9 @@ fun LittleGeniusNavHost(
                 }
 
                 composable<AppRoute.AchievementGarden> {
+                    val gardenRewards by sessionViewModel.gardenRewards.collectAsStateWithLifecycle()
                     AchievementGardenScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         rewards = gardenRewards,
                         voiceEnabled = settings.voiceEnabled,
                         audioEngine = audioEngine,
@@ -576,8 +580,9 @@ fun LittleGeniusNavHost(
                 }
 
                 composable<AppRoute.DailyJourney> {
+                    val dailyJourneySteps by sessionViewModel.dailyJourneySteps.collectAsStateWithLifecycle()
                     DailyJourneyScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         steps = dailyJourneySteps,
                         voiceEnabled = settings.voiceEnabled,
                         audioEngine = audioEngine,
@@ -590,7 +595,7 @@ fun LittleGeniusNavHost(
 
                 composable<AppRoute.GamesHub> {
                     GamesHubScreen(
-                        starsCount = stats.totalStars,
+                        starsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         audioEngine = audioEngine,
                         onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
@@ -608,7 +613,7 @@ fun LittleGeniusNavHost(
                         ?: GameType.FIND_ALPHABET
                     GamePlayScreen(
                         gameType = gameType,
-                        totalStarsCount = stats.totalStars,
+                        totalStarsCount = totalStars,
                         voiceEnabled = settings.voiceEnabled,
                         audioEngine = audioEngine,
                         onToggleVoice = { sessionViewModel.setVoiceEnabled(!settings.voiceEnabled) },
@@ -618,6 +623,7 @@ fun LittleGeniusNavHost(
                 }
 
                 composable<AppRoute.MyStars> {
+                    val stats by sessionViewModel.dashboardStats.collectAsStateWithLifecycle()
                     MyStarsScreen(
                         stats = stats,
                         voiceEnabled = settings.voiceEnabled,
@@ -628,6 +634,12 @@ fun LittleGeniusNavHost(
                 }
 
                 composable<AppRoute.ParentDashboard> {
+                    val stats by sessionViewModel.dashboardStats.collectAsStateWithLifecycle()
+                    val storyProgressMap by sessionViewModel.storyProgressMap.collectAsStateWithLifecycle()
+                    val recentSessions by sessionViewModel.recentSessions.collectAsStateWithLifecycle()
+                    val totalSessionsCount by sessionViewModel.totalSessionsCount.collectAsStateWithLifecycle()
+                    val revisionRecommendations by sessionViewModel.revisionRecommendations.collectAsStateWithLifecycle()
+                    val gardenRewards by sessionViewModel.gardenRewards.collectAsStateWithLifecycle()
                     val favoriteStories = remember(storyProgressMap) {
                         AdvancedCurriculumCatalog.stories.filter { storyProgressMap[it.id]?.isFavorite == true }
                     }

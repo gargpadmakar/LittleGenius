@@ -1,5 +1,6 @@
 package com.example.domain.model
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 enum class LearningCategory(
@@ -151,6 +152,7 @@ enum class MascotMood {
     SLEEPING
 }
 
+@Immutable
 data class ContinueLearningInfo(
     val category: LearningCategory = LearningCategory.ENGLISH_ABCD,
     val lastItemLabel: String = "A – Apple",
@@ -162,6 +164,7 @@ enum class SpeechSpeed(val rate: Float, val label: String) {
     NORMAL(0.90f, "Normal Toddler Pace")
 }
 
+@Immutable
 data class ParentSettings(
     val voiceEnabled: Boolean = true,
     val soundEffectsEnabled: Boolean = true,
@@ -174,6 +177,7 @@ data class ParentSettings(
     val hiddenCategoryIds: Set<String> = emptySet()
 )
 
+@Immutable
 data class CategoryProgressSummary(
     val category: LearningCategory,
     val introducedCount: Int,
@@ -199,6 +203,7 @@ data class CategoryProgressSummary(
         }
 }
 
+@Immutable
 data class LearningDashboardStats(
     val totalStars: Int = 0,
     val lettersIntroduced: Int = 0,
@@ -278,6 +283,7 @@ enum class AppearanceMode(
     }
 }
 
+@Immutable
 data class ThemePreference(
     val themeOption: AppThemeOption = AppThemeOption.LITTLE_SUNSHINE,
     val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM

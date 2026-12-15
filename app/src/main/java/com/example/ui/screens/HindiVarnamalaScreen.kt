@@ -119,11 +119,20 @@ fun HindiVarnamalaScreen(
     }
 
     val activeCardAccent = colors.flashcardAccent(currentCard.accentColor)
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = windowInfo.roundVerticalPadding)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+        }
     ) {
         ToddlerTopBar(
             title = "Hindi वर्णमाला",
@@ -162,12 +171,12 @@ fun HindiVarnamalaScreen(
                     shadowElevation = if (isSelected) LittleGeniusElevation.card else LittleGeniusElevation.subtle,
                     modifier = Modifier
                         .weight(1f)
-                        .height(if (windowInfo.isCompactHeight || windowInfo.isSmallPhone) 48.dp else 52.dp)
+                        .heightIn(min = if (windowInfo.isCompactHeight || windowInfo.isSmallPhone) 48.dp else 52.dp)
                         .testTag("hindi_tab_${group.name}")
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = if (group == HindiGroup.SWAR) "स्वर (अ–अः)" else "व्यंजन (क–ज्ञ)",
@@ -177,8 +186,7 @@ fun HindiVarnamalaScreen(
                             ),
                             color = if (isSelected) colors.onSecondary else colors.textPrimary,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -186,14 +194,17 @@ fun HindiVarnamalaScreen(
         }
 
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    horizontal = windowInfo.horizontalPadding,
-                    vertical = if (windowInfo.isCompactHeight) 4.dp else 6.dp
-                ),
+            modifier = (if (scrollChrome) {
+                Modifier.fillMaxWidth()
+            } else {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            }).padding(
+                horizontal = windowInfo.horizontalPadding,
+                vertical = if (windowInfo.isCompactHeight) 4.dp else 6.dp
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (windowInfo.isCompactHeight) 8.dp else 10.dp)
         ) {
@@ -549,7 +560,7 @@ private fun HindiCardHeaderRow(
             onClick = onListenClick,
             shape = RoundedCornerShape(50),
             color = cardAccent,
-            modifier = Modifier.height(48.dp)
+            modifier = Modifier.heightIn(min = 48.dp)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp),

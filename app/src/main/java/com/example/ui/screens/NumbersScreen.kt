@@ -24,7 +24,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -88,10 +88,20 @@ fun NumbersScreen(
     val cardAccent = colors.flashcardAccent(currentCard.accentColor)
     val cardFill = colors.flashcardTint(currentCard.cardColor, currentCard.accentColor)
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = windowInfo.roundVerticalPadding)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+        }
     ) {
         ToddlerTopBar(
             title = "Numbers 1–20",
@@ -106,12 +116,15 @@ fun NumbersScreen(
             onStarsClick = onOpenStars
         )
 
-        Box(modifier = Modifier.weight(1f)) {
+        Box(modifier = if (scrollChrome) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = windowInfo.horizontalPadding),
+                modifier = (if (scrollChrome) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                }).padding(horizontal = windowInfo.horizontalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (windowInfo.isCompactHeight) 8.dp else 12.dp)
             ) {
@@ -383,8 +396,7 @@ private fun NumberLanguageTile(
                             fontFamily = if (isDevanagari) DevanagariFontFamily else FredokaFontFamily
                         ),
                         color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        textAlign = TextAlign.End
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -420,8 +432,7 @@ private fun NumberLanguageTile(
                             fontSize = 18.sp
                         ),
                         color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        textAlign = TextAlign.Center
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.VolumeUp,

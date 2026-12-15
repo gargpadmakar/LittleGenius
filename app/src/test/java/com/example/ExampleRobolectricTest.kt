@@ -82,4 +82,32 @@ class ExampleRobolectricTest {
         composeTestRule.onNodeWithTag("safety_quiz_good_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("safety_quiz_bad_button").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w220dp-h220dp-round")
+    fun `wear os round ultra-compact display renders home and english alphabet without truncation`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Hello Little Star!").performScrollTo().assertIsDisplayed()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(hasTestTag("home_tile_english_abcd"))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("home_tile_english_abcd").assertIsDisplayed().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("abcd_flashcard").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("A for Apple").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w1280dp-h720dp-television", fontScale = 1.4f)
+    fun `television viewport with large font scale renders home and safe touch controls cleanly`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Hello Little Star!").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("start_learning_button").assertIsDisplayed()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
+            .performScrollToNode(hasTestTag("home_tile_my_body"))
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("home_tile_my_body").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("body_mode_safe_touch").performScrollTo().assertIsDisplayed()
+    }
 }

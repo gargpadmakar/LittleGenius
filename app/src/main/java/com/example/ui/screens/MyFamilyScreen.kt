@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -130,12 +129,23 @@ fun MyFamilyScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = windowInfo.roundVerticalPadding)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "My Family",
                 starsCount = starsCount,
@@ -167,16 +177,19 @@ fun MyFamilyScreen(
             )
 
             Box(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (scrollChrome) Modifier else Modifier.weight(1f))
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
+                    modifier = (if (scrollChrome) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    })
                         .widthIn(max = windowInfo.maxReadableWidth)
-                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -237,8 +250,7 @@ fun MyFamilyScreen(
                                                 text = member.englishName,
                                                 style = MaterialTheme.typography.labelLarge,
                                                 color = txtColor,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                textAlign = TextAlign.Center
                                             )
                                         }
                                     }
@@ -422,6 +434,7 @@ private fun FamilyMemberDetailsBlock(
     audioEngine: AudioEngine,
     centered: Boolean
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     val align = if (centered) TextAlign.Center else TextAlign.Start
 
@@ -461,10 +474,8 @@ private fun FamilyMemberDetailsBlock(
         textAlign = align
     )
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    val minTouch = windowInfo.minTouchTarget.coerceAtLeast(50.dp)
+    val englishButton: @Composable (Modifier) -> Unit = { btnModifier ->
         Surface(
             onClick = {
                 audioEngine.playTap()
@@ -472,9 +483,8 @@ private fun FamilyMemberDetailsBlock(
             },
             shape = RoundedCornerShape(LittleGeniusRadii.button),
             color = memberAccent,
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 50.dp)
+            modifier = btnModifier
+                .heightIn(min = minTouch)
                 .testTag("family_speak_en_${member.id}")
         ) {
             Row(
@@ -484,9 +494,16 @@ private fun FamilyMemberDetailsBlock(
             ) {
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear English", tint = btnContent)
                 Spacer(Modifier.width(6.dp))
-                Text("English", style = MaterialTheme.typography.titleMedium, color = btnContent, maxLines = 1)
+                Text(
+                    text = "English",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = btnContent,
+                    textAlign = TextAlign.Center
+                )
             }
         }
+    }
+    val hindiButton: @Composable (Modifier) -> Unit = { btnModifier ->
         Surface(
             onClick = {
                 audioEngine.playTap()
@@ -495,9 +512,8 @@ private fun FamilyMemberDetailsBlock(
             shape = RoundedCornerShape(LittleGeniusRadii.button),
             color = colors.surface,
             border = BorderStroke(1.5.dp, memberAccent),
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 50.dp)
+            modifier = btnModifier
+                .heightIn(min = minTouch)
                 .testTag("family_speak_hi_${member.id}")
         ) {
             Row(
@@ -511,9 +527,27 @@ private fun FamilyMemberDetailsBlock(
                     text = "हिन्दी",
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
                     color = colors.textPrimary,
-                    maxLines = 1
+                    textAlign = TextAlign.Center
                 )
             }
+        }
+    }
+
+    if (windowInfo.isUltraCompact) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            englishButton(Modifier.fillMaxWidth())
+            hindiButton(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            englishButton(Modifier.weight(1f))
+            hindiButton(Modifier.weight(1f))
         }
     }
 }

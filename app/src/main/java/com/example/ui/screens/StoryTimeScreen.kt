@@ -46,6 +46,7 @@ private enum class StoryLanguageMode(val label: String) {
     BOTH("Both")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StoryTimeScreen(
     starsCount: Int,
@@ -159,12 +160,15 @@ fun StoryTimeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // Language switch + Favorite toggle
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             StoryLanguageMode.entries.forEach { mode ->
                                 val selected = mode == languageMode
                                 FilterChip(
@@ -173,8 +177,14 @@ fun StoryTimeScreen(
                                         audioEngine.playTap()
                                         languageMode = mode
                                     },
-                                    label = { Text(mode.label, fontFamily = DevanagariFontFamily) },
-                                    modifier = Modifier.height(48.dp)
+                                    label = {
+                                        Text(
+                                            text = mode.label,
+                                            fontFamily = DevanagariFontFamily,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 )
                             }
                         }
@@ -185,7 +195,7 @@ fun StoryTimeScreen(
                                 onToggleFavorite(currentStory.id)
                             },
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 .testTag("story_favorite_button")
                         ) {
                             Icon(
@@ -253,40 +263,79 @@ fun StoryTimeScreen(
                             }
 
                             // Audio Narration Controls: Play/Pause + Replay
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                BouncyPillButton(
-                                    text = if (isPlayingNarration || isSpeaking) "Pause Story" else "Read Aloud",
-                                    icon = if (isPlayingNarration || isSpeaking) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    containerColor = storyAccent,
-                                    contentColor = colors.contrastContentOn(storyAccent),
-                                    onClick = {
-                                        if (isPlayingNarration || isSpeaking) {
-                                            isPlayingNarration = false
-                                            audioEngine.stopSpeaking()
-                                        } else {
-                                            speakPage()
-                                        }
-                                    },
-                                    modifier = Modifier.weight(1.25f),
-                                    testTag = "story_play_pause"
-                                )
-
-                                OutlinedButton(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        speakPage()
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .testTag("story_replay")
+                            if (windowInfo.isUltraCompact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Replay")
+                                    BouncyPillButton(
+                                        text = if (isPlayingNarration || isSpeaking) "Pause Story" else "Read Aloud",
+                                        icon = if (isPlayingNarration || isSpeaking) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        containerColor = storyAccent,
+                                        contentColor = colors.contrastContentOn(storyAccent),
+                                        onClick = {
+                                            if (isPlayingNarration || isSpeaking) {
+                                                isPlayingNarration = false
+                                                audioEngine.stopSpeaking()
+                                            } else {
+                                                speakPage()
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        testTag = "story_play_pause"
+                                    )
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            speakPage()
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .testTag("story_replay")
+                                    ) {
+                                        Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Replay", textAlign = TextAlign.Center)
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    BouncyPillButton(
+                                        text = if (isPlayingNarration || isSpeaking) "Pause Story" else "Read Aloud",
+                                        icon = if (isPlayingNarration || isSpeaking) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        containerColor = storyAccent,
+                                        contentColor = colors.contrastContentOn(storyAccent),
+                                        onClick = {
+                                            if (isPlayingNarration || isSpeaking) {
+                                                isPlayingNarration = false
+                                                audioEngine.stopSpeaking()
+                                            } else {
+                                                speakPage()
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1.25f),
+                                        testTag = "story_play_pause"
+                                    )
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            speakPage()
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("story_replay")
+                                    ) {
+                                        Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Replay", textAlign = TextAlign.Center)
+                                    }
                                 }
                             }
                         }
@@ -379,44 +428,87 @@ fun StoryTimeScreen(
                     }
 
                     // Page-by-page navigation
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                isPlayingNarration = false
-                                audioEngine.stopSpeaking()
-                                audioEngine.playNext()
-                                if (pageIndex > 0) pageIndex-- else activeStory = null
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("story_prev_page")
+                    if (windowInfo.isUltraCompact) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(if (pageIndex > 0) "Prev Page" else "Library")
-                        }
+                            OutlinedButton(
+                                onClick = {
+                                    isPlayingNarration = false
+                                    audioEngine.stopSpeaking()
+                                    audioEngine.playNext()
+                                    if (pageIndex > 0) pageIndex-- else activeStory = null
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("story_prev_page")
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (pageIndex > 0) "Prev Page" else "Library", textAlign = TextAlign.Center)
+                            }
 
-                        FilledTonalButton(
-                            onClick = {
-                                isPlayingNarration = false
-                                audioEngine.stopSpeaking()
-                                audioEngine.playNext()
-                                if (!isLastPage) {
-                                    pageIndex++
-                                } else {
-                                    activeStory = null
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("story_next_page")
+                            FilledTonalButton(
+                                onClick = {
+                                    isPlayingNarration = false
+                                    audioEngine.stopSpeaking()
+                                    audioEngine.playNext()
+                                    if (!isLastPage) {
+                                        pageIndex++
+                                    } else {
+                                        activeStory = null
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("story_next_page")
+                            ) {
+                                Text(if (!isLastPage) "Next Page →" else "Finish Story ★", textAlign = TextAlign.Center)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(if (!isLastPage) "Next Page →" else "Finish Story ★")
+                            OutlinedButton(
+                                onClick = {
+                                    isPlayingNarration = false
+                                    audioEngine.stopSpeaking()
+                                    audioEngine.playNext()
+                                    if (pageIndex > 0) pageIndex-- else activeStory = null
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("story_prev_page")
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(if (pageIndex > 0) "Prev Page" else "Library", textAlign = TextAlign.Center)
+                            }
+
+                            FilledTonalButton(
+                                onClick = {
+                                    isPlayingNarration = false
+                                    audioEngine.stopSpeaking()
+                                    audioEngine.playNext()
+                                    if (!isLastPage) {
+                                        pageIndex++
+                                    } else {
+                                        activeStory = null
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("story_next_page")
+                            ) {
+                                Text(if (!isLastPage) "Next Page →" else "Finish Story ★", textAlign = TextAlign.Center)
+                            }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -472,15 +564,18 @@ fun StoryTimeScreen(
                         color = if (selected) colors.primary else colors.surface,
                         border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                         modifier = Modifier
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("story_filter_$id")
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (selected) colors.onPrimary else colors.textPrimary,
-                                maxLines = 1
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

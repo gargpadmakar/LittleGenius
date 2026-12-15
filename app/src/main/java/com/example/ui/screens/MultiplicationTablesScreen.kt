@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -138,10 +137,20 @@ fun MultiplicationTablesScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = windowInfo.roundVerticalPadding)
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+        }
     ) {
         ToddlerTopBar(
             title = "Tables 1 to ${tables.lastOrNull()?.tableNumber ?: 10}",
@@ -158,43 +167,62 @@ fun MultiplicationTablesScreen(
         )
 
         // Mode Tabs (Learn Table | Match Pairs | Fun Quiz)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = windowInfo.maxReadableWidth)
-                .padding(horizontal = windowInfo.horizontalPadding, vertical = 4.dp)
-                .align(Alignment.CenterHorizontally)
-        ) {
-            TableMode.entries.forEach { mode ->
-                val selected = activeMode == mode
-                Surface(
-                    onClick = {
-                        isAutoPlayingTable = false
-                        audioEngine.playTap()
-                        celebrateBurst = false
-                        activeMode = mode
-                    },
-                    shape = RoundedCornerShape(50),
-                    color = if (selected) tableAccent else colors.surface,
-                    border = BorderStroke(1.5.dp, if (selected) tableAccent else colors.outline),
-                    shadowElevation = if (selected) LittleGeniusElevation.card else 0.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .testTag("table_mode_${mode.id}")
+        @Composable
+        fun TableModeTabChip(mode: TableMode, chipModifier: Modifier) {
+            val selected = activeMode == mode
+            Surface(
+                onClick = {
+                    isAutoPlayingTable = false
+                    audioEngine.playTap()
+                    celebrateBurst = false
+                    activeMode = mode
+                },
+                shape = RoundedCornerShape(50),
+                color = if (selected) tableAccent else colors.surface,
+                border = BorderStroke(1.5.dp, if (selected) tableAccent else colors.outline),
+                shadowElevation = if (selected) LittleGeniusElevation.card else 0.dp,
+                modifier = chipModifier
+                    .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                    .testTag("table_mode_${mode.id}")
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
-                        Text(
-                            text = mode.label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontSize = if (windowInfo.isSmallPhone) 13.sp else 14.sp
-                            ),
-                            color = if (selected) colors.contrastContentOn(tableAccent) else colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = mode.label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = if (windowInfo.isSmallPhone) 13.sp else 14.sp
+                        ),
+                        color = if (selected) colors.contrastContentOn(tableAccent) else colors.textPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        if (windowInfo.isUltraCompact) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 4.dp)
+            ) {
+                TableMode.entries.forEach { mode ->
+                    TableModeTabChip(mode = mode, chipModifier = Modifier.fillMaxWidth())
+                }
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = windowInfo.maxReadableWidth)
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 4.dp)
+                    .align(Alignment.CenterHorizontally)
+            ) {
+                TableMode.entries.forEach { mode ->
+                    TableModeTabChip(mode = mode, chipModifier = Modifier.weight(1f))
                 }
             }
         }
@@ -237,12 +265,15 @@ fun MultiplicationTablesScreen(
             }
         }
 
-        Box(modifier = Modifier.weight(1f)) {
+        Box(modifier = if (scrollChrome) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 6.dp),
+                modifier = (if (scrollChrome) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                }).padding(horizontal = windowInfo.horizontalPadding, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (windowInfo.isCompactHeight) 8.dp else 12.dp)
             ) {

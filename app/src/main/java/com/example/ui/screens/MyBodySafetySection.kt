@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -56,6 +55,7 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.DevanagariFontFamily
 import com.example.ui.theme.LittleGeniusElevation
 import com.example.ui.theme.LittleGeniusRadii
+import com.example.ui.theme.rememberWindowAdaptiveInfo
 
 enum class SafeTouchSubTab(val id: String, val label: String) {
     BODY_ZONES("zones", "Body Rules"),
@@ -84,6 +84,7 @@ fun SafeTouchLearningPane(
     audioEngine: AudioEngine,
     modifier: Modifier = Modifier
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
 
     Column(
@@ -92,37 +93,71 @@ fun SafeTouchLearningPane(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Sub-tab switcher: Body Rules | Good vs Bad | Safety Quiz
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SafeTouchSubTab.entries.forEach { tab ->
-                val selected = activeSubTab == tab
-                Surface(
-                    onClick = {
-                        audioEngine.playTap()
-                        onSubTabSelected(tab)
-                    },
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (selected) colors.secondary else colors.surface,
-                    border = BorderStroke(1.5.dp, if (selected) colors.secondary else colors.outline),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .testTag("safety_tab_${tab.id}")
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+        if (windowInfo.isUltraCompact) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SafeTouchSubTab.entries.forEach { tab ->
+                    val selected = activeSubTab == tab
+                    Surface(
+                        onClick = {
+                            audioEngine.playTap()
+                            onSubTabSelected(tab)
+                        },
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (selected) colors.secondary else colors.surface,
+                        border = BorderStroke(1.5.dp, if (selected) colors.secondary else colors.outline),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("safety_tab_${tab.id}")
                     ) {
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) colors.onSecondary else colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) colors.onSecondary else colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SafeTouchSubTab.entries.forEach { tab ->
+                    val selected = activeSubTab == tab
+                    Surface(
+                        onClick = {
+                            audioEngine.playTap()
+                            onSubTabSelected(tab)
+                        },
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (selected) colors.secondary else colors.surface,
+                        border = BorderStroke(1.5.dp, if (selected) colors.secondary else colors.outline),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("safety_tab_${tab.id}")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) colors.onSecondary else colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -184,9 +219,7 @@ fun SafeTouchLearningPane(
                                             style = MaterialTheme.typography.labelLarge.copy(
                                                 fontFamily = DevanagariFontFamily
                                             ),
-                                            color = colors.contrastContentOn(zoneAccent),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            color = colors.contrastContentOn(zoneAccent)
                                         )
                                     }
                                 }
@@ -213,39 +246,77 @@ fun SafeTouchLearningPane(
                                 color = colors.textSecondary
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        audioEngine.speakEnglish(zone.spokenEnglish)
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
+                            if (windowInfo.isUltraCompact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Hear Rule", maxLines = 1)
+                                    FilledTonalButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakEnglish(zone.spokenEnglish)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Hear Rule", textAlign = TextAlign.Center)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakHindiAlwaysIfVoiceOn(zone.spokenHindi)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "हिन्दी सुनें",
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
                                 }
-                                OutlinedButton(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        audioEngine.speakHindiAlwaysIfVoiceOn(zone.spokenHindi)
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = "हिन्दी सुनें",
-                                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
-                                        maxLines = 1
-                                    )
+                                    FilledTonalButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakEnglish(zone.spokenEnglish)
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Hear Rule", textAlign = TextAlign.Center)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakHindiAlwaysIfVoiceOn(zone.spokenHindi)
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "हिन्दी सुनें",
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -286,7 +357,7 @@ fun SafeTouchLearningPane(
                                     text = zone.englishTitle,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (selected) colors.contrastContentOn(chipAccent) else colors.textPrimary,
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -505,67 +576,139 @@ fun SafeTouchLearningPane(
                                 }
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        audioEngine.speakEnglish("${item.spokenEnglish} ${item.actionAdvice}")
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
+                            if (windowInfo.isUltraCompact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("English", maxLines = 1)
+                                    FilledTonalButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakEnglish("${item.spokenEnglish} ${item.actionAdvice}")
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("English", textAlign = TextAlign.Center)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakHindiAlwaysIfVoiceOn(item.spokenHindi)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "हिन्दी",
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
                                 }
-                                OutlinedButton(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        audioEngine.speakHindiAlwaysIfVoiceOn(item.spokenHindi)
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = "हिन्दी",
-                                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
-                                        maxLines = 1
-                                    )
+                                    FilledTonalButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakEnglish("${item.spokenEnglish} ${item.actionAdvice}")
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("English", textAlign = TextAlign.Center)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakHindiAlwaysIfVoiceOn(item.spokenHindi)
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "हिन्दी",
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
                                 }
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        audioEngine.playNext()
-                                        val prev = if (scenarioIndex == 0) scenarios.lastIndex else scenarioIndex - 1
-                                        onScenarioIndexChanged(prev)
-                                    },
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                            if (windowInfo.isUltraCompact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous")
-                                    Text("Previous")
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playNext()
+                                            val prev = if (scenarioIndex == 0) scenarios.lastIndex else scenarioIndex - 1
+                                            onScenarioIndexChanged(prev)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = windowInfo.minTouchTarget)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous")
+                                        Text("Previous", textAlign = TextAlign.Center)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playNext()
+                                            val next = if (scenarioIndex == scenarios.lastIndex) 0 else scenarioIndex + 1
+                                            onScenarioIndexChanged(next)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = windowInfo.minTouchTarget)
+                                    ) {
+                                        Text("Next", textAlign = TextAlign.Center)
+                                        Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next")
+                                    }
                                 }
-                                OutlinedButton(
-                                    onClick = {
-                                        audioEngine.playNext()
-                                        val next = if (scenarioIndex == scenarios.lastIndex) 0 else scenarioIndex + 1
-                                        onScenarioIndexChanged(next)
-                                    },
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Next")
-                                    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next")
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playNext()
+                                            val prev = if (scenarioIndex == 0) scenarios.lastIndex else scenarioIndex - 1
+                                            onScenarioIndexChanged(prev)
+                                        },
+                                        modifier = Modifier.heightIn(min = windowInfo.minTouchTarget)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous")
+                                        Text("Previous")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playNext()
+                                            val next = if (scenarioIndex == scenarios.lastIndex) 0 else scenarioIndex + 1
+                                            onScenarioIndexChanged(next)
+                                        },
+                                        modifier = Modifier.heightIn(min = windowInfo.minTouchTarget)
+                                    ) {
+                                        Text("Next")
+                                        Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next")
+                                    }
                                 }
                             }
                         }
@@ -648,21 +791,18 @@ fun SafeTouchLearningPane(
                             Text("Hear Situation")
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            val goodSelectedCorrect = quizSolved && question.safetyType == TouchSafetyType.GOOD_TOUCH
-                            val badSelectedCorrect = quizSolved && question.safetyType == TouchSafetyType.BAD_TOUCH
+                        val goodSelectedCorrect = quizSolved && question.safetyType == TouchSafetyType.GOOD_TOUCH
+                        val badSelectedCorrect = quizSolved && question.safetyType == TouchSafetyType.BAD_TOUCH
+                        val choiceCardMinHeight = windowInfo.minTouchTarget.coerceAtLeast(64.dp)
 
+                        val goodChoiceCard: @Composable (Modifier) -> Unit = { cardModifier ->
                             Surface(
                                 onClick = { if (!quizSolved) onQuizAnswer(TouchSafetyType.GOOD_TOUCH) },
                                 shape = RoundedCornerShape(LittleGeniusRadii.button),
                                 color = if (goodSelectedCorrect) colors.success else colors.successContainer,
                                 border = BorderStroke(2.dp, colors.success),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 64.dp)
+                                modifier = cardModifier
+                                    .heightIn(min = choiceCardMinHeight)
                                     .testTag("safety_quiz_good_button")
                             ) {
                                 Column(
@@ -683,25 +823,28 @@ fun SafeTouchLearningPane(
                                             text = "Good Touch",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (goodSelectedCorrect) colors.contrastContentOn(colors.success) else colors.textPrimary
+                                            color = if (goodSelectedCorrect) colors.contrastContentOn(colors.success) else colors.textPrimary,
+                                            textAlign = TextAlign.Center
                                         )
                                     }
                                     Text(
                                         text = "अच्छा स्पर्श",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                        color = if (goodSelectedCorrect) colors.contrastContentOn(colors.success) else colors.textSecondary
+                                        color = if (goodSelectedCorrect) colors.contrastContentOn(colors.success) else colors.textSecondary,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
+                        }
 
+                        val badChoiceCard: @Composable (Modifier) -> Unit = { cardModifier ->
                             Surface(
                                 onClick = { if (!quizSolved) onQuizAnswer(TouchSafetyType.BAD_TOUCH) },
                                 shape = RoundedCornerShape(LittleGeniusRadii.button),
                                 color = if (badSelectedCorrect) colors.danger else colors.dangerContainer,
                                 border = BorderStroke(2.dp, colors.danger),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 64.dp)
+                                modifier = cardModifier
+                                    .heightIn(min = choiceCardMinHeight)
                                     .testTag("safety_quiz_bad_button")
                             ) {
                                 Column(
@@ -722,15 +865,35 @@ fun SafeTouchLearningPane(
                                             text = "Bad Touch",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (badSelectedCorrect) colors.contrastContentOn(colors.danger) else colors.textPrimary
+                                            color = if (badSelectedCorrect) colors.contrastContentOn(colors.danger) else colors.textPrimary,
+                                            textAlign = TextAlign.Center
                                         )
                                     }
                                     Text(
                                         text = "बुरा स्पर्श",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                        color = if (badSelectedCorrect) colors.contrastContentOn(colors.danger) else colors.textSecondary
+                                        color = if (badSelectedCorrect) colors.contrastContentOn(colors.danger) else colors.textSecondary,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
+                            }
+                        }
+
+                        if (windowInfo.isUltraCompact) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                goodChoiceCard(Modifier.fillMaxWidth())
+                                badChoiceCard(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                goodChoiceCard(Modifier.weight(1f))
+                                badChoiceCard(Modifier.weight(1f))
                             }
                         }
 

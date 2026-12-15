@@ -27,6 +27,7 @@ import com.example.domain.usecase.DailyLearningJourneyUseCase
 import com.example.domain.usecase.SmartRevisionUseCase
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.AppSpacing
+import com.example.ui.theme.DeviceFormFactor
 import com.example.ui.theme.LittleSunshineLightColors
 import com.example.ui.theme.WindowWidthTier
 import com.example.ui.theme.appColorsFor
@@ -703,5 +704,63 @@ class ExampleUnitTest {
         assertTrue(steps.first { it.id == "journey_english_letters" }.isCompletedToday)
         assertTrue(steps.first { it.id == "journey_story" }.isCompletedToday)
         assertFalse(steps.first { it.id == "journey_animals" }.isCompletedToday)
+    }
+
+    @Test
+    fun `window adaptive info supports Wear OS, phones, large screens, TV, Car, and XR form factors`() {
+        val wearSquare = computeWindowAdaptiveInfo(210.dp, 210.dp, isRoundScreen = false)
+        assertEquals(DeviceFormFactor.WEAR_OS, wearSquare.formFactor)
+        assertTrue(wearSquare.isWearOs)
+        assertTrue(wearSquare.isUltraCompact)
+        assertFalse(wearSquare.useTwoPane)
+        assertEquals(1, wearSquare.homeGridColumns)
+        assertEquals(10.dp, wearSquare.horizontalPadding)
+        assertEquals(0.dp, wearSquare.roundVerticalPadding)
+        assertEquals(48.dp, wearSquare.minTouchTarget)
+
+        val wearRound = computeWindowAdaptiveInfo(210.dp, 210.dp, isRoundScreen = true)
+        assertTrue(wearRound.isWearOs)
+        assertTrue(wearRound.isRoundScreen)
+        assertEquals(18.dp, wearRound.horizontalPadding)
+        assertEquals(18.dp, wearRound.roundVerticalPadding)
+
+        val smallPhone = computeWindowAdaptiveInfo(320.dp, 640.dp)
+        assertEquals(DeviceFormFactor.PHONE_SMALL, smallPhone.formFactor)
+        assertEquals(1, smallPhone.homeGridColumns)
+        assertEquals(12.dp, smallPhone.horizontalPadding)
+        assertEquals(48.dp, smallPhone.minTouchTarget)
+
+        val standardPhone = computeWindowAdaptiveInfo(412.dp, 915.dp)
+        assertEquals(DeviceFormFactor.PHONE_STANDARD, standardPhone.formFactor)
+        assertEquals(2, standardPhone.homeGridColumns)
+        assertEquals(16.dp, standardPhone.horizontalPadding)
+        assertEquals(52.dp, standardPhone.minTouchTarget)
+
+        val largeScreen = computeWindowAdaptiveInfo(900.dp, 1200.dp)
+        assertEquals(DeviceFormFactor.LARGE_SCREEN, largeScreen.formFactor)
+        assertTrue(largeScreen.useTwoPane)
+        assertEquals(3, largeScreen.homeGridColumns)
+        assertEquals(940.dp, largeScreen.maxReadableWidth)
+        assertEquals(56.dp, largeScreen.minTouchTarget)
+
+        val tv = computeWindowAdaptiveInfo(1280.dp, 720.dp, formFactorOverride = DeviceFormFactor.TELEVISION)
+        assertTrue(tv.isTv)
+        assertTrue(tv.isLandscape)
+        assertEquals(48.dp, tv.horizontalPadding)
+        assertEquals(24.dp, tv.tvOverscanVerticalPadding)
+        assertEquals(60.dp, tv.minTouchTarget)
+        assertEquals(1240.dp, tv.maxReadableWidth)
+
+        val car = computeWindowAdaptiveInfo(1024.dp, 600.dp, formFactorOverride = DeviceFormFactor.CAR)
+        assertTrue(car.isCar)
+        assertEquals(32.dp, car.horizontalPadding)
+        assertEquals(64.dp, car.minTouchTarget)
+        assertEquals(1100.dp, car.maxReadableWidth)
+
+        val xr = computeWindowAdaptiveInfo(1100.dp, 800.dp, formFactorOverride = DeviceFormFactor.XR)
+        assertTrue(xr.isXr)
+        assertEquals(28.dp, xr.horizontalPadding)
+        assertEquals(56.dp, xr.minTouchTarget)
+        assertEquals(1100.dp, xr.maxReadableWidth)
     }
 }

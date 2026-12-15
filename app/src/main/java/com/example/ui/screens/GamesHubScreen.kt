@@ -70,12 +70,14 @@ fun GamesHubScreen(
 
     val columns = windowInfo.gamesGridColumns
     val tileMinHeight = when {
+        windowInfo.isWearOs -> 126.dp
         windowInfo.isCompactHeight -> 148.dp
         windowInfo.isSmallPhone -> 158.dp
         windowInfo.isTabletWidth -> 196.dp
         else -> 178.dp
     }
     val illustrationSize = when {
+        windowInfo.isWearOs -> 52.dp
         windowInfo.isSmallPhone -> 64.dp
         windowInfo.isTabletWidth -> 86.dp
         else -> 76.dp
@@ -106,8 +108,10 @@ fun GamesHubScreen(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 contentPadding = PaddingValues(
-                    horizontal = windowInfo.horizontalPadding,
-                    vertical = if (windowInfo.isCompactHeight) 8.dp else 14.dp
+                    start = windowInfo.horizontalPadding,
+                    end = windowInfo.horizontalPadding,
+                    top = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.tvOverscanVerticalPadding,
+                    bottom = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.roundVerticalPadding
                 ),
                 horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
                 verticalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),

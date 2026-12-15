@@ -90,12 +90,23 @@ fun MathsOperationsScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = windowInfo.roundVerticalPadding)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Maths & Numbers",
                 starsCount = starsCount,
@@ -124,15 +135,18 @@ fun MathsOperationsScreen(
                             color = if (selected) colors.primary else colors.surface,
                             border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                             modifier = Modifier
-                                .height(48.dp)
+                                .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 .testTag("maths_tab_${tab.id}")
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
                                 Text(
                                     text = tab.label,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (selected) colors.onPrimary else colors.textPrimary,
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -141,12 +155,16 @@ fun MathsOperationsScreen(
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                modifier = (if (scrollChrome) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                })
                     .widthIn(max = windowInfo.maxReadableWidth)
                     .align(Alignment.CenterHorizontally)
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = windowInfo.horizontalPadding, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -357,6 +375,7 @@ private fun VisualMathOperationBoard(
     onCorrect: () -> Unit,
     onGentleHint: () -> Unit
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     val accent = colors.flashcardAccent(problem.accentColor)
     val fill = colors.flashcardTint(problem.cardColor, problem.accentColor)
@@ -388,7 +407,7 @@ private fun VisualMathOperationBoard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(fill)
-                .padding(18.dp),
+                .padding(if (windowInfo.isUltraCompact) 12.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -404,37 +423,68 @@ private fun VisualMathOperationBoard(
             Text(
                 text = problem.hindiTitle,
                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                color = colors.textSecondary
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center
             )
 
             // Visual representation per topic
             when (problem.topic) {
                 MathsTopicTab.ADDITION, MathsTopicTab.COMPARISON -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ObjectGroupBox(
-                            count = problem.leftCount,
-                            illustrationKey = problem.illustrationKey,
-                            accent = accent,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Surface(shape = RoundedCornerShape(50), color = colors.surface) {
-                            Text(
-                                text = if (problem.topic == MathsTopicTab.ADDITION) "+" else "vs",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = accent,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    val opLabel = if (problem.topic == MathsTopicTab.ADDITION) "+" else "vs"
+                    if (windowInfo.isUltraCompact) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ObjectGroupBox(
+                                count = problem.leftCount,
+                                illustrationKey = problem.illustrationKey,
+                                accent = accent,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Surface(shape = RoundedCornerShape(50), color = colors.surface) {
+                                Text(
+                                    text = opLabel,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = accent,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
+                            ObjectGroupBox(
+                                count = problem.rightCount,
+                                illustrationKey = problem.illustrationKey,
+                                accent = accent,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        ObjectGroupBox(
-                            count = problem.rightCount,
-                            illustrationKey = problem.illustrationKey,
-                            accent = accent,
-                            modifier = Modifier.weight(1f)
-                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ObjectGroupBox(
+                                count = problem.leftCount,
+                                illustrationKey = problem.illustrationKey,
+                                accent = accent,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(shape = RoundedCornerShape(50), color = colors.surface) {
+                                Text(
+                                    text = opLabel,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = accent,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
+                            ObjectGroupBox(
+                                count = problem.rightCount,
+                                illustrationKey = problem.illustrationKey,
+                                accent = accent,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
                 MathsTopicTab.SUBTRACTION -> {
@@ -487,7 +537,7 @@ private fun VisualMathOperationBoard(
                                 border = BorderStroke(2.dp, if (v == null) colors.highlight else accent.copy(alpha = 0.4f)),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(58.dp)
+                                    .heightIn(min = 58.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
@@ -556,7 +606,7 @@ private fun VisualMathOperationBoard(
                         border = BorderStroke(2.dp, if (isWinner) colors.success else accent),
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(56.dp))
                             .testTag("maths_answer_$optionLabel")
                     ) {
                         Box(contentAlignment = Alignment.Center) {

@@ -42,8 +42,12 @@ class AudioEngine(context: Context) {
     private var isReleased = false
 
     private var tts: TextToSpeech? = null
+    private var ttsInitializing = false
     private var ttsReady = false
     private var pendingSpeech: Triple<String, Locale, (() -> Unit)?>? = null
+    private val cachedVoices = ConcurrentHashMap<String, Voice>()
+    @Volatile
+    private var voicesScanned = false
     @Volatile
     private var activeUtteranceId: String? = null
     @Volatile
@@ -114,12 +118,12 @@ class AudioEngine(context: Context) {
             preloadSound("gentle_siren", R.raw.sfx_gentle_siren)
         }
 
-        // Defer TTS binder setup until after first UI frame posts
-        mainHandler.post {
-            if (!isReleased) {
+        // Defer TTS binder setup past first Choreographer frame so Home renders with zero hitch
+        mainHandler.postDelayed({
+            if (!isReleased && tts == null && !ttsInitializing) {
                 initTts()
             }
-        }
+        }, 140L)
     }
 
     private fun preloadSound(key: String, @RawRes resId: Int) {
@@ -128,7 +132,10 @@ class AudioEngine(context: Context) {
     }
 
     private fun initTts() {
+        if (isReleased || tts != null || ttsInitializing) return
+        ttsInitializing = true
         tts = TextToSpeech(appContext) { status ->
+            ttsInitializing = false
             if (status == TextToSpeech.SUCCESS) {
                 ttsReady = true
                 tts?.setAudioAttributes(speechAttributes)
@@ -158,6 +165,12 @@ class AudioEngine(context: Context) {
                         abandonAudioFocus()
                     }
                 })
+                // Warm voice cache off the tap hot path
+                ioScope.launch {
+                    tts?.let { engine ->
+                        cacheVoicesIfNeeded(engine)
+                    }
+                }
                 pendingSpeech?.let { (text, locale, onDone) ->
                     pendingSpeech = null
                     speakInternal(text, locale, onDone)
@@ -304,8 +317,17 @@ class AudioEngine(context: Context) {
     }
 
     private fun speakInternal(text: String, locale: Locale, onDone: (() -> Unit)?) {
-        val engine = tts ?: run {
+        if (isReleased) {
             onDone?.invoke()
+            return
+        }
+        if (tts == null && !ttsInitializing) {
+            pendingSpeech = Triple(text, locale, onDone)
+            initTts()
+            return
+        }
+        val engine = tts ?: run {
+            pendingSpeech = Triple(text, locale, onDone)
             return
         }
         if (!ttsReady) {
@@ -341,20 +363,33 @@ class AudioEngine(context: Context) {
         engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
     }
 
-    private fun selectBestVoiceForLocale(engine: TextToSpeech, locale: Locale) {
+    private fun cacheVoicesIfNeeded(engine: TextToSpeech) {
+        if (voicesScanned) return
         val voices = runCatching { engine.voices }.getOrNull() ?: return
-        val bestVoice = voices
-            .asSequence()
-            .filter { it.locale.language == locale.language }
-            .filter { !it.isNetworkConnectionRequired }
-            .maxWithOrNull(
-                compareBy<Voice>(
-                    { it.locale.country == locale.country },
-                    { it.quality }
+        voicesScanned = true
+        listOf(englishLocale, hindiLocale).forEach { locale ->
+            val bestVoice = voices
+                .asSequence()
+                .filter { it.locale.language == locale.language }
+                .filter { !it.isNetworkConnectionRequired }
+                .maxWithOrNull(
+                    compareBy<Voice>(
+                        { it.locale.country == locale.country },
+                        { it.quality }
+                    )
                 )
-            )
-        if (bestVoice != null) {
-            engine.voice = bestVoice
+            if (bestVoice != null) {
+                cachedVoices[locale.language] = bestVoice
+            }
+        }
+    }
+
+    private fun selectBestVoiceForLocale(engine: TextToSpeech, locale: Locale) {
+        cacheVoicesIfNeeded(engine)
+        cachedVoices[locale.language]?.let { best ->
+            if (engine.voice?.name != best.name) {
+                engine.voice = best
+            }
         }
     }
 

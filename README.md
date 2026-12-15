@@ -10,7 +10,7 @@
 [![DI](https://img.shields.io/badge/DI-Koin%204.0.2-FF6F00)](https://insert-koin.io)
 [![Persistence](https://img.shields.io/badge/Persistence-Room%202.7%20%2B%20DataStore-00897B)](https://developer.android.com/training/data-storage)
 
-> **Little Genius** is an enterprise-grade, offline-first **Android toddler and preschool learning application** (ages 2–4) built with **Kotlin, Jetpack Compose, Material Design 3, Clean MVVM Architecture, Koin, Room, and DataStore Preferences**. Designed with a Montessori-inspired pastel visual identity, bilingual **English + Hindi (Devanagari)** voice and visual curriculum, custom animated **3D clay-style Canvas illustrations**, an adaptive **phone & tablet** UI, and a full **multi-theme Light/Dark Design System**.
+> **Little Genius** is an enterprise-grade, offline-first **Android toddler and preschool learning application** (ages 2–4) built with **Kotlin, Jetpack Compose, Material Design 3, Clean MVVM Architecture, Koin, Room WAL, and DataStore Preferences**. Designed with a Montessori-inspired pastel visual identity, bilingual **English + Hindi (Devanagari)** voice and visual curriculum, custom animated **3D clay-style Canvas illustrations**, **zero-lag 60/120fps rendering**, adaptive support across **Phones, Tablets/Foldables, Wear OS, Android TV, Car, and Android XR**, and a full **multi-theme Light/Dark Design System**.
 
 **Developed by [Padmakar Garg](https://gargpadmakar.github.io/)**
 
@@ -34,38 +34,93 @@
 
 ## App Showcase & Screenshots
 
-> Visual UI previews highlighting Little Genius's Montessori pastel home hub, bilingual flashcards, Draw & Trace Studio, and Baby-Safe Low Blue-Light Eye Comfort theme.
+> Visual UI previews highlighting Little Genius's Montessori pastel home hub, bilingual flashcards, Draw & Trace Studio, Baby Eye Comfort theme, and adaptive experiences across **every Android form factor**.
+
+### Core Mobile Learning Experience
 
 <p align="center">
   <table>
     <tr>
       <td align="center" width="25%">
-        <img src="docs/screenshots/home_screen.jpg" alt="Little Genius Home Screen featuring Bobo Mascot and Montessori Learning Cards" width="210" />
+        <img src="docs/screenshots/home_screen.jpg" alt="Little Genius Phone Home Screen featuring Bobo Mascot and Montessori Learning Cards" width="200" />
         <br />
         <strong>Home &amp; Bobo Mascot</strong>
         <br />
         <sub>Montessori grid, quick shortcuts &amp; Eye Comfort toggle</sub>
       </td>
       <td align="center" width="25%">
-        <img src="docs/screenshots/learning_flashcards.jpg" alt="Little Genius English ABCD Flashcard Learning Screen" width="210" />
+        <img src="docs/screenshots/learning_flashcards.jpg" alt="Little Genius English ABCD Flashcard Learning Screen" width="200" />
         <br />
         <strong>Interactive Flashcards</strong>
         <br />
         <sub>Bilingual audio, phonetics &amp; 3D clay artwork</sub>
       </td>
       <td align="center" width="25%">
-        <img src="docs/screenshots/draw_trace_studio.jpg" alt="Little Genius Draw and Trace Studio Guided Canvas" width="210" />
+        <img src="docs/screenshots/draw_trace_studio.jpg" alt="Little Genius Draw and Trace Studio Guided Canvas" width="200" />
         <br />
         <strong>Draw &amp; Trace Studio</strong>
         <br />
-        <sub>Guided stroke tracing, free draw &amp; crayons</sub>
+        <sub>60/120fps stroke canvas, dotted paths &amp; crayons</sub>
       </td>
       <td align="center" width="25%">
-        <img src="docs/screenshots/eye_comfort_theme.jpg" alt="Little Genius Baby-Safe Low Blue-Light Eye Comfort Theme Settings" width="210" />
+        <img src="docs/screenshots/eye_comfort_theme.jpg" alt="Little Genius Baby-Safe Low Blue-Light Eye Comfort Theme Settings" width="200" />
         <br />
         <strong>Baby Eye Comfort Theme</strong>
         <br />
         <sub>Warm oat-paper &amp; low blue-light palettes</sub>
+      </td>
+    </tr>
+  </table>
+</p>
+
+### All Android Platforms & Form Factors
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/home_screen.jpg" alt="Little Genius on Android Phone" height="190" />
+        <br />
+        <strong>Phone</strong>
+        <br />
+        <sub>Portrait 2-column tactile grid &amp; bottom-friendly controls</sub>
+      </td>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/tablet_large_screen.jpg" alt="Little Genius on Android Tablet and Large Screens" height="190" />
+        <br />
+        <strong>Tablet &amp; Foldables</strong>
+        <br />
+        <sub>3-column hub, two-pane flashcards &amp; side-by-side layouts</sub>
+      </td>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/wear_os_round.jpg" alt="Little Genius on Wear OS Round Watch" height="190" />
+        <br />
+        <strong>Wear OS</strong>
+        <br />
+        <sub>Round-inset safe padding, 1-column cards &amp; compact mascot</sub>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/android_tv_landscape.jpg" alt="Little Genius on Android TV and Google TV" width="280" />
+        <br />
+        <strong>Television (Android TV / Google TV)</strong>
+        <br />
+        <sub>Overscan safe margins, D-pad focus highlights &amp; Leanback banner</sub>
+      </td>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/android_car_parked.jpg" alt="Little Genius on Android Automotive Car Display" width="280" />
+        <br />
+        <strong>Car (Android Automotive)</strong>
+        <br />
+        <sub>Extra-large 64dp+ touch targets, slim rail &amp; audio-first cards</sub>
+      </td>
+      <td align="center" width="33%">
+        <img src="docs/screenshots/android_xr_spatial.jpg" alt="Little Genius on Android XR Spatial Workspace" width="280" />
+        <br />
+        <strong>Android XR (Spatial)</strong>
+        <br />
+        <sub>Floating glass spatial panels &amp; gaze/pinch-friendly cards</sub>
       </td>
     </tr>
   </table>
@@ -143,12 +198,15 @@ Little Genius implements a centralized, token-driven **Material 3 Theme Manageme
 
 ## Responsive Multi-Device Architecture
 
-All learning, game, dashboard, and theme screens adapt dynamically to available window dimensions (`WindowInfo.kt` / `rememberWindowAdaptiveInfo()`):
+All learning, game, dashboard, and theme screens adapt dynamically via `ProvideAdaptiveWindowInfo` and `WindowAdaptiveInfo` (`WindowInfo.kt` / `rememberWindowAdaptiveInfo()`):
 
-- **Small Phones (`320dp–359dp`)**: Single-column grids, compact mascot sizing, scaled headers, scroll-safe vertical spacing.
-- **Standard & Large Phones (`360dp–599dp`)**: Balanced 2-column home & game grids (14 paired category cards + wide *My Learning Stars* footer) with bottom-friendly flashcard navigation.
-- **Compact & Large Tablets (`600dp–839dp`, `840dp+`) & Landscape**: Balanced 3-column home grid (5 uniform rows of 3 across all 15 tiles), intentional **two-pane learning layouts** (large illustration pane paired with controls/typography pane), centered readable max-width containers (`widthIn`), and two-pane Theme Settings layout (`>= 720dp`).
-- **Edge-to-Edge**: Uses `enableEdgeToEdge()`, `WindowInsets.safeDrawing`, and dynamic system bar icon contrast adjustment.
+- **Phones (`Small < 360dp`, `Standard 360dp–599dp`)**: Single-column compact layout on small phones; balanced 2-column home & game grids on standard phones with bottom-friendly flashcard navigation and minimum `48dp–52dp` targets.
+- **Tablets & Foldables (`600dp–839dp`, `840dp+`) & Landscape**: Balanced 3-column home grid, intentional **two-pane learning layouts** (illustration pane paired side-by-side with typography/controls), centered readable max-width containers (`widthIn`), `56dp+` touch targets, and two-pane Theme Settings layout (`>= 720dp`).
+- **Wear OS (`UI_MODE_TYPE_WATCH` / `< 280dp`)**: Automatic round-bezel safe insets (`18dp` horizontal & vertical round padding), 1-column full-width tactile cards, compact mascot (`48dp`), and condensed typography with `SingleLine` overflow safety.
+- **Television (`Android TV / Google TV`)**: `FEATURE_LEANBACK` launcher support with custom `tv_banner.xml`, `48dp` horizontal / `24dp` vertical overscan safe margins, `1240dp` max width, and `60dp` D-pad friendly touch/focus targets.
+- **Car (`Android Automotive OS`)**: `UI_MODE_TYPE_CAR` / `FEATURE_AUTOMOTIVE` detection with `32dp` margins, extra-large `64dp` minimum touch targets, and audio-forward card legibility.
+- **Android XR (`Spatial`)**: Spatial feature detection (`android.software.xr.api.spatial`), wide `1100dp` spatial pane framing, `28dp` breathing padding, and `56dp` gaze/pinch targets.
+- **Edge-to-Edge & Zero-Lag Frame Pacing**: Uses `enableEdgeToEdge()`, `WindowInsets.safeDrawing`, **Room Write-Ahead Logging (WAL)**, `Dispatchers.Default` background Flow aggregation with `@Immutable` UI models, strictly route-scoped `StateFlow` collectors inside `LittleGeniusNavHost`, a **fast-path static Canvas branch** in `CartoonIllustration` (eliminating per-tile animation states in grids), pre-allocated `Path` reuse in `BabyElephantMascot` & `DrawTraceScreen` for smooth 60/120fps finger drawing, and cached `TextToSpeech` voice lookup.
 
 ---
 

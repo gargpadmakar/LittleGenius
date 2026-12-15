@@ -130,12 +130,23 @@ fun FeelingsEmotionsScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = windowInfo.roundVerticalPadding)
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Feelings & Emotions",
                 starsCount = starsCount,
@@ -162,16 +173,19 @@ fun FeelingsEmotionsScreen(
             )
 
             Box(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = (if (scrollChrome) Modifier else Modifier.weight(1f))
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
+                    modifier = (if (scrollChrome) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    })
                         .widthIn(max = windowInfo.maxReadableWidth)
-                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -406,23 +420,42 @@ fun FeelingsEmotionsScreen(
                         }
 
                         LearningStage.PLAY -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FeelingsPlayMode.entries.forEach { mode ->
-                                    FilterChip(
-                                        selected = playMode == mode,
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            celebrateBurst = false
-                                            playMode = mode
-                                        },
-                                        label = { Text(mode.label, maxLines = 1) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                    )
+                            val minTouch = windowInfo.minTouchTarget.coerceAtLeast(48.dp)
+                            val modeChip: @Composable (FeelingsPlayMode, Modifier) -> Unit = { mode, chipModifier ->
+                                FilterChip(
+                                    selected = playMode == mode,
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        celebrateBurst = false
+                                        playMode = mode
+                                    },
+                                    label = {
+                                        Text(
+                                            text = mode.label,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(vertical = 4.dp)
+                                        )
+                                    },
+                                    modifier = chipModifier.heightIn(min = minTouch)
+                                )
+                            }
+                            if (windowInfo.isUltraCompact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    FeelingsPlayMode.entries.forEach { mode ->
+                                        modeChip(mode, Modifier.fillMaxWidth())
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    FeelingsPlayMode.entries.forEach { mode ->
+                                        modeChip(mode, Modifier.weight(1f))
+                                    }
                                 }
                             }
 

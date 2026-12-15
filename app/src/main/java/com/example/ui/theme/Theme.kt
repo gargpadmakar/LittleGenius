@@ -8,7 +8,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -59,13 +59,14 @@ fun AppTheme(
         val view = LocalView.current
 
         if (!view.isInEditMode) {
-            SideEffect {
+            DisposableEffect(view, isDark) {
                 val window = (view.context as? Activity)?.window
                 if (window != null) {
                     val controller = WindowCompat.getInsetsController(window, view)
                     controller.isAppearanceLightStatusBars = !isDark
                     controller.isAppearanceLightNavigationBars = !isDark
                 }
+                onDispose {}
             }
         }
 

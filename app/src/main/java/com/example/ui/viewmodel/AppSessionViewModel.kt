@@ -19,11 +19,16 @@ import com.example.domain.model.SpeechSpeed
 import com.example.domain.usecase.AchievementGardenUseCase
 import com.example.domain.usecase.DailyLearningJourneyUseCase
 import com.example.domain.usecase.SmartRevisionUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
@@ -45,13 +50,26 @@ class AppSessionViewModel(
         )
 
     val dashboardStats: StateFlow<LearningDashboardStats> = repository.dashboardStats
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = LearningDashboardStats()
         )
 
+    val totalStars: StateFlow<Int> = dashboardStats
+        .map { it.totalStars }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0
+        )
+
     val itemProgressMap: StateFlow<Map<String, ItemProgressEntity>> = repository.itemProgressMap
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -59,6 +77,8 @@ class AppSessionViewModel(
         )
 
     val storyProgressMap: StateFlow<Map<String, StoryProgressEntity>> = repository.storyProgressMap
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -87,6 +107,7 @@ class AppSessionViewModel(
         )
 
     val continueLearningInfo: StateFlow<ContinueLearningInfo> = repository.continueLearningInfo
+        .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -99,11 +120,14 @@ class AppSessionViewModel(
         storyProgressMap
     ) { stats, progress, stories ->
         smartRevisionUseCase.buildRecommendations(stats, progress, stories)
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
-    )
+    }
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
     val gardenRewards: StateFlow<List<GardenRewardStatus>> = combine(
         dashboardStats,
@@ -111,32 +135,63 @@ class AppSessionViewModel(
         storyProgressMap,
         repository.unlockedGardenRewardsMap
     ) { stats, progress, stories, unlocked ->
-        val evaluated = achievementGardenUseCase.evaluateRewards(stats, progress, stories, unlocked)
-        val newlyUnlockedIds = evaluated
-            .filter { it.isUnlocked && !unlocked.containsKey(it.spec.id) }
-            .map { it.spec.id }
-        if (newlyUnlockedIds.isNotEmpty()) {
-            viewModelScope.launch {
-                repository.persistUnlockedGardenRewards(newlyUnlockedIds)
-            }
-        }
-        evaluated
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
-    )
+        achievementGardenUseCase.evaluateRewards(stats, progress, stories, unlocked)
+    }
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    val gardenUnlockedCount: StateFlow<Int> = gardenRewards
+        .map { list -> list.count { it.isUnlocked } }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0
+        )
 
     val dailyJourneySteps: StateFlow<List<DailyJourneyStep>> = repository.todayCompletedJourneySteps
         .map { completed -> dailyLearningJourneyUseCase.buildTodaySteps(completed) }
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = dailyLearningJourneyUseCase.buildTodaySteps(emptySet())
         )
 
+    val journeyCompletedCount: StateFlow<Int> = dailyJourneySteps
+        .map { steps -> steps.count { it.isCompletedToday } }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0
+        )
+
     private var isForegroundActive = true
     private var activeSecondsInSession = 0L
+    private var pendingSecondsToFlush = 0L
+    private val _activeSessionMinutes = MutableStateFlow(0)
+
+    val dailyTimeLimitReached: StateFlow<Boolean> = combine(
+        settings,
+        todayLearningSeconds,
+        _activeSessionMinutes
+    ) { currentSettings, savedSeconds, sessionMinutes ->
+        val limitMinutes = currentSettings.dailyTimeLimitMinutes
+        limitMinutes > 0 && maxOf((savedSeconds / 60L).toInt(), sessionMinutes) >= limitMinutes
+    }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
 
     init {
         viewModelScope.launch {
@@ -145,24 +200,55 @@ class AppSessionViewModel(
             }
         }
 
-        // Accumulate active learning time locally every 10 seconds while in foreground
+        // Persist newly unlocked Achievement Garden rewards outside the combine computation
+        viewModelScope.launch {
+            combine(
+                gardenRewards,
+                repository.unlockedGardenRewardsMap
+            ) { evaluated, unlocked ->
+                evaluated
+                    .filter { it.isUnlocked && !unlocked.containsKey(it.spec.id) }
+                    .map { it.spec.id }
+            }
+                .distinctUntilChanged()
+                .collectLatest { newlyUnlockedIds ->
+                    if (newlyUnlockedIds.isNotEmpty()) {
+                        repository.persistUnlockedGardenRewards(newlyUnlockedIds)
+                    }
+                }
+        }
+
+        // Track active learning seconds in memory and batch Room DB writes every 30s to avoid UI churn
         viewModelScope.launch {
             while (isActive) {
                 delay(10_000L)
                 if (isForegroundActive) {
                     activeSecondsInSession += 10L
-                    repository.addLearningSeconds(10L)
+                    pendingSecondsToFlush += 10L
+                    _activeSessionMinutes.value = (activeSecondsInSession / 60L).toInt()
+                    if (pendingSecondsToFlush >= 30L) {
+                        val toFlush = pendingSecondsToFlush
+                        pendingSecondsToFlush = 0L
+                        repository.addLearningSeconds(toFlush)
+                    }
                 }
             }
         }
     }
 
-    fun getActiveSessionMinutes(): Int = (activeSecondsInSession / 60L).toInt()
+    fun getActiveSessionMinutes(): Int = _activeSessionMinutes.value
 
     fun setForegroundActive(active: Boolean) {
         isForegroundActive = active
         if (!active) {
             audioEngine.stopSpeaking()
+            val toFlush = pendingSecondsToFlush
+            if (toFlush > 0L) {
+                pendingSecondsToFlush = 0L
+                viewModelScope.launch {
+                    repository.addLearningSeconds(toFlush)
+                }
+            }
         }
     }
 
@@ -283,6 +369,8 @@ class AppSessionViewModel(
     fun resetProgress() {
         viewModelScope.launch {
             activeSecondsInSession = 0L
+            pendingSecondsToFlush = 0L
+            _activeSessionMinutes.value = 0
             repository.resetAllProgress()
         }
     }
