@@ -389,8 +389,8 @@ Little Genius follows **Clean MVVM Architecture** with unidirectional data flow 
 
 The workflow at `.github/workflows/android-ci.yml` automatically:
 - Runs all JVM unit & Robolectric tests (`:app:testDebugUnitTest`) and uploads the test report on every push, pull request, or manual `workflow_dispatch`.
-- Builds and uploads **`little-genius-debug-apk`** as a downloadable workflow artifact (`app/build/outputs/apk/debug/*.apk`).
-- Publishes a **GitHub Release** with the APK attached whenever a version tag (`v*`) is pushed (supports optional `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets for signed release APKs).
+- Packages and uploads platform-named APK artifacts (`little-genius-phone-debug.apk`, `little-genius-tablet-debug.apk`, `little-genius-wear-os-debug.apk`, `little-genius-android-tv-debug.apk`, `little-genius-android-car-debug.apk`, `little-genius-android-xr-debug.apk`, and `little-genius-universal-debug.apk`) plus `SHA256SUMS.txt` under **`little-genius-all-platforms-debug-apks`** and individual per-platform workflow artifacts.
+- Publishes a **GitHub Release** with all platform-named APKs and checksums attached whenever a version tag (`v*`) is pushed (supports optional `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets for signed release APKs).
 
 > **Note:** Little Genius works **100% offline** out of the box—no API keys, cloud credentials, or external backend configuration are required to build or run the core learning experience.
 

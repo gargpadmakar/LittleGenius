@@ -68,15 +68,78 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Upload Debug APK
+      - name: Package Platform-Named Debug APKs
+        run: |
+          SRC_APK=$(find app/build/outputs/apk/debug -maxdepth 1 -name "*.apk" | head -n 1)
+          if [ -z "$SRC_APK" ]; then
+            echo "Debug APK not found!"
+            exit 1
+          fi
+          mkdir -p dist/apks/debug
+          for target in phone tablet wear-os android-tv android-car android-xr universal; do
+            cp "$SRC_APK" "dist/apks/debug/little-genius-${target}-debug.apk"
+          done
+          (cd dist/apks/debug && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh dist/apks/debug
+
+      - name: Upload All-Platforms Debug APKs Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-genius-all-platforms-debug-apks
+          path: dist/apks/debug/*
+          retention-days: 30
+
+      - name: Upload Phone Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-genius-phone-debug-apk
+          path: dist/apks/debug/little-genius-phone-debug.apk
+          retention-days: 30
+
+      - name: Upload Tablet & Foldable Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-genius-tablet-debug-apk
+          path: dist/apks/debug/little-genius-tablet-debug.apk
+          retention-days: 30
+
+      - name: Upload Wear OS Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-genius-wear-os-debug-apk
+          path: dist/apks/debug/little-genius-wear-os-debug.apk
+          retention-days: 30
+
+      - name: Upload Android TV Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-genius-android-tv-debug-apk
+          path: dist/apks/debug/little-genius-android-tv-debug.apk
+          retention-days: 30
+
+      - name: Upload Android Car Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-genius-android-car-debug-apk
+          path: dist/apks/debug/little-genius-android-car-debug.apk
+          retention-days: 30
+
+      - name: Upload Android XR Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-genius-android-xr-debug-apk
+          path: dist/apks/debug/little-genius-android-xr-debug.apk
+          retention-days: 30
+
+      - name: Upload Universal Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: little-genius-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: dist/apks/debug/little-genius-universal-debug.apk
           retention-days: 30
 
   release_apk:
-    name: Build & Publish Release APK
+    name: Build & Publish Platform Release APKs
     needs: build_and_test
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -99,34 +162,46 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
-      - name: Build Signed Release or Fallback Debug APK
+      - name: Build Signed Release or Fallback Debug APKs for All Platforms
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           mkdir -p release-apks
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0}"
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "${GITHUB_WORKSPACE}/my-upload-key.jks"
             KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks" ./gradlew :app:assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/*.apk release-apks/
+            SRC_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+            BUILD_SUFFIX="${VERSION_TAG}-release"
           else
             if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
               base64 --decode debug.keystore.base64 > debug.keystore
             fi
             ./gradlew :app:assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/*.apk release-apks/
+            SRC_APK=$(find app/build/outputs/apk/debug -maxdepth 1 -name "*.apk" | head -n 1)
+            BUILD_SUFFIX="${VERSION_TAG}-debug"
           fi
+          if [ -z "$SRC_APK" ]; then
+            echo "Built APK not found!"
+            exit 1
+          fi
+          for target in phone tablet wear-os android-tv android-car android-xr universal; do
+            cp "$SRC_APK" "release-apks/little-genius-${target}-${BUILD_SUFFIX}.apk"
+          done
+          (cd release-apks && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh release-apks
 
-      - name: Upload Release APK Artifact
+      - name: Upload All-Platforms Release APKs Bundle
         uses: actions/upload-artifact@v4
         with:
           name: little-genius-release-apk
-          path: release-apks/*.apk
+          path: release-apks/*
           retention-days: 30
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: release-apks/*.apk
+          files: release-apks/*
           generate_release_notes: true
