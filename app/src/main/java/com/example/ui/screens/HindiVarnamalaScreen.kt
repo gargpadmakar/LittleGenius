@@ -119,7 +119,7 @@ fun HindiVarnamalaScreen(
     }
 
     val activeCardAccent = colors.flashcardAccent(currentCard.accentColor)
-    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
 
     Column(
         modifier = if (scrollChrome) {
@@ -127,7 +127,6 @@ fun HindiVarnamalaScreen(
                 .fillMaxSize()
                 .background(colors.background)
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = windowInfo.roundVerticalPadding)
         } else {
             Modifier
                 .fillMaxSize()

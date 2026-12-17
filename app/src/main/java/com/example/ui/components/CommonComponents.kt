@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -20,11 +21,15 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +38,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.MascotMood
 import com.example.ui.theme.*
+
+@Composable
+fun Modifier.platformFocusRing(
+    focusColor: Color = AppTheme.colors.highlight,
+    shape: Shape = RoundedCornerShape(LittleGeniusRadii.card)
+): Modifier {
+    var isFocused by remember { mutableStateOf(false) }
+    return this
+        .onFocusChanged { isFocused = it.isFocused }
+        .then(
+            if (isFocused) {
+                Modifier
+                    .scale(1.025f)
+                    .border(width = 3.dp, color = focusColor, shape = shape)
+            } else {
+                Modifier
+            }
+        )
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -177,93 +201,96 @@ fun ToddlerTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Surface(
-                    onClick = onBackClick,
-                    shape = CircleShape,
-                    color = colors.surface,
-                    shadowElevation = LittleGeniusElevation.subtle,
-                    border = BorderStroke(1.5.dp, colors.outline),
-                    modifier = Modifier
-                        .size(buttonSize)
-                        .testTag("top_back_button")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(if (windowInfo.isSmallPhone) 22.dp else 26.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = when {
-                            windowInfo.isSmallPhone -> 18.sp
-                            windowInfo.isTv -> 26.sp
-                            windowInfo.isTabletWidth -> 25.sp
-                            else -> 22.sp
-                        }
-                    ),
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                    textAlign = TextAlign.Center
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 6.dp else 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                     Surface(
-                        onClick = { onStarsClick?.invoke() },
-                        enabled = onStarsClick != null,
-                        shape = RoundedCornerShape(50),
-                        color = colors.highlightContainer,
-                        border = BorderStroke(1.5.dp, colors.highlight.copy(alpha = 0.6f)),
-                        shadowElevation = LittleGeniusElevation.subtle,
-                        modifier = Modifier
-                            .heightIn(min = buttonSize)
-                            .testTag("top_stars_badge")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = if (windowInfo.isSmallPhone) 10.dp else 12.dp,
-                                vertical = 6.dp
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = "Stars earned",
-                                tint = colors.highlight,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = starsCount.toString(),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = onToggleVoice,
+                        onClick = onBackClick,
                         shape = CircleShape,
-                        color = if (voiceEnabled) colors.infoContainer else colors.surfaceElevated,
-                        border = BorderStroke(
-                            1.5.dp,
-                            if (voiceEnabled) colors.info.copy(alpha = 0.55f) else colors.outline
-                        ),
+                        color = colors.surface,
                         shadowElevation = LittleGeniusElevation.subtle,
+                        border = BorderStroke(1.5.dp, colors.outline),
                         modifier = Modifier
                             .size(buttonSize)
-                            .testTag("top_audio_toggle")
+                            .platformFocusRing(colors.primary, CircleShape)
+                            .testTag("top_back_button")
                     ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(if (windowInfo.isSmallPhone) 22.dp else 26.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = when {
+                                windowInfo.isSmallPhone -> 18.sp
+                                windowInfo.isTv -> 26.sp
+                                windowInfo.isTabletWidth -> 25.sp
+                                else -> 22.sp
+                            }
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 6.dp else 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            onClick = { onStarsClick?.invoke() },
+                            enabled = onStarsClick != null,
+                            shape = RoundedCornerShape(50),
+                            color = colors.highlightContainer,
+                            border = BorderStroke(1.5.dp, colors.highlight.copy(alpha = 0.6f)),
+                            shadowElevation = LittleGeniusElevation.subtle,
+                            modifier = Modifier
+                                .heightIn(min = buttonSize)
+                                .platformFocusRing(colors.highlight, RoundedCornerShape(50))
+                                .testTag("top_stars_badge")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = if (windowInfo.isSmallPhone) 10.dp else 12.dp,
+                                    vertical = 6.dp
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = "Stars earned",
+                                    tint = colors.highlight,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = starsCount.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = onToggleVoice,
+                            shape = CircleShape,
+                            color = if (voiceEnabled) colors.infoContainer else colors.surfaceElevated,
+                            border = BorderStroke(
+                                1.5.dp,
+                                if (voiceEnabled) colors.info.copy(alpha = 0.55f) else colors.outline
+                            ),
+                            shadowElevation = LittleGeniusElevation.subtle,
+                            modifier = Modifier
+                                .size(buttonSize)
+                                .platformFocusRing(colors.info, CircleShape)
+                                .testTag("top_audio_toggle")
+                        ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (voiceEnabled) {
@@ -453,6 +480,7 @@ fun BouncyPillButton(
         modifier = modifier
             .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
             .scale(scale)
+            .platformFocusRing(containerColor, RoundedCornerShape(LittleGeniusRadii.button))
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
     ) {
         if (icon != null) {
@@ -525,6 +553,7 @@ fun FlashcardControlsBar(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = minHeight)
+                    .platformFocusRing(colors.primary, RoundedCornerShape(LittleGeniusRadii.button))
                     .testTag("flashcard_previous_button")
             ) {
                 if (windowInfo.isUltraCompact) {
@@ -577,6 +606,7 @@ fun FlashcardControlsBar(
                 modifier = Modifier
                     .weight(1.3f)
                     .heightIn(min = minHeight + 2.dp)
+                    .platformFocusRing(colors.highlight, RoundedCornerShape(LittleGeniusRadii.button))
                     .testTag("flashcard_repeat_button")
             ) {
                 if (windowInfo.isUltraCompact) {
@@ -638,6 +668,7 @@ fun FlashcardControlsBar(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = minHeight)
+                    .platformFocusRing(colors.primary, RoundedCornerShape(LittleGeniusRadii.button))
                     .testTag("flashcard_next_button")
             ) {
                 if (windowInfo.isUltraCompact) {

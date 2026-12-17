@@ -37,6 +37,7 @@ import com.example.ui.components.CartoonIllustration
 import com.example.ui.components.ConfettiAndStarsBurst
 import com.example.ui.components.MascotSpeechBanner
 import com.example.ui.components.ToddlerTopBar
+import com.example.ui.components.platformFocusRing
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -223,8 +224,8 @@ fun MyStarsScreen(
                     contentPadding = PaddingValues(
                         start = windowInfo.horizontalPadding,
                         end = windowInfo.horizontalPadding,
-                        top = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.tvOverscanVerticalPadding,
-                        bottom = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.roundVerticalPadding
+                        top = if (windowInfo.isCompactHeight) 8.dp else 14.dp,
+                        bottom = if (windowInfo.isCompactHeight) 8.dp else 14.dp
                     ),
                     horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
                     verticalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
@@ -379,10 +380,11 @@ fun MyStarsScreen(
                                 .heightIn(min = stickerMinHeight)
                                 .scale(cardScale)
                                 .alpha(if (sticker.unlocked) 1f else 0.74f)
+                                .platformFocusRing(if (sticker.unlocked) sticker.color else colors.outline)
                                 .testTag("sticker_${sticker.id}")
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(if (windowInfo.isWearOs) 10.dp else 14.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {

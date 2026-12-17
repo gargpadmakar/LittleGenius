@@ -84,12 +84,55 @@ fun SmartRevisionScreen(
         }
     }
 
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+
+    @Composable
+    fun RevisionRecommendationCard(rec: RevisionRecommendation, modifier: Modifier = Modifier) {
+        Surface(
+            onClick = {
+                audioEngine.playTap()
+                onOpenCategory(rec.category)
+            },
+            shape = RoundedCornerShape(LittleGeniusRadii.card),
+            color = colors.surface,
+            border = BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.35f)),
+            modifier = modifier
+                .platformFocusRing(colors.primary)
+                .testTag("revision_rec_${rec.id}")
+        ) {
+            Row(
+                modifier = Modifier.padding(if (windowInfo.isWearOs) 10.dp else 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.highlight)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(rec.title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = rec.reason,
+                        style = if (windowInfo.isWearOs) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary
+                    )
+                }
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Open", tint = colors.primary)
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Smart Revision",
                 starsCount = starsCount,
@@ -99,14 +142,24 @@ fun SmartRevisionScreen(
                 onStarsClick = onOpenStars
             )
 
-            Column(
-                modifier = Modifier
+            val contentModifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = windowInfo.maxReadableWidth)
+                    .align(Alignment.CenterHorizontally)
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp)
+            } else {
+                Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .widthIn(max = windowInfo.maxReadableWidth)
                     .align(Alignment.CenterHorizontally)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp)
+            }
+
+            Column(
+                modifier = contentModifier,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -156,31 +209,30 @@ fun SmartRevisionScreen(
                             .padding(top = 4.dp)
                     )
 
-                    recommendations.forEach { rec ->
-                        Surface(
-                            onClick = {
-                                audioEngine.playTap()
-                                onOpenCategory(rec.category)
-                            },
-                            shape = RoundedCornerShape(LittleGeniusRadii.card),
-                            color = colors.surface,
-                            border = BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.35f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("revision_rec_${rec.id}")
-                        ) {
+                    if (windowInfo.useTwoPane) {
+                        recommendations.chunked(2).forEach { pair ->
                             Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.highlight)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(rec.title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, fontWeight = FontWeight.Bold)
-                                    Text(rec.reason, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+                                pair.forEach { rec ->
+                                    RevisionRecommendationCard(
+                                        rec = rec,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                    )
                                 }
-                                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Open", tint = colors.primary)
+                                if (pair.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
+                        }
+                    } else {
+                        recommendations.forEach { rec ->
+                            RevisionRecommendationCard(rec = rec, modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }

@@ -129,12 +129,22 @@ fun StoryTimeScreen(
             }
         }
 
+        val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = if (scrollChrome) {
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                } else {
+                    Modifier.fillMaxSize()
+                }
+            ) {
                 ToddlerTopBar(
                     title = currentStory.englishTitle,
                     starsCount = starsCount,
@@ -148,14 +158,24 @@ fun StoryTimeScreen(
                     onStarsClick = onOpenStars
                 )
 
-                Column(
-                    modifier = Modifier
+                val readerBodyModifier = if (scrollChrome) {
+                    Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = windowInfo.maxReadableWidth)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp)
+                } else {
+                    Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .widthIn(max = windowInfo.maxReadableWidth)
                         .align(Alignment.CenterHorizontally)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
+                        .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp)
+                }
+
+                Column(
+                    modifier = readerBodyModifier,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -184,7 +204,9 @@ fun StoryTimeScreen(
                                             textAlign = TextAlign.Center
                                         )
                                     },
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .platformFocusRing(storyAccent, RoundedCornerShape(12.dp))
                                 )
                             }
                         }
@@ -196,6 +218,7 @@ fun StoryTimeScreen(
                             },
                             modifier = Modifier
                                 .size(windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                                .platformFocusRing(colors.danger)
                                 .testTag("story_favorite_button")
                         ) {
                             Icon(
@@ -206,7 +229,7 @@ fun StoryTimeScreen(
                         }
                     }
 
-                    // Illustrated Story Page Card
+                    // Illustrated Story Page Card (2-pane storybook spread on Tablet/TV/Car/XR)
                     Surface(
                         shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
                         color = colors.surface,
@@ -214,55 +237,7 @@ fun StoryTimeScreen(
                         shadowElevation = LittleGeniusElevation.floating,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(storyFill)
-                                .padding(if (windowInfo.isSmallPhone) 16.dp else 22.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Surface(shape = RoundedCornerShape(50), color = colors.surface.copy(alpha = 0.88f)) {
-                                Text(
-                                    text = "Page ${pageIndex + 1} of ${pages.size}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = storyAccent,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                )
-                            }
-
-                            CartoonIllustration(
-                                illustrationKey = page.illustrationKey,
-                                accentColor = storyAccent,
-                                modifier = Modifier.size(if (windowInfo.isSmallPhone) 140.dp else 172.dp)
-                            )
-
-                            if (languageMode == StoryLanguageMode.ENGLISH || languageMode == StoryLanguageMode.BOTH) {
-                                Text(
-                                    text = page.englishText,
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = if (windowInfo.isSmallPhone) 19.sp else 22.sp,
-                                        lineHeight = 30.sp
-                                    ),
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-
-                            if (languageMode == StoryLanguageMode.HINDI || languageMode == StoryLanguageMode.BOTH) {
-                                Text(
-                                    text = page.hindiText,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = DevanagariFontFamily,
-                                        fontSize = if (windowInfo.isSmallPhone) 18.sp else 20.sp,
-                                        lineHeight = 28.sp
-                                    ),
-                                    color = colors.textSecondary,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-
-                            // Audio Narration Controls: Play/Pause + Replay
+                        val narrationControls: @Composable () -> Unit = {
                             if (windowInfo.isUltraCompact) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
@@ -293,6 +268,7 @@ fun StoryTimeScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(min = 48.dp)
+                                            .platformFocusRing(storyAccent, RoundedCornerShape(50))
                                             .testTag("story_replay")
                                     ) {
                                         Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -330,6 +306,7 @@ fun StoryTimeScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .heightIn(min = 48.dp)
+                                            .platformFocusRing(storyAccent, RoundedCornerShape(50))
                                             .testTag("story_replay")
                                     ) {
                                         Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -337,6 +314,126 @@ fun StoryTimeScreen(
                                         Text("Replay", textAlign = TextAlign.Center)
                                     }
                                 }
+                            }
+                        }
+
+                        if (windowInfo.useTwoPane) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(storyFill)
+                                    .padding(if (windowInfo.isCompactHeight) 16.dp else 24.dp),
+                                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(0.95f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(shape = RoundedCornerShape(50), color = colors.surface.copy(alpha = 0.88f)) {
+                                        Text(
+                                            text = "Page ${pageIndex + 1} of ${pages.size}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = storyAccent,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                        )
+                                    }
+
+                                    CartoonIllustration(
+                                        illustrationKey = page.illustrationKey,
+                                        accentColor = storyAccent,
+                                        modifier = Modifier.size(if (windowInfo.isCompactHeight) 144.dp else 188.dp)
+                                    )
+
+                                    narrationControls()
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1.05f),
+                                    horizontalAlignment = Alignment.Start,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    if (languageMode == StoryLanguageMode.ENGLISH || languageMode == StoryLanguageMode.BOTH) {
+                                        Text(
+                                            text = page.englishText,
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontSize = if (windowInfo.isTv) 24.sp else 22.sp,
+                                                lineHeight = 32.sp
+                                            ),
+                                            color = colors.textPrimary
+                                        )
+                                    }
+
+                                    if (languageMode == StoryLanguageMode.HINDI || languageMode == StoryLanguageMode.BOTH) {
+                                        Text(
+                                            text = page.hindiText,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = DevanagariFontFamily,
+                                                fontSize = if (windowInfo.isTv) 22.sp else 20.sp,
+                                                lineHeight = 30.sp
+                                            ),
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(storyFill)
+                                    .padding(if (windowInfo.isWearOs) 12.dp else if (windowInfo.isSmallPhone) 16.dp else 22.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Surface(shape = RoundedCornerShape(50), color = colors.surface.copy(alpha = 0.88f)) {
+                                    Text(
+                                        text = "Page ${pageIndex + 1} of ${pages.size}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = storyAccent,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                    )
+                                }
+
+                                CartoonIllustration(
+                                    illustrationKey = page.illustrationKey,
+                                    accentColor = storyAccent,
+                                    modifier = Modifier.size(
+                                        when {
+                                            windowInfo.isWearOs -> 92.dp
+                                            windowInfo.isSmallPhone -> 136.dp
+                                            else -> 172.dp
+                                        }
+                                    )
+                                )
+
+                                if (languageMode == StoryLanguageMode.ENGLISH || languageMode == StoryLanguageMode.BOTH) {
+                                    Text(
+                                        text = page.englishText,
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontSize = if (windowInfo.isWearOs) 16.sp else if (windowInfo.isSmallPhone) 19.sp else 22.sp,
+                                            lineHeight = if (windowInfo.isWearOs) 22.sp else 30.sp
+                                        ),
+                                        color = colors.textPrimary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+
+                                if (languageMode == StoryLanguageMode.HINDI || languageMode == StoryLanguageMode.BOTH) {
+                                    Text(
+                                        text = page.hindiText,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = DevanagariFontFamily,
+                                            fontSize = if (windowInfo.isWearOs) 15.sp else if (windowInfo.isSmallPhone) 18.sp else 20.sp,
+                                            lineHeight = if (windowInfo.isWearOs) 21.sp else 28.sp
+                                        ),
+                                        color = colors.textSecondary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+
+                                narrationControls()
                             }
                         }
                     }
@@ -529,30 +626,25 @@ fun StoryTimeScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
-        ToddlerTopBar(
-            title = "Story Time",
-            starsCount = starsCount,
-            voiceEnabled = voiceEnabled,
-            onBackClick = onBack,
-            onToggleVoice = onToggleVoice,
-            onStarsClick = onOpenStars
-        )
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+    val filterItems = remember {
+        listOf("all" to "All Stories", "favorites" to "Favorites ♥") +
+            StoryCategory.entries.map { it.id to it.label }
+    }
 
+    @Composable
+    fun StoryFilterBar() {
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = windowInfo.horizontalPadding, vertical = 4.dp),
+                contentPadding = PaddingValues(
+                    horizontal = if (scrollChrome) 0.dp else windowInfo.horizontalPadding,
+                    vertical = 4.dp
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = windowInfo.maxReadableWidth)
             ) {
-                val filterItems = listOf("all" to "All Stories", "favorites" to "Favorites ♥") +
-                    StoryCategory.entries.map { it.id to it.label }
                 itemsIndexed(filterItems) { _, (id, label) ->
                     val selected = filterId == id
                     Surface(
@@ -565,6 +657,7 @@ fun StoryTimeScreen(
                         border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                         modifier = Modifier
                             .heightIn(min = 48.dp)
+                            .platformFocusRing(colors.primary, RoundedCornerShape(50))
                             .testTag("story_filter_$id")
                     ) {
                         Box(
@@ -582,16 +675,187 @@ fun StoryTimeScreen(
                 }
             }
         }
+    }
 
-        LazyColumn(
-            modifier = Modifier
+    @Composable
+    fun StoryLibraryCard(story: StoryBookItem, modifier: Modifier = Modifier) {
+        val accent = colors.flashcardAccent(story.accentColor)
+        val tint = colors.flashcardTint(story.cardColor, story.accentColor)
+        val prog = storyProgressMap[story.id]
+        val isFav = prog?.isFavorite == true
+        val doneTimes = prog?.completedCount ?: 0
+
+        Surface(
+            onClick = {
+                audioEngine.playTap()
+                activeStory = story
+                pageIndex = 0
+                answeredQuizPage = null
+            },
+            shape = RoundedCornerShape(LittleGeniusRadii.card),
+            color = colors.surface,
+            border = BorderStroke(1.5.dp, accent.copy(alpha = 0.45f)),
+            shadowElevation = LittleGeniusElevation.card,
+            modifier = modifier
+                .platformFocusRing(accent)
+                .testTag("story_card_${story.id}")
+        ) {
+            if (windowInfo.isWearOs) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(tint)
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CartoonIllustration(
+                            illustrationKey = story.coverIllustrationKey,
+                            accentColor = accent,
+                            animateSubject = false,
+                            modifier = Modifier.size(44.dp)
+                        )
+                        IconButton(
+                            onClick = {
+                                audioEngine.playStar()
+                                onToggleFavorite(story.id)
+                            },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = "Favorite story",
+                                tint = if (isFav) colors.danger else colors.textSecondary
+                            )
+                        }
+                    }
+                    Text(
+                        text = story.englishTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = story.hindiTitle,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
+                        color = accent
+                    )
+                    Text(
+                        text = "${story.pages.size} pages · ${if (doneTimes > 0) "Read ${doneTimes}x ★" else story.moralLesson}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(tint)
+                        .padding(if (windowInfo.isSmallPhone) 12.dp else 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CartoonIllustration(
+                        illustrationKey = story.coverIllustrationKey,
+                        accentColor = accent,
+                        animateSubject = false,
+                        modifier = Modifier.size(if (windowInfo.isSmallPhone) 54.dp else 68.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = story.englishTitle,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = if (windowInfo.isSmallPhone) 18.sp else 20.sp
+                            ),
+                            color = colors.textPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = story.hindiTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
+                            color = accent
+                        )
+                        Text(
+                            text = "${story.pages.size} pages · ${if (doneTimes > 0) "Read ${doneTimes}x ★" else story.moralLesson}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            audioEngine.playStar()
+                            onToggleFavorite(story.id)
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .platformFocusRing(colors.danger)
+                    ) {
+                        Icon(
+                            imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = "Favorite story",
+                            tint = if (isFav) colors.danger else colors.textSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        if (!scrollChrome) {
+            ToddlerTopBar(
+                title = "Story Time",
+                starsCount = starsCount,
+                voiceEnabled = voiceEnabled,
+                onBackClick = onBack,
+                onToggleVoice = onToggleVoice,
+                onStarsClick = onOpenStars
+            )
+            StoryFilterBar()
+        }
+
+        val storyListModifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .widthIn(max = windowInfo.maxReadableWidth)
+                .align(Alignment.CenterHorizontally)
+        } else {
+            Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .widthIn(max = windowInfo.maxReadableWidth)
-                .align(Alignment.CenterHorizontally),
+                .align(Alignment.CenterHorizontally)
+        }
+
+        LazyColumn(
+            modifier = storyListModifier,
             contentPadding = PaddingValues(horizontal = windowInfo.horizontalPadding, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (scrollChrome) {
+                item {
+                    ToddlerTopBar(
+                        title = "Story Time",
+                        starsCount = starsCount,
+                        voiceEnabled = voiceEnabled,
+                        onBackClick = onBack,
+                        onToggleVoice = onToggleVoice,
+                        onStarsClick = onOpenStars
+                    )
+                }
+                item {
+                    StoryFilterBar()
+                }
+            }
+
             item {
                 MascotSpeechBanner(
                     message = "Pick a cozy English & Hindi story! Tap ♥ to save your favorites!",
@@ -621,76 +885,31 @@ fun StoryTimeScreen(
                         )
                     }
                 }
-            }
-
-            items(filteredStories, key = { it.id }) { story ->
-                val accent = colors.flashcardAccent(story.accentColor)
-                val tint = colors.flashcardTint(story.cardColor, story.accentColor)
-                val prog = storyProgressMap[story.id]
-                val isFav = prog?.isFavorite == true
-                val doneTimes = prog?.completedCount ?: 0
-
-                Surface(
-                    onClick = {
-                        audioEngine.playTap()
-                        activeStory = story
-                        pageIndex = 0
-                        answeredQuizPage = null
-                    },
-                    shape = RoundedCornerShape(LittleGeniusRadii.card),
-                    color = colors.surface,
-                    border = BorderStroke(1.5.dp, accent.copy(alpha = 0.45f)),
-                    shadowElevation = LittleGeniusElevation.card,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("story_card_${story.id}")
-                ) {
+            } else if (windowInfo.useTwoPane) {
+                val pairedStories = filteredStories.chunked(2)
+                items(pairedStories, key = { row -> row.joinToString("_") { it.id } }) { pair ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(tint)
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CartoonIllustration(
-                            illustrationKey = story.coverIllustrationKey,
-                            accentColor = accent,
-                            animateSubject = false,
-                            modifier = Modifier.size(68.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = story.englishTitle,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = colors.textPrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = story.hindiTitle,
-                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                                color = accent
-                            )
-                            Text(
-                                text = "${story.pages.size} pages · ${if (doneTimes > 0) "Read ${doneTimes}x ★" else story.moralLesson}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.textSecondary
+                        pair.forEach { story ->
+                            StoryLibraryCard(
+                                story = story,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
                             )
                         }
-                        IconButton(
-                            onClick = {
-                                audioEngine.playStar()
-                                onToggleFavorite(story.id)
-                            },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = "Favorite story",
-                                tint = if (isFav) colors.danger else colors.textSecondary
-                            )
+                        if (pair.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
+                }
+            } else {
+                items(filteredStories, key = { it.id }) { story ->
+                    StoryLibraryCard(story = story, modifier = Modifier.fillMaxWidth())
                 }
             }
         }

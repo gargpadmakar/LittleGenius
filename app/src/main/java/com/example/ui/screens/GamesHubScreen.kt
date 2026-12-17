@@ -28,6 +28,7 @@ import com.example.domain.model.MascotMood
 import com.example.ui.components.CartoonIllustration
 import com.example.ui.components.MascotSpeechBanner
 import com.example.ui.components.ToddlerTopBar
+import com.example.ui.components.platformFocusRing
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -70,15 +71,19 @@ fun GamesHubScreen(
 
     val columns = windowInfo.gamesGridColumns
     val tileMinHeight = when {
-        windowInfo.isWearOs -> 126.dp
+        windowInfo.isWearOs -> 122.dp
+        windowInfo.isCar -> 170.dp
+        windowInfo.isTv || windowInfo.isXr -> 160.dp
         windowInfo.isCompactHeight -> 148.dp
         windowInfo.isSmallPhone -> 158.dp
         windowInfo.isTabletWidth -> 196.dp
         else -> 178.dp
     }
     val illustrationSize = when {
-        windowInfo.isWearOs -> 52.dp
+        windowInfo.isWearOs -> 50.dp
         windowInfo.isSmallPhone -> 64.dp
+        windowInfo.isCar -> 78.dp
+        windowInfo.isTv || windowInfo.isXr -> 72.dp
         windowInfo.isTabletWidth -> 86.dp
         else -> 76.dp
     }
@@ -110,8 +115,8 @@ fun GamesHubScreen(
                 contentPadding = PaddingValues(
                     start = windowInfo.horizontalPadding,
                     end = windowInfo.horizontalPadding,
-                    top = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.tvOverscanVerticalPadding,
-                    bottom = (if (windowInfo.isCompactHeight) 8.dp else 14.dp) + windowInfo.roundVerticalPadding
+                    top = if (windowInfo.isCompactHeight) 8.dp else 14.dp,
+                    bottom = if (windowInfo.isCompactHeight) 8.dp else 14.dp
                 ),
                 horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
                 verticalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
@@ -159,12 +164,13 @@ fun GamesHubScreen(
                             .fillMaxWidth()
                             .heightIn(min = tileMinHeight)
                             .scale(scale)
+                            .platformFocusRing(item.accentColor)
                             .testTag("game_card_${item.gameType.id}")
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(if (windowInfo.isSmallPhone) 12.dp else 16.dp),
+                                .padding(if (windowInfo.isWearOs) 10.dp else if (windowInfo.isSmallPhone) 12.dp else 16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {

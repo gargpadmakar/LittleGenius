@@ -40,15 +40,99 @@ fun DailyJourneyScreen(
     val colors = AppTheme.colors
     val isSpeaking by audioEngine.isSpeaking.collectAsState()
     val completedCount = steps.count { it.isCompletedToday }
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
 
     DisposableEffect(Unit) {
         onDispose { audioEngine.stopSpeaking() }
     }
 
+    @Composable
+    fun JourneyStepCard(step: DailyJourneyStep, modifier: Modifier = Modifier) {
+        val done = step.isCompletedToday
+        Surface(
+            onClick = {
+                audioEngine.playTap()
+                onOpenCategory(step.category)
+            },
+            shape = RoundedCornerShape(LittleGeniusRadii.card),
+            color = if (done) colors.successContainer else colors.surface,
+            border = BorderStroke(2.dp, if (done) colors.success else colors.primary.copy(alpha = 0.4f)),
+            shadowElevation = LittleGeniusElevation.card,
+            modifier = modifier
+                .platformFocusRing(if (done) colors.success else colors.primary)
+                .testTag("journey_step_${step.id}")
+        ) {
+            Row(
+                modifier = Modifier.padding(if (windowInfo.isWearOs) 10.dp else 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isWearOs) 10.dp else 12.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (done) colors.success else colors.primaryContainer,
+                    modifier = Modifier.size(if (windowInfo.isWearOs) 36.dp else 44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (done) {
+                            Icon(
+                                Icons.Rounded.CheckCircle,
+                                contentDescription = "Completed",
+                                tint = colors.contrastContentOn(colors.success)
+                            )
+                        } else {
+                            Text(
+                                text = step.stepNumber.toString(),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = colors.onPrimaryContainer,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                if (!windowInfo.isWearOs) {
+                    CartoonIllustration(
+                        illustrationKey = step.illustrationKey,
+                        accentColor = colors.primary,
+                        animateSubject = false,
+                        modifier = Modifier.size(if (windowInfo.isSmallPhone) 46.dp else 54.dp)
+                    )
+                }
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = step.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = step.subtitle,
+                        style = if (windowInfo.isWearOs) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary
+                    )
+                }
+
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = "Go to ${step.title}",
+                    tint = if (done) colors.success else colors.primary
+                )
+            }
+        }
+    }
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = if (scrollChrome) {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .verticalScroll(rememberScrollState())
+        } else {
+            Modifier
+                .fillMaxSize()
+                .background(colors.background)
+        }
     ) {
         ToddlerTopBar(
             title = "My Learning Journey",
@@ -59,14 +143,24 @@ fun DailyJourneyScreen(
             onStarsClick = onOpenStars
         )
 
-        Column(
-            modifier = Modifier
+        val contentModifier = if (scrollChrome) {
+            Modifier
+                .fillMaxWidth()
+                .widthIn(max = windowInfo.maxReadableWidth)
+                .align(Alignment.CenterHorizontally)
+                .padding(horizontal = windowInfo.horizontalPadding, vertical = 10.dp)
+        } else {
+            Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .widthIn(max = windowInfo.maxReadableWidth)
                 .align(Alignment.CenterHorizontally)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = windowInfo.horizontalPadding, vertical = 10.dp),
+                .padding(horizontal = windowInfo.horizontalPadding, vertical = 10.dp)
+        }
+
+        Column(
+            modifier = contentModifier,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -92,7 +186,7 @@ fun DailyJourneyScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(if (windowInfo.isWearOs) 12.dp else 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -108,76 +202,30 @@ fun DailyJourneyScreen(
                 }
             }
 
-            steps.forEach { step ->
-                val done = step.isCompletedToday
-                Surface(
-                    onClick = {
-                        audioEngine.playTap()
-                        onOpenCategory(step.category)
-                    },
-                    shape = RoundedCornerShape(LittleGeniusRadii.card),
-                    color = if (done) colors.successContainer else colors.surface,
-                    border = BorderStroke(2.dp, if (done) colors.success else colors.primary.copy(alpha = 0.4f)),
-                    shadowElevation = LittleGeniusElevation.card,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("journey_step_${step.id}")
-                ) {
+            if (windowInfo.useTwoPane) {
+                steps.chunked(2).forEach { pair ->
                     Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (done) colors.success else colors.primaryContainer,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (done) {
-                                    Icon(
-                                        Icons.Rounded.CheckCircle,
-                                        contentDescription = "Completed",
-                                        tint = colors.contrastContentOn(colors.success)
-                                    )
-                                } else {
-                                    Text(
-                                        text = step.stepNumber.toString(),
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = colors.onPrimaryContainer,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-
-                        CartoonIllustration(
-                            illustrationKey = step.illustrationKey,
-                            accentColor = colors.primary,
-                            animateSubject = false,
-                            modifier = Modifier.size(54.dp)
-                        )
-
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = step.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = step.subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.textSecondary
+                        pair.forEach { step ->
+                            JourneyStepCard(
+                                step = step,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
                             )
                         }
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = "Go to ${step.title}",
-                            tint = if (done) colors.success else colors.primary
-                        )
+                        if (pair.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
+                }
+            } else {
+                steps.forEach { step ->
+                    JourneyStepCard(step = step, modifier = Modifier.fillMaxWidth())
                 }
             }
             Spacer(Modifier.height(12.dp))

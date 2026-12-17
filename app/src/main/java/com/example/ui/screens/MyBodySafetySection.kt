@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +53,7 @@ import com.example.domain.model.BodySafetyZone
 import com.example.domain.model.BodySafetyZoneLevel
 import com.example.domain.model.SafeTouchScenario
 import com.example.domain.model.TouchSafetyType
+import com.example.ui.components.platformFocusRing
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.DevanagariFontFamily
 import com.example.ui.theme.LittleGeniusElevation
@@ -63,6 +66,7 @@ enum class SafeTouchSubTab(val id: String, val label: String) {
     SAFETY_QUIZ("quiz", "Safety Quiz")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SafeTouchLearningPane(
     activeSubTab: SafeTouchSubTab,
@@ -111,6 +115,7 @@ fun SafeTouchLearningPane(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
+                            .platformFocusRing(colors.secondary, RoundedCornerShape(18.dp))
                             .testTag("safety_tab_${tab.id}")
                     ) {
                         Box(
@@ -145,6 +150,7 @@ fun SafeTouchLearningPane(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
+                            .platformFocusRing(colors.secondary, RoundedCornerShape(18.dp))
                             .testTag("safety_tab_${tab.id}")
                     ) {
                         Box(
@@ -190,10 +196,10 @@ fun SafeTouchLearningPane(
                                 .padding(if (isSmallPhone) 14.dp else 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(50),
@@ -468,10 +474,10 @@ fun SafeTouchLearningPane(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(50),
@@ -734,10 +740,10 @@ fun SafeTouchLearningPane(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
                                 text = "Is this Good Touch or Bad Touch?",
@@ -784,7 +790,9 @@ fun SafeTouchLearningPane(
                                 audioEngine.playTap()
                                 audioEngine.speakEnglish(question.situation)
                             },
-                            modifier = Modifier.heightIn(min = 48.dp)
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .platformFocusRing(colors.primary, RoundedCornerShape(50))
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -803,6 +811,7 @@ fun SafeTouchLearningPane(
                                 border = BorderStroke(2.dp, colors.success),
                                 modifier = cardModifier
                                     .heightIn(min = choiceCardMinHeight)
+                                    .platformFocusRing(colors.success, RoundedCornerShape(LittleGeniusRadii.button))
                                     .testTag("safety_quiz_good_button")
                             ) {
                                 Column(
@@ -845,6 +854,7 @@ fun SafeTouchLearningPane(
                                 border = BorderStroke(2.dp, colors.danger),
                                 modifier = cardModifier
                                     .heightIn(min = choiceCardMinHeight)
+                                    .platformFocusRing(colors.danger, RoundedCornerShape(LittleGeniusRadii.button))
                                     .testTag("safety_quiz_bad_button")
                             ) {
                                 Column(

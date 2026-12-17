@@ -114,13 +114,63 @@ fun VoiceLearningScreen(
 
     val speakWords = AdvancedCurriculumCatalog.firstWords
     val activeSpeakWord = speakWords[spokenIndex % speakWords.size]
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+
+    @Composable
+    fun VoiceTabsRow() {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = windowInfo.maxReadableWidth)
+                .padding(horizontal = if (scrollChrome) 0.dp else windowInfo.horizontalPadding, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            VoiceLearningTab.entries.forEach { tab ->
+                val selected = tab == activeTab
+                Surface(
+                    onClick = {
+                        audioEngine.playTap()
+                        activeTab = tab
+                    },
+                    shape = RoundedCornerShape(50),
+                    color = if (selected) colors.primary else colors.surface,
+                    border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
+                    modifier = Modifier
+                        .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                        .platformFocusRing(colors.primary, RoundedCornerShape(50))
+                        .testTag("voice_tab_${tab.id}")
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) colors.onPrimary else colors.textPrimary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Voice Play",
                 starsCount = starsCount,
@@ -130,55 +180,37 @@ fun VoiceLearningScreen(
                 onStarsClick = onOpenStars
             )
 
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = windowInfo.maxReadableWidth)
-                    .align(Alignment.CenterHorizontally)
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                VoiceLearningTab.entries.forEach { tab ->
-                    val selected = tab == activeTab
-                    Surface(
-                        onClick = {
-                            audioEngine.playTap()
-                            activeTab = tab
-                        },
-                        shape = RoundedCornerShape(50),
-                        color = if (selected) colors.primary else colors.surface,
-                        border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
-                        modifier = Modifier
-                            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
-                            .testTag("voice_tab_${tab.id}")
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) colors.onPrimary else colors.textPrimary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
+            if (!scrollChrome) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    VoiceTabsRow()
                 }
             }
 
-            Column(
-                modifier = Modifier
+            val contentModifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = windowInfo.maxReadableWidth)
+                    .align(Alignment.CenterHorizontally)
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 10.dp)
+            } else {
+                Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .widthIn(max = windowInfo.maxReadableWidth)
                     .align(Alignment.CenterHorizontally)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 10.dp),
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 10.dp)
+            }
+
+            Column(
+                modifier = contentModifier,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (scrollChrome) {
+                    VoiceTabsRow()
+                }
+
                 MascotSpeechBanner(
                     message = mascotMessage,
                     mood = if (celebrate) MascotMood.CELEBRATING else MascotMood.HAPPY_JUMP,

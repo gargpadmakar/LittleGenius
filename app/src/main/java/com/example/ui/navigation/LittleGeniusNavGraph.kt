@@ -30,6 +30,7 @@ import com.example.domain.model.TopicSubGroup
 import com.example.ui.screens.*
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.ThemeManager
+import com.example.ui.theme.rememberWindowAdaptiveInfo
 import com.example.ui.viewmodel.AppSessionViewModel
 import kotlinx.serialization.Serializable
 
@@ -163,6 +164,8 @@ fun LittleGeniusNavHost(
         )
     }
 
+    val windowInfo = rememberWindowAdaptiveInfo()
+
     Scaffold(
         containerColor = AppTheme.colors.background,
         contentWindowInsets = WindowInsets.safeDrawing
@@ -171,6 +174,7 @@ fun LittleGeniusNavHost(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .padding(vertical = windowInfo.tvOverscanVerticalPadding + windowInfo.roundVerticalPadding)
         ) {
             NavHost(
                 navController = navController,

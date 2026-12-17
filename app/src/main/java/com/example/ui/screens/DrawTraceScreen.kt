@@ -225,7 +225,9 @@ fun DrawTraceScreen(
                     .fillMaxWidth()
                     .height(
                         when {
-                            windowInfo.isWearOs -> 185.dp
+                            windowInfo.isWearOs -> 170.dp
+                            windowInfo.heightDp < 440.dp -> 205.dp
+                            windowInfo.isCompactHeight -> 240.dp
                             windowInfo.isSmallPhone -> 255.dp
                             windowInfo.isTabletWidth -> 355.dp
                             else -> 315.dp
@@ -417,6 +419,7 @@ fun DrawTraceScreen(
                             border = BorderStroke(if (selected) 3.5.dp else 1.5.dp, if (selected) colors.textPrimary else colors.outline),
                             modifier = Modifier
                                 .size(if (selected) 44.dp else 38.dp)
+                                .platformFocusRing(c, CircleShape)
                                 .testTag("draw_color_$idx")
                         ) {}
                     }
@@ -552,7 +555,7 @@ fun DrawTraceScreen(
         }
     }
 
-    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
 
     Box(
         modifier = Modifier
@@ -564,7 +567,6 @@ fun DrawTraceScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = windowInfo.roundVerticalPadding)
             } else {
                 Modifier.fillMaxSize()
             }
@@ -599,6 +601,7 @@ fun DrawTraceScreen(
                             border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                             modifier = Modifier
                                 .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                                .platformFocusRing(colors.primary, RoundedCornerShape(50))
                                 .testTag("draw_group_${grp.id}")
                         ) {
                             Box(
@@ -617,7 +620,7 @@ fun DrawTraceScreen(
                 }
             }
 
-            if (windowInfo.useTwoPane) {
+            if (windowInfo.useTwoPane && !scrollChrome) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
@@ -726,7 +729,9 @@ fun DrawTraceScreen(
                                     shape = RoundedCornerShape(16.dp),
                                     color = if (selected) accent else colors.surface,
                                     border = BorderStroke(1.5.dp, if (selected) accent else colors.outline),
-                                    modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                                    modifier = Modifier
+                                        .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                                        .platformFocusRing(accent, RoundedCornerShape(16.dp))
                                 ) {
                                     Box(
                                         contentAlignment = Alignment.Center,
@@ -814,7 +819,9 @@ private fun TraceSelectorCard(
                         shape = RoundedCornerShape(14.dp),
                         color = if (selected) accent else colors.surfaceElevated,
                         border = BorderStroke(1.dp, if (selected) accent else colors.outline),
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .platformFocusRing(accent, RoundedCornerShape(14.dp))
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                             Text(

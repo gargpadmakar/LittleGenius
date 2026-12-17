@@ -45,6 +45,7 @@ data class WindowAdaptiveInfo(
 ) {
     val isSmallPhone: Boolean get() = widthTier == WindowWidthTier.SMALL_PHONE
     val isTabletWidth: Boolean get() = widthTier == WindowWidthTier.COMPACT_TABLET || widthTier == WindowWidthTier.LARGE_TABLET
+    val isWideLayout: Boolean get() = isTabletWidth || isTv || isCar || isXr
 
     val isWearOs: Boolean get() = formFactor == DeviceFormFactor.WEAR_OS || widthDp < 280.dp
     val isTv: Boolean get() = formFactor == DeviceFormFactor.TELEVISION
@@ -59,7 +60,8 @@ data class WindowAdaptiveInfo(
         get() = when {
             isWearOs || widthDp < 350.dp -> 1
             widthDp < 600.dp -> 2
-            widthDp < 840.dp -> 3
+            isCar -> if (widthDp >= 900.dp) 3 else 2
+            isTv || isXr || widthDp >= 960.dp -> 4
             else -> 3
         }
 
@@ -108,22 +110,25 @@ data class WindowAdaptiveInfo(
 
     val mascotHeaderSize: Dp
         get() = when {
-            isWearOs -> 48.dp
-            isCompactHeight -> 74.dp
+            isWearOs -> 44.dp
+            isTv || isCar || isXr -> 74.dp
+            isCompactHeight -> 68.dp
             widthTier == WindowWidthTier.SMALL_PHONE -> 84.dp
-            widthTier == WindowWidthTier.STANDARD_PHONE -> 112.dp
-            widthTier == WindowWidthTier.COMPACT_TABLET -> 132.dp
-            else -> 144.dp
+            widthTier == WindowWidthTier.STANDARD_PHONE -> 108.dp
+            widthTier == WindowWidthTier.COMPACT_TABLET -> 124.dp
+            else -> 132.dp
         }
 
     val flashcardIllustrationSize: Dp
         get() = when {
-            isWearOs -> 88.dp
-            isCompactHeight -> 136.dp
+            isWearOs -> 84.dp
+            isCompactHeight -> 132.dp
             widthTier == WindowWidthTier.SMALL_PHONE -> 138.dp
             widthTier == WindowWidthTier.STANDARD_PHONE -> 174.dp
-            widthTier == WindowWidthTier.COMPACT_TABLET -> 210.dp
-            else -> 236.dp
+            isTv || isXr -> 220.dp
+            isCar -> 196.dp
+            widthTier == WindowWidthTier.COMPACT_TABLET -> 206.dp
+            else -> 232.dp
         }
 }
 
@@ -160,12 +165,13 @@ fun computeWindowAdaptiveInfo(
         widthDp < 600.dp -> DeviceFormFactor.PHONE_STANDARD
         else -> DeviceFormFactor.LARGE_SCREEN
     }
+    val isLandscape = widthDp > heightDp
     return WindowAdaptiveInfo(
         widthDp = widthDp,
         heightDp = heightDp,
         widthTier = tier,
-        isLandscape = widthDp > heightDp,
-        isCompactHeight = heightDp < 500.dp,
+        isLandscape = isLandscape,
+        isCompactHeight = heightDp < 580.dp || (isLandscape && heightDp < 620.dp),
         formFactor = resolvedFormFactor,
         isRoundScreen = isRoundScreen
     )

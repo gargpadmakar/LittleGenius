@@ -137,7 +137,7 @@ fun MultiplicationTablesScreen(
         }
     }
 
-    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
 
     Column(
         modifier = if (scrollChrome) {
@@ -145,7 +145,6 @@ fun MultiplicationTablesScreen(
                 .fillMaxSize()
                 .background(colors.background)
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = windowInfo.roundVerticalPadding)
         } else {
             Modifier
                 .fillMaxSize()

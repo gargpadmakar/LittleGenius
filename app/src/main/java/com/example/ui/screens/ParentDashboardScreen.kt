@@ -35,6 +35,7 @@ import com.example.domain.model.RevisionRecommendation
 import com.example.domain.model.SpeechSpeed
 import com.example.domain.model.StoryBookItem
 import com.example.domain.model.ThemePreference
+import com.example.ui.components.platformFocusRing
 import com.example.ui.theme.*
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -173,6 +174,7 @@ private fun ParentGateOptionButton(
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         modifier = modifier
             .heightIn(min = 48.dp)
+            .platformFocusRing(colors.primary, RoundedCornerShape(16.dp))
             .testTag("parent_gate_opt_$num")
     ) {
         Text(
@@ -212,7 +214,8 @@ fun ParentDashboardScreen(
     val colors = AppTheme.colors
     var showResetConfirm by remember { mutableStateOf(false) }
     var showCategoryManager by remember { mutableStateOf(false) }
-    val dashboardMaxWidth = if (windowInfo.useTwoPane) 980.dp else 760.dp
+    val dashboardMaxWidth = windowInfo.maxReadableWidth
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
 
     if (showResetConfirm) {
         AlertDialog(
@@ -252,11 +255,8 @@ fun ParentDashboardScreen(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
+    @Composable
+    fun DashboardTopBar(horizontalPad: androidx.compose.ui.unit.Dp) {
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -265,7 +265,7 @@ fun ParentDashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = dashboardMaxWidth)
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 12.dp),
+                    .padding(horizontal = horizontalPad, vertical = if (windowInfo.isCompactHeight) 8.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
@@ -275,6 +275,7 @@ fun ParentDashboardScreen(
                     border = BorderStroke(2.dp, colors.outline),
                     modifier = Modifier
                         .size(windowInfo.minTouchTarget)
+                        .platformFocusRing(colors.primary, RoundedCornerShape(50))
                         .testTag("parent_back_button")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -288,19 +289,31 @@ fun ParentDashboardScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Parent Learning Dashboard",
+                        text = if (windowInfo.isWearOs) "Parents" else "Parent Learning Dashboard",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontSize = if (windowInfo.isUltraCompact) 17.sp else if (windowInfo.isSmallPhone) 20.sp else 24.sp
                         ),
                         color = colors.textPrimary
                     )
-                    Text(
-                        text = "Insights, Smart Revision & Child Safety Controls",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary
-                    )
+                    if (!windowInfo.isWearOs) {
+                        Text(
+                            text = "Insights, Smart Revision & Child Safety Controls",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        if (!scrollChrome) {
+            DashboardTopBar(horizontalPad = windowInfo.horizontalPadding)
         }
 
         Box(
@@ -310,13 +323,18 @@ fun ParentDashboardScreen(
             LazyColumn(
                 contentPadding = PaddingValues(
                     horizontal = windowInfo.horizontalPadding,
-                    vertical = 12.dp
+                    vertical = if (windowInfo.isCompactHeight) 8.dp else 12.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = dashboardMaxWidth)
             ) {
+                if (scrollChrome) {
+                    item {
+                        DashboardTopBar(horizontalPad = 0.dp)
+                    }
+                }
                 item {
                     val mins = stats.totalLearningSeconds / 60
                     val secs = stats.totalLearningSeconds % 60
@@ -655,11 +673,13 @@ fun ParentDashboardScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RevisionRecommendationsCard(
     recommendations: List<RevisionRecommendation>,
     onStartRevisionSession: () -> Unit
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -668,26 +688,21 @@ private fun RevisionRecommendationsCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(if (windowInfo.isWearOs) 12.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
-                    Text(
-                        text = "Smart Revision Recommendations",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
+                Text(
+                    text = "Smart Revision Recommendations",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.Bold
+                )
             }
             if (recommendations.isEmpty()) {
                 Text(
@@ -714,6 +729,7 @@ private fun RevisionRecommendationsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
+                    .platformFocusRing(colors.primary, RoundedCornerShape(18.dp))
                     .testTag("parent_launch_revision_button")
             ) {
                 Text("Start Revision Session", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -795,6 +811,7 @@ private fun BabyEyeComfortCard(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -804,22 +821,24 @@ private fun BabyEyeComfortCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(if (windowInfo.isWearOs) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = colors.tertiaryContainer,
-                modifier = Modifier.size(46.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Visibility,
-                        contentDescription = null,
-                        tint = colors.tertiary,
-                        modifier = Modifier.size(24.dp)
-                    )
+            if (!windowInfo.isWearOs) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.tertiaryContainer,
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Visibility,
+                            contentDescription = null,
+                            tint = colors.tertiary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
             Column(
@@ -852,6 +871,7 @@ private fun ThemeSettingsEntryCard(
     themePreference: ThemePreference,
     onClick: () -> Unit
 ) {
+    val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
     Surface(
         onClick = onClick,
@@ -861,25 +881,28 @@ private fun ThemeSettingsEntryCard(
         shadowElevation = LittleGeniusElevation.subtle,
         modifier = Modifier
             .fillMaxWidth()
+            .platformFocusRing(colors.primary, RoundedCornerShape(24.dp))
             .testTag("parent_theme_settings_button")
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(if (windowInfo.isWearOs) 12.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = colors.primaryContainer,
-                modifier = Modifier.size(46.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Palette,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
+            if (!windowInfo.isWearOs) {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.primaryContainer,
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
 

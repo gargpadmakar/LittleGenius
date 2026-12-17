@@ -129,7 +129,7 @@ fun MyFamilyScreen(
         }
     }
 
-    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
 
     Box(
         modifier = Modifier
@@ -141,7 +141,6 @@ fun MyFamilyScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = windowInfo.roundVerticalPadding)
             } else {
                 Modifier.fillMaxSize()
             }

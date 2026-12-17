@@ -32,6 +32,7 @@ import com.example.domain.model.AppearanceMode
 import com.example.domain.model.MascotMood
 import com.example.domain.model.ThemePreference
 import com.example.ui.components.BabyElephantMascot
+import com.example.ui.components.platformFocusRing
 import com.example.ui.theme.*
 
 @Composable
@@ -44,7 +45,8 @@ fun ThemeSettingsScreen(
 ) {
     val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
-    val maxWidth = if (windowInfo.useTwoPane) 980.dp else 740.dp
+    val maxWidth = windowInfo.maxReadableWidth
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
     val systemDark = isSystemInDarkTheme()
     val previewIsDark = when (themePreference.appearanceMode) {
         AppearanceMode.LIGHT -> false
@@ -53,12 +55,8 @@ fun ThemeSettingsScreen(
     }
     var previewMood by remember { mutableStateOf(MascotMood.WELCOME) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
-        // Top Header
+    @Composable
+    fun ThemeTopHeader(horizontalPad: androidx.compose.ui.unit.Dp) {
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
@@ -67,7 +65,7 @@ fun ThemeSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = maxWidth)
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 12.dp),
+                    .padding(horizontal = horizontalPad, vertical = if (windowInfo.isCompactHeight) 8.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
@@ -76,7 +74,8 @@ fun ThemeSettingsScreen(
                     color = colors.surface,
                     border = BorderStroke(1.5.dp, colors.outline),
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(windowInfo.minTouchTarget)
+                        .platformFocusRing(colors.primary, CircleShape)
                         .testTag("theme_back_button")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -90,19 +89,31 @@ fun ThemeSettingsScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Theme & Appearance",
+                        text = if (windowInfo.isWearOs) "Themes" else "Theme & Appearance",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontSize = if (windowInfo.isUltraCompact) 18.sp else if (windowInfo.isSmallPhone) 20.sp else 24.sp
                         ),
                         color = colors.textPrimary
                     )
-                    Text(
-                        text = "Live theme, colors & dark mode settings",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary
-                    )
+                    if (!windowInfo.isWearOs) {
+                        Text(
+                            text = "Live theme, colors & dark mode settings",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        if (!scrollChrome) {
+            ThemeTopHeader(horizontalPad = windowInfo.horizontalPadding)
         }
 
         Box(
@@ -112,13 +123,18 @@ fun ThemeSettingsScreen(
             LazyColumn(
                 contentPadding = PaddingValues(
                     horizontal = windowInfo.horizontalPadding,
-                    vertical = 10.dp
+                    vertical = if (windowInfo.isCompactHeight) 8.dp else 10.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = maxWidth)
             ) {
+                if (scrollChrome) {
+                    item {
+                        ThemeTopHeader(horizontalPad = 0.dp)
+                    }
+                }
                 if (windowInfo.widthDp >= 720.dp) {
                     item {
                         Row(
@@ -223,6 +239,7 @@ private fun LiveThemePreviewSection(
     isSmallPhone: Boolean
 ) {
     val colors = AppTheme.colors
+    val windowInfo = rememberWindowAdaptiveInfo()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -249,6 +266,7 @@ private fun LiveThemePreviewSection(
             shadowElevation = LittleGeniusElevation.card,
             modifier = Modifier
                 .fillMaxWidth()
+                .platformFocusRing(colors.primary, RoundedCornerShape(LittleGeniusRadii.heroCard))
                 .testTag("theme_live_preview_card")
         ) {
             Column(
@@ -287,56 +305,81 @@ private fun LiveThemePreviewSection(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BabyElephantMascot(
-                        mood = previewMood,
-                        modifier = Modifier.size(if (isSmallPhone) 68.dp else 82.dp)
-                    )
-
+                if (windowInfo.isWearOs) {
                     Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        BabyElephantMascot(
+                            mood = previewMood,
+                            modifier = Modifier.size(64.dp)
+                        )
                         Text(
                             text = "Welcome, Little Star!",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = if (isSmallPhone) 18.sp else 20.sp
-                            ),
-                            color = colors.textPrimary
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            textAlign = TextAlign.Center
                         )
                         Text(
                             text = "A – Apple • अ – अनार",
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = DevanagariFontFamily
-                            ),
-                            color = colors.textSecondary
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = colors.primary
-                            ) {
-                                Text(
-                                    text = "Play",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = colors.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = colors.secondaryContainer
-                            ) {
-                                Text(
-                                    text = "Listen",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = colors.onSecondaryContainer,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
-                                )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        BabyElephantMascot(
+                            mood = previewMood,
+                            modifier = Modifier.size(if (isSmallPhone) 68.dp else 82.dp)
+                        )
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Welcome, Little Star!",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = if (isSmallPhone) 18.sp else 20.sp
+                                ),
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "A – Apple • अ – अनार",
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = DevanagariFontFamily
+                                ),
+                                color = colors.textSecondary
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = colors.primary
+                                ) {
+                                    Text(
+                                        text = "Play",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = colors.onPrimary,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = colors.secondaryContainer
+                                ) {
+                                    Text(
+                                        text = "Listen",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = colors.onSecondaryContainer,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -385,6 +428,7 @@ private fun AppearanceModeSection(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
+                            .platformFocusRing(colors.primary)
                             .testTag("appearance_mode_${mode.id}")
                     ) {
                         Row(
@@ -441,6 +485,7 @@ private fun AppearanceModeSection(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 84.dp)
+                            .platformFocusRing(colors.primary)
                             .testTag("appearance_mode_${mode.id}")
                     ) {
                         Column(
@@ -553,7 +598,9 @@ private fun ThemeOptionCard(
             color = if (isSelected) activeColors.primary else activeColors.outline
         ),
         shadowElevation = if (isSelected) LittleGeniusElevation.floating else LittleGeniusElevation.subtle,
-        modifier = modifier.testTag("theme_card_${option.id}")
+        modifier = modifier
+            .platformFocusRing(activeColors.primary)
+            .testTag("theme_card_${option.id}")
     ) {
         Column(
             modifier = Modifier.padding(14.dp),

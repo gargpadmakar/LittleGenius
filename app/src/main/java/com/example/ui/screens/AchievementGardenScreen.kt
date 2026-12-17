@@ -42,9 +42,127 @@ fun AchievementGardenScreen(
 
     val unlockedCount = rewards.count { it.isUnlocked }
     var celebrate by remember { mutableStateOf(false) }
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+    val slotSize = when {
+        windowInfo.isWearOs -> 60.dp
+        windowInfo.isCompactHeight -> 72.dp
+        else -> 82.dp
+    }
 
     DisposableEffect(Unit) {
         onDispose { audioEngine.stopSpeaking() }
+    }
+
+    @Composable
+    fun GardenRewardCard(status: GardenRewardStatus, modifier: Modifier = Modifier) {
+        val accent = colors.flashcardAccent(status.spec.color)
+        Surface(
+            onClick = {
+                audioEngine.playTap()
+                audioEngine.speakEnglish(
+                    if (status.isUnlocked) "${status.spec.title}! ${status.spec.description}"
+                    else status.spec.unlockHint
+                )
+            },
+            shape = RoundedCornerShape(LittleGeniusRadii.card),
+            color = if (status.isUnlocked) colors.surface else colors.surfaceVariant.copy(alpha = 0.45f),
+            border = BorderStroke(1.5.dp, if (status.isUnlocked) accent.copy(alpha = 0.55f) else colors.outline),
+            modifier = modifier
+                .platformFocusRing(if (status.isUnlocked) accent else colors.outline)
+                .testTag("garden_card_${status.spec.id}")
+        ) {
+            if (windowInfo.isWearOs) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CartoonIllustration(
+                            illustrationKey = status.spec.illustrationKey,
+                            accentColor = accent,
+                            animateSubject = false,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .alpha(if (status.isUnlocked) 1f else 0.45f)
+                        )
+                        Surface(shape = RoundedCornerShape(50), color = colors.highlightContainer) {
+                            Text(
+                                text = status.spec.kind.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        Icon(
+                            imageVector = if (status.isUnlocked) Icons.Rounded.Star else Icons.Rounded.LockOpen,
+                            contentDescription = if (status.isUnlocked) "Unlocked" else "How to unlock",
+                            tint = if (status.isUnlocked) colors.highlight else colors.textSecondary
+                        )
+                    }
+                    Text(
+                        text = status.spec.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (status.isUnlocked) status.spec.description else "To bloom: ${status.spec.unlockHint}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.padding(if (windowInfo.isSmallPhone) 12.dp else 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CartoonIllustration(
+                        illustrationKey = status.spec.illustrationKey,
+                        accentColor = accent,
+                        animateSubject = false,
+                        modifier = Modifier
+                            .size(if (windowInfo.isSmallPhone) 46.dp else 54.dp)
+                            .alpha(if (status.isUnlocked) 1f else 0.45f)
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = status.spec.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Surface(shape = RoundedCornerShape(50), color = colors.highlightContainer) {
+                                Text(
+                                    text = status.spec.kind.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (status.isUnlocked) status.spec.description else "To bloom: ${status.spec.unlockHint}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary
+                        )
+                    }
+                    Icon(
+                        imageVector = if (status.isUnlocked) Icons.Rounded.Star else Icons.Rounded.LockOpen,
+                        contentDescription = if (status.isUnlocked) "Unlocked" else "How to unlock",
+                        tint = if (status.isUnlocked) colors.highlight else colors.textSecondary
+                    )
+                }
+            }
+        }
     }
 
     Box(
@@ -52,7 +170,15 @@ fun AchievementGardenScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            } else {
+                Modifier.fillMaxSize()
+            }
+        ) {
             ToddlerTopBar(
                 title = "Achievement Garden",
                 starsCount = starsCount,
@@ -61,14 +187,24 @@ fun AchievementGardenScreen(
                 onToggleVoice = onToggleVoice
             )
 
-            Column(
-                modifier = Modifier
+            val contentModifier = if (scrollChrome) {
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = windowInfo.maxReadableWidth)
+                    .align(Alignment.CenterHorizontally)
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp)
+            } else {
+                Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .widthIn(max = windowInfo.maxReadableWidth)
                     .align(Alignment.CenterHorizontally)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
+                    .padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp)
+            }
+
+            Column(
+                modifier = contentModifier,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -97,26 +233,28 @@ fun AchievementGardenScreen(
                         .testTag("garden_meadow_stage")
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
+                        modifier = Modifier.padding(if (windowInfo.isWearOs) 12.dp else 18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Rounded.Spa, contentDescription = null, tint = colors.secondary)
                             Text(
                                 text = "My Achievement Garden ($unlockedCount / ${rewards.size})",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = colors.textPrimary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
                             )
                         }
 
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isWearOs) 8.dp else 12.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(if (windowInfo.isWearOs) 8.dp else 12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             rewards.forEach { status ->
@@ -139,11 +277,12 @@ fun AchievementGardenScreen(
                                         if (status.isUnlocked) itemColor else colors.outline.copy(alpha = 0.5f)
                                     ),
                                     modifier = Modifier
-                                        .size(82.dp)
+                                        .size(slotSize)
                                         .alpha(if (status.isUnlocked) 1f else 0.45f)
+                                        .platformFocusRing(itemColor, CircleShape)
                                         .testTag("garden_slot_${status.spec.id}")
                                 ) {
-                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(10.dp)) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(if (windowInfo.isWearOs) 8.dp else 10.dp)) {
                                         CartoonIllustration(
                                             illustrationKey = status.spec.illustrationKey,
                                             accentColor = itemColor,
@@ -157,66 +296,31 @@ fun AchievementGardenScreen(
                     }
                 }
 
-                // Reward Details List
-                rewards.forEach { status ->
-                    val accent = colors.flashcardAccent(status.spec.color)
-                    Surface(
-                        onClick = {
-                            audioEngine.playTap()
-                            audioEngine.speakEnglish(
-                                if (status.isUnlocked) "${status.spec.title}! ${status.spec.description}"
-                                else status.spec.unlockHint
-                            )
-                        },
-                        shape = RoundedCornerShape(LittleGeniusRadii.card),
-                        color = if (status.isUnlocked) colors.surface else colors.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(1.5.dp, if (status.isUnlocked) accent.copy(alpha = 0.55f) else colors.outline),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("garden_card_${status.spec.id}")
-                    ) {
+                // Reward Details List (2 columns on wide screens)
+                if (windowInfo.useTwoPane) {
+                    rewards.chunked(2).forEach { pair ->
                         Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CartoonIllustration(
-                                illustrationKey = status.spec.illustrationKey,
-                                accentColor = accent,
-                                animateSubject = false,
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .alpha(if (status.isUnlocked) 1f else 0.45f)
-                            )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = status.spec.title,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = colors.textPrimary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Surface(shape = RoundedCornerShape(50), color = colors.highlightContainer) {
-                                        Text(
-                                            text = status.spec.kind.label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.textPrimary,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = if (status.isUnlocked) status.spec.description else "To bloom: ${status.spec.unlockHint}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textSecondary
+                            pair.forEach { status ->
+                                GardenRewardCard(
+                                    status = status,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
                                 )
                             }
-                            Icon(
-                                imageVector = if (status.isUnlocked) Icons.Rounded.Star else Icons.Rounded.LockOpen,
-                                contentDescription = if (status.isUnlocked) "Unlocked" else "How to unlock",
-                                tint = if (status.isUnlocked) colors.highlight else colors.textSecondary
-                            )
+                            if (pair.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
+                    }
+                } else {
+                    rewards.forEach { status ->
+                        GardenRewardCard(status = status, modifier = Modifier.fillMaxWidth())
                     }
                 }
 

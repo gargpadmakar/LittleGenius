@@ -140,19 +140,20 @@ fun LearningStageBar(
                 shadowElevation = if (selected) LittleGeniusElevation.card else 0.dp,
                 modifier = Modifier
                     .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                    .platformFocusRing(activeBg, RoundedCornerShape(50))
                     .testTag("${testTagPrefix}_stage_${stage.id}")
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.padding(
-                        horizontal = if (windowInfo.isSmallPhone) 12.dp else 16.dp,
+                        horizontal = if (windowInfo.isWearOs) 10.dp else if (windowInfo.isSmallPhone) 12.dp else 16.dp,
                         vertical = 8.dp
                     )
                 ) {
                     Text(
                         text = stage.label,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = if (windowInfo.isSmallPhone) 13.sp else 15.sp
+                            fontSize = if (windowInfo.isWearOs || windowInfo.isSmallPhone) 13.sp else 15.sp
                         ),
                         color = if (selected) activeContent else colors.textPrimary,
                         textAlign = TextAlign.Center
@@ -567,211 +568,237 @@ fun ReusableQuizBoard(
             }
         }
 
-        // Prompt Card
-        Surface(
-            onClick = {
-                audioEngine.playTap()
-                if (currentPrompt.vehicleSfxKey != null) {
-                    audioEngine.playVehicleSound(currentPrompt.vehicleSfxKey)
-                } else {
-                    audioEngine.speakEnglish(currentPrompt.spokenPrompt)
-                }
-            },
-            shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
-            color = colors.surface,
-            border = BorderStroke(2.dp, colors.primary.copy(alpha = 0.42f)),
-            shadowElevation = LittleGeniusElevation.card,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("${testTagPrefix}_quiz_prompt")
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (currentPrompt.promptBadge.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = colors.primaryContainer
-                    ) {
-                        Text(
-                            text = currentPrompt.promptBadge,
-                            style = MaterialTheme.typography.displayMedium.copy(
-                                fontSize = if (windowInfo.isSmallPhone) 38.sp else 46.sp
-                            ),
-                            color = colors.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
-                        )
+        val quizPromptCard: @Composable (Modifier) -> Unit = { promptModifier ->
+            Surface(
+                onClick = {
+                    audioEngine.playTap()
+                    if (currentPrompt.vehicleSfxKey != null) {
+                        audioEngine.playVehicleSound(currentPrompt.vehicleSfxKey)
+                    } else {
+                        audioEngine.speakEnglish(currentPrompt.spokenPrompt)
                     }
-                }
-                if (currentPrompt.showIllustrationOnPrompt && currentPrompt.promptIllustrationKey != null) {
-                    CartoonIllustration(
-                        illustrationKey = currentPrompt.promptIllustrationKey,
-                        accentColor = colors.primary,
-                        modifier = Modifier.size(if (windowInfo.isSmallPhone) 98.dp else 120.dp)
-                    )
-                }
-                Text(
-                    text = currentPrompt.promptTitle,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = if (windowInfo.isSmallPhone) 20.sp else 24.sp
-                    ),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center
-                )
-                if (currentPrompt.promptSubtitle.isNotBlank()) {
-                    Text(
-                        text = currentPrompt.promptSubtitle,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = colors.primaryContainer.copy(alpha = 0.72f)
+                },
+                shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
+                color = colors.surface,
+                border = BorderStroke(2.dp, colors.primary.copy(alpha = 0.42f)),
+                shadowElevation = LittleGeniusElevation.card,
+                modifier = promptModifier
+                    .platformFocusRing(colors.primary)
+                    .testTag("${testTagPrefix}_quiz_prompt")
+            ) {
+                Column(
+                    modifier = Modifier.padding(if (windowInfo.isWearOs) 12.dp else 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (isSpeaking) {
-                            SoundWaveIndicator(isPlaying = true, color = colors.primary)
-                        } else {
-                            Icon(
-                                imageVector = if (currentPrompt.vehicleSfxKey != null) Icons.Rounded.MusicNote else Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Hear prompt",
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
+                    if (currentPrompt.promptBadge.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = colors.primaryContainer
+                        ) {
+                            Text(
+                                text = currentPrompt.promptBadge,
+                                style = MaterialTheme.typography.displayMedium.copy(
+                                    fontSize = if (windowInfo.isWearOs) 30.sp else if (windowInfo.isSmallPhone) 38.sp else 46.sp
+                                ),
+                                color = colors.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = if (windowInfo.isWearOs) 16.dp else 24.dp, vertical = 6.dp)
                             )
                         }
-                        Text(
-                            text = if (currentPrompt.vehicleSfxKey != null) "Hear Vehicle Sound" else "Hear Question",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.textPrimary
+                    }
+                    if (currentPrompt.showIllustrationOnPrompt && currentPrompt.promptIllustrationKey != null) {
+                        CartoonIllustration(
+                            illustrationKey = currentPrompt.promptIllustrationKey,
+                            accentColor = colors.primary,
+                            modifier = Modifier.size(if (windowInfo.isWearOs) 76.dp else if (windowInfo.isSmallPhone) 98.dp else 120.dp)
                         )
+                    }
+                    Text(
+                        text = currentPrompt.promptTitle,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = if (windowInfo.isWearOs) 17.sp else if (windowInfo.isSmallPhone) 20.sp else 24.sp
+                        ),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                    if (currentPrompt.promptSubtitle.isNotBlank()) {
+                        Text(
+                            text = currentPrompt.promptSubtitle,
+                            style = if (windowInfo.isWearOs) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = colors.primaryContainer.copy(alpha = 0.72f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (isSpeaking) {
+                                SoundWaveIndicator(isPlaying = true, color = colors.primary)
+                            } else {
+                                Icon(
+                                    imageVector = if (currentPrompt.vehicleSfxKey != null) Icons.Rounded.MusicNote else Icons.AutoMirrored.Rounded.VolumeUp,
+                                    contentDescription = "Hear prompt",
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Text(
+                                text = if (currentPrompt.vehicleSfxKey != null) "Hear Vehicle Sound" else "Hear Question",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.textPrimary
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Option Cards
-        currentPrompt.options.forEach { opt ->
-            val isCorrect = solvedCurrent && opt.id == currentPrompt.correctOptionId
-            val isHinted = opt.id in hintedIds
-            val optAccent = colors.flashcardAccent(opt.accentColor)
-            val optFill = colors.flashcardTint(opt.cardColor, opt.accentColor)
+        val quizOptionsList: @Composable (Modifier) -> Unit = { listModifier ->
+            Column(
+                modifier = listModifier,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                currentPrompt.options.forEach { opt ->
+                    val isCorrect = solvedCurrent && opt.id == currentPrompt.correctOptionId
+                    val isHinted = opt.id in hintedIds
+                    val optAccent = colors.flashcardAccent(opt.accentColor)
+                    val optFill = colors.flashcardTint(opt.cardColor, opt.accentColor)
 
-            Surface(
-                onClick = {
-                    if (!solvedCurrent) {
-                        if (opt.id == currentPrompt.correctOptionId) {
-                            solvedCurrent = true
-                            onCelebrateChange(true)
-                            onQuizAttempt(currentPrompt.targetItemId, category, true)
-                            audioEngine.playStar()
-                            val praise = "Yay! ${opt.title}!"
-                            onMascotFeedback(praise, true)
-                            audioEngine.speakEnglish(praise)
-                            scope.launch {
-                                delay(1450L)
-                                onCelebrateChange(false)
-                                solvedCurrent = false
-                                hintedIds = emptySet()
-                                if (currentIndex + 1 >= prompts.size) {
-                                    roundComplete = true
-                                    audioEngine.playCelebrate()
-                                    onActivityCompleted(category)
+                    Surface(
+                        onClick = {
+                            if (!solvedCurrent) {
+                                if (opt.id == currentPrompt.correctOptionId) {
+                                    solvedCurrent = true
+                                    onCelebrateChange(true)
+                                    onQuizAttempt(currentPrompt.targetItemId, category, true)
+                                    audioEngine.playStar()
+                                    val praise = "Yay! ${opt.title}!"
+                                    onMascotFeedback(praise, true)
+                                    audioEngine.speakEnglish(praise)
+                                    scope.launch {
+                                        delay(1450L)
+                                        onCelebrateChange(false)
+                                        solvedCurrent = false
+                                        hintedIds = emptySet()
+                                        if (currentIndex + 1 >= prompts.size) {
+                                            roundComplete = true
+                                            audioEngine.playCelebrate()
+                                            onActivityCompleted(category)
+                                        } else {
+                                            currentIndex++
+                                        }
+                                    }
                                 } else {
-                                    currentIndex++
+                                    audioEngine.playGentleHint()
+                                    hintedIds = hintedIds + opt.id
+                                    onQuizAttempt(currentPrompt.targetItemId, category, false)
+                                    onMascotFeedback(currentPrompt.gentleHintText, false)
+                                    audioEngine.speakEnglish(currentPrompt.gentleHintText)
                                 }
                             }
-                        } else {
-                            audioEngine.playGentleHint()
-                            hintedIds = hintedIds + opt.id
-                            onQuizAttempt(currentPrompt.targetItemId, category, false)
-                            onMascotFeedback(currentPrompt.gentleHintText, false)
-                            audioEngine.speakEnglish(currentPrompt.gentleHintText)
-                        }
-                    }
-                },
-                shape = RoundedCornerShape(LittleGeniusRadii.button),
-                color = when {
-                    isCorrect -> colors.successContainer
-                    isHinted -> colors.surfaceVariant
-                    else -> optFill
-                },
-                border = BorderStroke(
-                    2.dp,
-                    if (isCorrect) colors.success else optAccent.copy(alpha = 0.55f)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = if (windowInfo.isSmallPhone) 68.dp else 78.dp)
-                    .alpha(if (isHinted) 0.62f else 1f)
-                    .testTag("${testTagPrefix}_opt_${opt.id}")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (opt.illustrationKey != null) {
-                        CartoonIllustration(
-                            illustrationKey = opt.illustrationKey,
-                            accentColor = optAccent,
-                            animateSubject = false,
-                            modifier = Modifier.size(if (windowInfo.isSmallPhone) 46.dp else 54.dp)
-                        )
-                    } else if (opt.badgeText.isNotBlank()) {
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.surface,
-                            modifier = Modifier.size(48.dp)
+                        },
+                        shape = RoundedCornerShape(LittleGeniusRadii.button),
+                        color = when {
+                            isCorrect -> colors.successContainer
+                            isHinted -> colors.surfaceVariant
+                            else -> optFill
+                        },
+                        border = BorderStroke(
+                            2.dp,
+                            if (isCorrect) colors.success else optAccent.copy(alpha = 0.55f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = if (windowInfo.isWearOs) 58.dp else if (windowInfo.isSmallPhone) 68.dp else 78.dp)
+                            .alpha(if (isHinted) 0.62f else 1f)
+                            .platformFocusRing(if (isCorrect) colors.success else optAccent, RoundedCornerShape(LittleGeniusRadii.button))
+                            .testTag("${testTagPrefix}_opt_${opt.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = if (windowInfo.isWearOs) 10.dp else 14.dp,
+                                    vertical = if (windowInfo.isWearOs) 8.dp else 10.dp
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isWearOs) 8.dp else 12.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            if (opt.illustrationKey != null) {
+                                CartoonIllustration(
+                                    illustrationKey = opt.illustrationKey,
+                                    accentColor = optAccent,
+                                    animateSubject = false,
+                                    modifier = Modifier.size(if (windowInfo.isWearOs) 38.dp else if (windowInfo.isSmallPhone) 46.dp else 54.dp)
+                                )
+                            } else if (opt.badgeText.isNotBlank()) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colors.surface,
+                                    modifier = Modifier.size(if (windowInfo.isWearOs) 38.dp else 48.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = opt.badgeText,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = optAccent,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = opt.badgeText,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = optAccent,
+                                    text = opt.title,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = if (windowInfo.isWearOs) 16.sp else if (windowInfo.isSmallPhone) 18.sp else 21.sp
+                                    ),
+                                    color = colors.textPrimary,
                                     fontWeight = FontWeight.Bold
+                                )
+                                if (opt.subtitle.isNotBlank()) {
+                                    Text(
+                                        text = opt.subtitle,
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontFamily = if (opt.isHindiSubtitle) DevanagariFontFamily else NunitoFontFamily,
+                                            fontSize = if (windowInfo.isWearOs) 13.sp else 16.sp
+                                        ),
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+                            if (isCorrect) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = "Correct",
+                                    tint = colors.success,
+                                    modifier = Modifier.size(if (windowInfo.isWearOs) 24.dp else 30.dp)
                                 )
                             }
                         }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = opt.title,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontSize = if (windowInfo.isSmallPhone) 18.sp else 21.sp
-                            ),
-                            color = colors.textPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (opt.subtitle.isNotBlank()) {
-                            Text(
-                                text = opt.subtitle,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = if (opt.isHindiSubtitle) DevanagariFontFamily else NunitoFontFamily
-                                ),
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-                    if (isCorrect) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = "Correct",
-                            tint = colors.success,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
                 }
             }
+        }
+
+        if (windowInfo.useTwoPane) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                quizPromptCard(Modifier.weight(0.95f))
+                quizOptionsList(Modifier.weight(1.05f))
+            }
+        } else {
+            quizPromptCard(Modifier.fillMaxWidth())
+            quizOptionsList(Modifier.fillMaxWidth())
         }
     }
 }
@@ -877,8 +904,8 @@ fun ReusableMemoryMatchBoard(
             .testTag("${testTagPrefix}_match_board")
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(if (windowInfo.isWearOs) 10.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -890,7 +917,7 @@ fun ReusableMemoryMatchBoard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isWearOs) 8.dp else 12.dp)
             ) {
                 // Pictures column
                 Column(
@@ -924,16 +951,17 @@ fun ReusableMemoryMatchBoard(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = if (windowInfo.isWearOs) 68.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
+                                .heightIn(min = if (windowInfo.isWearOs) 60.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
+                                .platformFocusRing(accent)
                                 .testTag("${testTagPrefix}_match_pic_${tile.pairId}")
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(if (windowInfo.isWearOs) 6.dp else 8.dp)) {
                                 if (tile.illustrationKey != null) {
                                     CartoonIllustration(
                                         illustrationKey = tile.illustrationKey,
                                         accentColor = accent,
                                         animateSubject = false,
-                                        modifier = Modifier.size(if (windowInfo.isSmallPhone) 54.dp else 64.dp)
+                                        modifier = Modifier.size(if (windowInfo.isWearOs) 42.dp else if (windowInfo.isSmallPhone) 54.dp else 64.dp)
                                     )
                                 }
                             }
@@ -973,15 +1001,16 @@ fun ReusableMemoryMatchBoard(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = if (windowInfo.isWearOs) 68.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
+                                .heightIn(min = if (windowInfo.isWearOs) 60.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
+                                .platformFocusRing(colors.primary)
                                 .testTag("${testTagPrefix}_match_lbl_${tile.pairId}")
                         ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(if (windowInfo.isWearOs) 6.dp else 8.dp)) {
                                 Text(
                                     text = tile.label,
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontSize = when {
-                                            windowInfo.isUltraCompact -> 13.sp
+                                            windowInfo.isUltraCompact -> 12.sp
                                             windowInfo.isSmallPhone -> 16.sp
                                             else -> 19.sp
                                         }
@@ -1586,14 +1615,14 @@ fun ReusableVoiceActivityBoard(
             .testTag("${testTagPrefix}_voice_board")
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(if (windowInfo.isWearOs) 12.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CartoonIllustration(
                 illustrationKey = illustrationKey,
                 accentColor = accent,
-                modifier = Modifier.size(120.dp)
+                modifier = Modifier.size(if (windowInfo.isWearOs) 78.dp else if (windowInfo.isCompactHeight) 92.dp else 120.dp)
             )
             Text(
                 text = promptTitle,

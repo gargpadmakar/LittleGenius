@@ -126,7 +126,7 @@ fun FirstWordsScreen(
         }
     }
 
-    val scrollChrome = windowInfo.isWearOs || (windowInfo.isUltraCompact && windowInfo.isCompactHeight)
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
 
     Box(
         modifier = Modifier
@@ -138,7 +138,6 @@ fun FirstWordsScreen(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = windowInfo.roundVerticalPadding)
             } else {
                 Modifier.fillMaxSize()
             }

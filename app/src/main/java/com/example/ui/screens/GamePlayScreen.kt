@@ -44,6 +44,7 @@ import com.example.ui.components.ConfettiAndStarsBurst
 import com.example.ui.components.MascotSpeechBanner
 import com.example.ui.components.SoundWaveIndicator
 import com.example.ui.components.ToddlerTopBar
+import com.example.ui.components.platformFocusRing
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.GameOption
 import com.example.ui.viewmodel.GameQuestion
@@ -70,28 +71,39 @@ fun GamePlayScreen(
         gameViewModel.startGame(gameType)
     }
 
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+
+    @Composable
+    fun GameTopBar() {
+        ToddlerTopBar(
+            title = gameType.title,
+            starsCount = totalStarsCount,
+            voiceEnabled = voiceEnabled,
+            onBackClick = {
+                audioEngine.playTap()
+                audioEngine.stopSpeaking()
+                onBack()
+            },
+            onToggleVoice = onToggleVoice,
+            onStarsClick = onOpenStars
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ToddlerTopBar(
-                title = gameType.title,
-                starsCount = totalStarsCount,
-                voiceEnabled = voiceEnabled,
-                onBackClick = {
-                    audioEngine.playTap()
-                    audioEngine.stopSpeaking()
-                    onBack()
-                },
-                onToggleVoice = onToggleVoice,
-                onStarsClick = onOpenStars
-            )
+            if (!scrollChrome) {
+                GameTopBar()
+            }
 
             if (state.roundFinished) {
                 GameCelebrationContent(
                     starsEarned = state.roundStars,
+                    showTopBar = scrollChrome,
+                    topBar = { GameTopBar() },
                     onPlayAgain = {
                         audioEngine.playTap()
                         gameViewModel.startGame(gameType)
@@ -127,6 +139,9 @@ fun GamePlayScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(if (windowInfo.isCompactHeight) 8.dp else 14.dp)
                         ) {
+                            if (scrollChrome) {
+                                GameTopBar()
+                            }
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -252,12 +267,14 @@ private fun QuestionPromptStage(
 ) {
     val colors = AppTheme.colors
     val illustrationSize = when {
+        windowInfo.isWearOs -> 76.dp
         windowInfo.isCompactHeight -> 98.dp
         windowInfo.isSmallPhone -> 108.dp
         windowInfo.isTabletWidth -> 152.dp
         else -> 124.dp
     }
     val promptFontSize = when {
+        windowInfo.isWearOs -> 17.sp
         windowInfo.isSmallPhone -> 21.sp
         windowInfo.isTabletWidth -> 28.sp
         else -> 25.sp
@@ -271,12 +288,13 @@ private fun QuestionPromptStage(
         shadowElevation = LittleGeniusElevation.card,
         modifier = modifier
             .fillMaxWidth()
+            .platformFocusRing(colors.primary)
             .testTag("game_prompt_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(if (windowInfo.isSmallPhone || windowInfo.isCompactHeight) 14.dp else 18.dp),
+                .padding(if (windowInfo.isWearOs || windowInfo.isSmallPhone || windowInfo.isCompactHeight) 12.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -375,12 +393,14 @@ private fun GameOptionButton(
         else -> colors.primary.copy(alpha = 0.42f)
     }
     val minHeight = when {
+        windowInfo.isWearOs -> 58.dp
         windowInfo.isCompactHeight -> 68.dp
         windowInfo.isSmallPhone -> 72.dp
         windowInfo.isTabletWidth -> 92.dp
         else -> 84.dp
     }
     val labelSize = when {
+        windowInfo.isWearOs -> 18.sp
         windowInfo.isSmallPhone -> 23.sp
         windowInfo.isCompactHeight -> 24.sp
         windowInfo.isTabletWidth -> 30.sp
@@ -398,14 +418,15 @@ private fun GameOptionButton(
             .heightIn(min = minHeight)
             .scale(scale)
             .alpha(if (isHinted) 0.64f else 1f)
+            .platformFocusRing(borderColor, RoundedCornerShape(LittleGeniusRadii.button))
             .testTag("game_option_${option.id}")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = if (windowInfo.isSmallPhone) 14.dp else 20.dp,
-                    vertical = if (windowInfo.isCompactHeight) 10.dp else 14.dp
+                    horizontal = if (windowInfo.isWearOs) 10.dp else if (windowInfo.isSmallPhone) 14.dp else 20.dp,
+                    vertical = if (windowInfo.isWearOs) 8.dp else if (windowInfo.isCompactHeight) 10.dp else 14.dp
                 ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -415,17 +436,17 @@ private fun GameOptionButton(
                     shape = CircleShape,
                     color = option.swatchColor,
                     border = BorderStroke(2.dp, colors.outline),
-                    modifier = Modifier.size(if (windowInfo.isSmallPhone) 44.dp else 52.dp)
+                    modifier = Modifier.size(if (windowInfo.isWearOs) 34.dp else if (windowInfo.isSmallPhone) 44.dp else 52.dp)
                 ) {}
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(if (windowInfo.isWearOs) 10.dp else 14.dp))
             } else if (option.illustrationKey != null) {
                 CartoonIllustration(
                     illustrationKey = option.illustrationKey,
                     accentColor = colors.primary,
                     animateSubject = false,
-                    modifier = Modifier.size(if (windowInfo.isSmallPhone) 46.dp else 56.dp)
+                    modifier = Modifier.size(if (windowInfo.isWearOs) 36.dp else if (windowInfo.isSmallPhone) 46.dp else 56.dp)
                 )
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(if (windowInfo.isWearOs) 10.dp else 14.dp))
             }
 
             Column(
@@ -472,6 +493,8 @@ private fun GameOptionButton(
 @Composable
 private fun GameCelebrationContent(
     starsEarned: Int,
+    showTopBar: Boolean = false,
+    topBar: @Composable () -> Unit = {},
     onPlayAgain: () -> Unit,
     onBackToGames: () -> Unit,
     modifier: Modifier = Modifier
@@ -484,8 +507,11 @@ private fun GameCelebrationContent(
             .verticalScroll(rememberScrollState())
             .padding(windowInfo.horizontalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = if (showTopBar) Arrangement.spacedBy(10.dp) else Arrangement.Center
     ) {
+        if (showTopBar) {
+            topBar()
+        }
         Surface(
             shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
             color = colors.surface,
