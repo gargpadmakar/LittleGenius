@@ -558,7 +558,9 @@ private fun ThemeGridSection(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             rows.forEach { rowItems ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     rowItems.forEach { option ->
@@ -567,10 +569,12 @@ private fun ThemeGridSection(
                             isSelected = option == selectedTheme,
                             previewColors = appColorsFor(option, previewIsDark),
                             onClick = { onSelectTheme(option) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                     }
-                    if (rowItems.size < columns) {
+                    repeat(columns - rowItems.size) {
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }

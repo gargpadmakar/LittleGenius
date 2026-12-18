@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -33,11 +34,12 @@ import com.example.domain.model.LearningCategory
 import com.example.domain.model.LearningDashboardStats
 import com.example.domain.model.MascotMood
 import com.example.ui.components.BabyElephantMascot
-import com.example.ui.components.CartoonIllustration
 import com.example.ui.components.ConfettiAndStarsBurst
 import com.example.ui.components.MascotSpeechBanner
+import com.example.ui.components.PlayfulGridIconBadge
 import com.example.ui.components.ToddlerTopBar
 import com.example.ui.components.platformFocusRing
+import com.example.ui.components.playfulGridCardBackdrop
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -184,18 +186,6 @@ fun MyStarsScreen(
     }
 
     val columns = windowInfo.gamesGridColumns
-    val stickerMinHeight = when {
-        windowInfo.isWearOs -> 124.dp
-        windowInfo.isSmallPhone -> 146.dp
-        windowInfo.isTabletWidth -> 182.dp
-        else -> 164.dp
-    }
-    val stickerIconSize = when {
-        windowInfo.isWearOs -> 50.dp
-        windowInfo.isSmallPhone -> 64.dp
-        windowInfo.isTabletWidth -> 82.dp
-        else -> 72.dp
-    }
 
     Box(
         modifier = Modifier
@@ -215,20 +205,49 @@ fun MyStarsScreen(
                 onToggleVoice = onToggleVoice
             )
 
-            Box(
-                modifier = Modifier.fillMaxSize(),
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val gridGap = when {
+                    windowInfo.isWearOs -> 8.dp
+                    windowInfo.isSmallPhone -> 10.dp
+                    windowInfo.isTv || windowInfo.isXr -> 16.dp
+                    else -> 14.dp
+                }
+                val hPad = windowInfo.horizontalPadding
+                val containerWidth = maxWidth.coerceAtMost(windowInfo.maxReadableWidth)
+                val cellWidth = ((containerWidth - hPad * 2 - gridGap * (columns - 1)) / columns).coerceAtLeast(110.dp)
+                val stickerHeight = when {
+                    windowInfo.isWearOs -> 126.dp
+                    columns == 1 -> 146.dp
+                    windowInfo.isTv || windowInfo.isCar || windowInfo.isXr ->
+                        (cellWidth * 0.74f).coerceIn(170.dp, 202.dp)
+                    windowInfo.isCompactHeight ->
+                        (cellWidth * 0.80f).coerceIn(166.dp, 194.dp)
+                    columns == 2 ->
+                        (cellWidth * 1.10f).coerceIn(180.dp, 208.dp)
+                    else ->
+                        (cellWidth * 0.90f).coerceIn(180.dp, 212.dp)
+                }
+                val stickerIconSize = when {
+                    windowInfo.isWearOs -> 52.dp
+                    columns == 1 -> 64.dp
+                    else -> (cellWidth * 0.44f).coerceIn(66.dp, 88.dp)
+                }
+
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     contentPadding = PaddingValues(
-                        start = windowInfo.horizontalPadding,
-                        end = windowInfo.horizontalPadding,
+                        start = hPad,
+                        end = hPad,
                         top = if (windowInfo.isCompactHeight) 8.dp else 14.dp,
                         bottom = if (windowInfo.isCompactHeight) 8.dp else 14.dp
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gridGap),
+                    verticalArrangement = Arrangement.spacedBy(gridGap),
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = windowInfo.maxReadableWidth)
@@ -369,36 +388,55 @@ fun MyStarsScreen(
                                 }
                             },
                             shape = RoundedCornerShape(LittleGeniusRadii.card),
-                            color = if (sticker.unlocked) colors.surface else colors.surfaceElevated,
+                            color = if (sticker.unlocked) Color.Transparent else colors.surfaceElevated,
                             border = BorderStroke(
-                                2.dp,
-                                if (sticker.unlocked) sticker.color else colors.outline
+                                1.8.dp,
+                                if (sticker.unlocked) sticker.color.copy(alpha = 0.75f) else colors.outline
                             ),
                             shadowElevation = if (sticker.unlocked) LittleGeniusElevation.card else 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = stickerMinHeight)
+                                .height(stickerHeight)
                                 .scale(cardScale)
-                                .alpha(if (sticker.unlocked) 1f else 0.74f)
+                                .alpha(if (sticker.unlocked) 1f else 0.78f)
                                 .platformFocusRing(if (sticker.unlocked) sticker.color else colors.outline)
                                 .testTag("sticker_${sticker.id}")
                         ) {
                             Column(
-                                modifier = Modifier.padding(if (windowInfo.isWearOs) 10.dp else 14.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .then(
+                                        if (sticker.unlocked) {
+                                            Modifier.playfulGridCardBackdrop(
+                                                containerColor = colors.flashcardTint(sticker.color.copy(alpha = 0.16f), sticker.color),
+                                                accentColor = sticker.color
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .padding(
+                                        start = if (windowInfo.isWearOs) 8.dp else if (windowInfo.isSmallPhone) 10.dp else 12.dp,
+                                        end = if (windowInfo.isWearOs) 8.dp else if (windowInfo.isSmallPhone) 10.dp else 12.dp,
+                                        top = if (windowInfo.isWearOs) 8.dp else 11.dp,
+                                        bottom = if (windowInfo.isWearOs) 10.dp else 13.dp
+                                    ),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    CartoonIllustration(
+                                    PlayfulGridIconBadge(
                                         illustrationKey = sticker.illustrationKey,
                                         accentColor = sticker.color,
+                                        badgeSize = stickerIconSize,
                                         animateSubject = sticker.unlocked,
-                                        modifier = Modifier.size(stickerIconSize)
+                                        showSparkle = sticker.unlocked
                                     )
                                     if (!sticker.unlocked) {
                                         Surface(
                                             shape = RoundedCornerShape(50),
-                                            color = colors.surface.copy(alpha = 0.92f),
+                                            color = colors.surface.copy(alpha = 0.94f),
+                                            shadowElevation = 2.dp,
                                             modifier = Modifier.size(32.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
@@ -413,19 +451,34 @@ fun MyStarsScreen(
                                     }
                                 }
 
-                                Text(
-                                    text = sticker.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    text = if (sticker.unlocked) "Unlocked!" else sticker.requirementText,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (sticker.unlocked) sticker.color else colors.textSecondary,
-                                    textAlign = TextAlign.Center
-                                )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = sticker.title,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontSize = if (windowInfo.isWearOs) 13.sp else 16.sp
+                                        ),
+                                        color = colors.textPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (sticker.unlocked) "Unlocked!" else sticker.requirementText,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontSize = if (windowInfo.isWearOs) 11.sp else 13.sp,
+                                            lineHeight = if (windowInfo.isWearOs) 14.sp else 16.sp
+                                        ),
+                                        color = if (sticker.unlocked) sticker.color else colors.textSecondary,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }

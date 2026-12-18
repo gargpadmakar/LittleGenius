@@ -26,14 +26,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.MascotMood
@@ -715,3 +723,164 @@ fun FlashcardControlsBar(
         }
     }
 }
+
+/**
+ * Adds a vibrant storybook-style gradient, subtle ambient bubbles, and a tactile 3D bottom lip
+ * to learning grid cards (inspired by BYJU'S Early Learn tiles).
+ */
+@Composable
+fun Modifier.playfulGridCardBackdrop(
+    containerColor: Color,
+    accentColor: Color
+): Modifier {
+    val isDark = AppTheme.colors.isDark
+    val topColor = if (isDark) {
+        lerp(containerColor, AppTheme.colors.surfaceElevated, 0.28f)
+    } else {
+        lerp(containerColor, Color.White, 0.36f)
+    }
+    val bottomColor = lerp(containerColor, accentColor, if (isDark) 0.18f else 0.14f)
+    val bubbleTint = if (isDark) Color.White.copy(alpha = 0.045f) else Color.White.copy(alpha = 0.34f)
+    val accentBubble = accentColor.copy(alpha = if (isDark) 0.14f else 0.11f)
+    val lipTint = accentColor.copy(alpha = if (isDark) 0.38f else 0.26f)
+
+    return this.drawBehind {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(topColor, containerColor, bottomColor)
+            )
+        )
+        // Soft ambient decorative circles
+        drawCircle(
+            color = accentBubble,
+            radius = size.minDimension * 0.34f,
+            center = Offset(size.width * 0.88f, size.height * 0.14f)
+        )
+        drawCircle(
+            color = bubbleTint,
+            radius = size.minDimension * 0.24f,
+            center = Offset(size.width * 0.12f, size.height * 0.78f)
+        )
+        // Tactile bottom toy-button lip
+        val lipHeight = 4.dp.toPx()
+        drawRect(
+            color = lipTint,
+            topLeft = Offset(0f, size.height - lipHeight),
+            size = Size(size.width, lipHeight)
+        )
+    }
+}
+
+/**
+ * Glossy 3D squircle medallion pedestal that frames grid illustrations with an outer aura,
+ * crisp highlight sheen, and playful sparkle glint.
+ */
+@Composable
+fun PlayfulGridIconBadge(
+    illustrationKey: String,
+    accentColor: Color,
+    badgeSize: Dp,
+    modifier: Modifier = Modifier,
+    swatchColor: Color? = null,
+    animateSubject: Boolean = false,
+    showSparkle: Boolean = true
+) {
+    val colors = AppTheme.colors
+    val outerGlow = accentColor.copy(alpha = if (colors.isDark) 0.24f else 0.18f)
+    val cornerRadius = (badgeSize * 0.28f).coerceIn(14.dp, 26.dp)
+    val medallionTop = if (colors.isDark) {
+        lerp(colors.surfaceElevated, accentColor, 0.14f)
+    } else {
+        lerp(colors.surface, Color.White, 0.78f)
+    }
+    val medallionBottom = if (colors.isDark) {
+        lerp(colors.surface, accentColor, 0.24f)
+    } else {
+        lerp(colors.surface, accentColor, 0.14f)
+    }
+    val rimColor = if (colors.isDark) {
+        accentColor.copy(alpha = 0.45f)
+    } else {
+        Color.White.copy(alpha = 0.92f)
+    }
+
+    Box(
+        modifier = modifier.size(badgeSize),
+        contentAlignment = Alignment.Center
+    ) {
+        // Outer ambient halo ring
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRoundRect(
+                        color = outerGlow,
+                        topLeft = Offset(-3.dp.toPx(), -1.dp.toPx()),
+                        size = Size(size.width + 6.dp.toPx(), size.height + 6.dp.toPx()),
+                        cornerRadius = CornerRadius((cornerRadius + 4.dp).toPx())
+                    )
+                }
+        )
+
+        Surface(
+            shape = RoundedCornerShape(cornerRadius),
+            color = Color.Transparent,
+            border = BorderStroke(1.8.dp, rimColor),
+            shadowElevation = if (colors.isDark) 3.dp else 5.dp,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        // Base glossy radial/vertical gradient fill
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(medallionTop, medallionBottom)
+                            )
+                        )
+                        // Glossy upper glass sheen highlight
+                        drawOval(
+                            color = Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.56f),
+                            topLeft = Offset(size.width * 0.12f, size.height * 0.05f),
+                            size = Size(size.width * 0.76f, size.height * 0.34f)
+                        )
+                        // Subtle colored bottom cushion shadow
+                        drawOval(
+                            color = accentColor.copy(alpha = if (colors.isDark) 0.22f else 0.14f),
+                            topLeft = Offset(size.width * 0.20f, size.height * 0.76f),
+                            size = Size(size.width * 0.60f, size.height * 0.14f)
+                        )
+                        // Tiny 4-point sparkle glint
+                        if (showSparkle) {
+                            val sx = size.width * 0.84f
+                            val sy = size.height * 0.18f
+                            val sr = size.minDimension * 0.068f
+                            val sparklePath = Path().apply {
+                                moveTo(sx, sy - sr)
+                                quadraticTo(sx, sy, sx + sr, sy)
+                                quadraticTo(sx, sy, sx, sy + sr)
+                                quadraticTo(sx, sy, sx - sr, sy)
+                                quadraticTo(sx, sy, sx, sy - sr)
+                                close()
+                            }
+                            drawPath(
+                                path = sparklePath,
+                                color = accentColor.copy(alpha = 0.68f)
+                            )
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                CartoonIllustration(
+                    illustrationKey = illustrationKey,
+                    accentColor = accentColor,
+                    swatchColor = swatchColor,
+                    animateSubject = animateSubject,
+                    modifier = Modifier.fillMaxSize(0.84f)
+                )
+            }
+        }
+    }
+}
+

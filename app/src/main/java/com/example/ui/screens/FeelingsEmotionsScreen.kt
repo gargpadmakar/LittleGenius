@@ -545,6 +545,7 @@ private fun EmotionCheckInBoard(
     onSelectEmotion: (EmotionItem) -> Unit
 ) {
     val colors = AppTheme.colors
+    val windowInfo = rememberWindowAdaptiveInfo()
     Surface(
         shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
         color = colors.surface,
@@ -572,9 +573,17 @@ private fun EmotionCheckInBoard(
                 textAlign = TextAlign.Center
             )
 
-            emotions.chunked(2).forEach { pair ->
+            val emotionCols = when {
+                windowInfo.isWearOs -> 1
+                windowInfo.isWideLayout -> 4
+                windowInfo.useTwoPane -> 3
+                else -> 2
+            }
+            emotions.chunked(emotionCols).forEach { pair ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     pair.forEach { emotion ->
@@ -588,33 +597,47 @@ private fun EmotionCheckInBoard(
                             border = BorderStroke(if (picked) 2.5.dp else 1.5.dp, eAccent),
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .heightIn(min = 96.dp)
+                                .platformFocusRing(eAccent)
                                 .testTag("checkin_${emotion.id}")
                         ) {
                             Column(
-                                modifier = Modifier.padding(10.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .playfulGridCardBackdrop(
+                                    containerColor = if (picked) colors.highlightContainer else eFill,
+                                    accentColor = eAccent
+                                )
+                                .padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                CartoonIllustration(
+                                PlayfulGridIconBadge(
                                     illustrationKey = emotion.illustrationKey,
                                     accentColor = eAccent,
-                                    animateSubject = picked,
-                                    modifier = Modifier.size(54.dp)
+                                    badgeSize = if (windowInfo.isWearOs) 50.dp else 62.dp,
+                                    animateSubject = picked
                                 )
+                                Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = emotion.englishName,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.textPrimary,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = emotion.hindiName,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                    color = eAccent
+                                    color = eAccent,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
+                    }
+                    repeat(emotionCols - pair.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

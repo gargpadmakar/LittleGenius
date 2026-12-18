@@ -30,6 +30,12 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import com.example.ui.theme.*
 import kotlin.math.PI
 import kotlin.math.cos
@@ -52,6 +58,7 @@ fun CartoonIllustration(
     animateSubject: Boolean = true,
     tapPulseTrigger: Int = 0
 ) {
+    val textMeasurer = rememberTextMeasurer()
     if (!animateSubject && tapPulseTrigger == 0) {
         val resolvedSwatch = swatchColor ?: accentColor
         Canvas(modifier = modifier) {
@@ -61,7 +68,8 @@ fun CartoonIllustration(
                 animatedSwatch = resolvedSwatch,
                 swatchColor = swatchColor,
                 animationsActive = false,
-                phase = 0.5f
+                phase = 0.5f,
+                textMeasurer = textMeasurer
             )
         }
         return
@@ -194,7 +202,8 @@ fun CartoonIllustration(
                 animatedSwatch = animatedSwatch,
                 swatchColor = swatchColor,
                 animationsActive = animationsActive,
-                phase = phase
+                phase = phase,
+                textMeasurer = textMeasurer
             )
         }
     }
@@ -206,13 +215,14 @@ private fun DrawScope.drawCartoonSubject(
     animatedSwatch: Color,
     swatchColor: Color?,
     animationsActive: Boolean,
-    phase: Float
+    phase: Float,
+    textMeasurer: TextMeasurer
 ) {
             val w = size.width
             val h = size.height
             val cx = w / 2f
             val cy = h / 2f
-            val r = minOf(w, h) * 0.36f
+            val r = minOf(w, h) * 0.39f
 
             // Soft Montessori pastel clay backdrop & gentle floor shadow
             drawCircle(
@@ -300,6 +310,9 @@ private fun DrawScope.drawCartoonSubject(
                 "queen" -> drawCrown(cx, cy, r)
                 "body_hero" -> drawBodyHero(cx, cy, r)
                 "math_blocks" -> drawMathBlocks(cx, cy, r)
+                "english_abcd_hero" -> drawEnglishAbcdHero(cx, cy, r, textMeasurer)
+                "hindi_varnamala_hero" -> drawHindiVarnamalaHero(cx, cy, r, textMeasurer)
+                "first_words_hero" -> drawFirstWordsHero(cx, cy, r, textMeasurer)
 
                 else -> {
                     if (!drawExtendedIllustration(illustrationKey, cx, cy, r, animatedAccent, phase)) {
@@ -1013,4 +1026,227 @@ private fun DrawScope.drawMathBlocks(cx: Float, cy: Float, r: Float) {
     // Two happy dots on top block
     drawCircle(Color.White, r * 0.09f, Offset(cx - r * 0.48f, cy - r * 0.27f))
     drawCircle(Color.White, r * 0.09f, Offset(cx - r * 0.22f, cy - r * 0.27f))
+}
+
+private fun DrawScope.drawToyLetterBlock(
+    center: Offset,
+    blockSize: Float,
+    angleDeg: Float,
+    baseColor: Color,
+    glyph: String,
+    fontFamily: androidx.compose.ui.text.font.FontFamily,
+    glyphRatio: Float,
+    textMeasurer: TextMeasurer
+) {
+    val half = blockSize / 2f
+    val corner = CornerRadius(blockSize * 0.26f, blockSize * 0.26f)
+    rotate(degrees = angleDeg, pivot = center) {
+        // Soft drop shadow beneath toy block
+        drawRoundRect(
+            color = IllustrationInk.copy(alpha = 0.14f),
+            topLeft = Offset(center.x - half + blockSize * 0.04f, center.y - half + blockSize * 0.08f),
+            size = Size(blockSize, blockSize),
+            cornerRadius = corner
+        )
+        // 3D clay toy cube body
+        drawRoundRect(
+            brush = clayBrush(baseColor, center.x, center.y, half * 1.15f),
+            topLeft = Offset(center.x - half, center.y - half),
+            size = Size(blockSize, blockSize),
+            cornerRadius = corner
+        )
+        // Glossy inner border rim
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.55f),
+            topLeft = Offset(center.x - half + blockSize * 0.05f, center.y - half + blockSize * 0.05f),
+            size = Size(blockSize * 0.90f, blockSize * 0.90f),
+            cornerRadius = CornerRadius(blockSize * 0.21f, blockSize * 0.21f),
+            style = Stroke(width = (blockSize * 0.045f).coerceAtLeast(1.5f))
+        )
+        // Glossy upper specular oval
+        drawOval(
+            color = Color.White.copy(alpha = 0.30f),
+            topLeft = Offset(center.x - half * 0.65f, center.y - half * 0.78f),
+            size = Size(blockSize * 0.65f, blockSize * 0.26f)
+        )
+        val fontSizeSp = (blockSize * glyphRatio).toSp()
+        val shadowStyle = TextStyle(
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = fontSizeSp,
+            color = IllustrationInk.copy(alpha = 0.24f)
+        )
+        val textStyle = TextStyle(
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = fontSizeSp,
+            color = Color.White
+        )
+        val measured = textMeasurer.measure(text = glyph, style = textStyle)
+        val textPos = Offset(
+            x = center.x - measured.size.width / 2f,
+            y = center.y - measured.size.height / 2f
+        )
+        drawText(
+            textMeasurer = textMeasurer,
+            text = glyph,
+            topLeft = Offset(textPos.x + 1.2f, textPos.y + 2f),
+            style = shadowStyle
+        )
+        drawText(
+            textMeasurer = textMeasurer,
+            text = glyph,
+            topLeft = textPos,
+            style = textStyle
+        )
+    }
+}
+
+private fun DrawScope.drawEnglishAbcdHero(
+    cx: Float,
+    cy: Float,
+    r: Float,
+    textMeasurer: TextMeasurer
+) {
+    // 3 glossy alphabet blocks in a pyramid (B bottom-left, C bottom-right, A top-center)
+    // so every letter A, B, C is crisp and 100% readable
+    val blockSize = r * 0.84f
+    drawToyLetterBlock(
+        center = Offset(cx - r * 0.44f, cy + r * 0.34f),
+        blockSize = blockSize,
+        angleDeg = -8f,
+        baseColor = SkyBlueAccent,
+        glyph = "B",
+        fontFamily = FredokaFontFamily,
+        glyphRatio = 0.58f,
+        textMeasurer = textMeasurer
+    )
+    drawToyLetterBlock(
+        center = Offset(cx + r * 0.44f, cy + r * 0.34f),
+        blockSize = blockSize,
+        angleDeg = 8f,
+        baseColor = HoneyGold,
+        glyph = "C",
+        fontFamily = FredokaFontFamily,
+        glyphRatio = 0.58f,
+        textMeasurer = textMeasurer
+    )
+    drawToyLetterBlock(
+        center = Offset(cx, cy - r * 0.38f),
+        blockSize = r * 0.88f,
+        angleDeg = -3f,
+        baseColor = RoseBerryAccent,
+        glyph = "A",
+        fontFamily = FredokaFontFamily,
+        glyphRatio = 0.58f,
+        textMeasurer = textMeasurer
+    )
+    // Playful golden sparkle accents
+    drawCircle(HoneyGold, r * 0.08f, Offset(cx - r * 0.72f, cy - r * 0.56f))
+    drawCircle(MintAccent, r * 0.07f, Offset(cx + r * 0.74f, cy - r * 0.52f))
+}
+
+private fun DrawScope.drawHindiVarnamalaHero(
+    cx: Float,
+    cy: Float,
+    r: Float,
+    textMeasurer: TextMeasurer
+) {
+    // Vibrant two-slate Devanagari learning blocks showing unmistakably clear "अ" and "क"
+    val slateSize = r * 0.94f
+    drawToyLetterBlock(
+        center = Offset(cx + r * 0.38f, cy + r * 0.24f),
+        blockSize = slateSize,
+        angleDeg = 7f,
+        baseColor = Color(0xFF7B5CF5),
+        glyph = "क",
+        fontFamily = DevanagariFontFamily,
+        glyphRatio = 0.54f,
+        textMeasurer = textMeasurer
+    )
+    drawToyLetterBlock(
+        center = Offset(cx - r * 0.38f, cy - r * 0.22f),
+        blockSize = slateSize,
+        angleDeg = -7f,
+        baseColor = Color(0xFFFF7A3B),
+        glyph = "अ",
+        fontFamily = DevanagariFontFamily,
+        glyphRatio = 0.54f,
+        textMeasurer = textMeasurer
+    )
+    // Decorative jewel accents
+    drawCircle(HoneyGold, r * 0.09f, Offset(cx + r * 0.62f, cy - r * 0.58f))
+    drawCircle(MintAccent, r * 0.08f, Offset(cx - r * 0.66f, cy + r * 0.60f))
+}
+
+private fun DrawScope.drawFirstWordsHero(
+    cx: Float,
+    cy: Float,
+    r: Float,
+    textMeasurer: TextMeasurer
+) {
+    // Playful dual comic speech bubbles with friendly "Hi!" & smiling star-chat accent
+    val secondaryBubbleTop = Offset(cx - r * 0.04f, cy - r * 0.08f)
+    drawRoundRect(
+        brush = clayBrush(HoneyGold, cx + r * 0.34f, cy + r * 0.28f, r),
+        topLeft = secondaryBubbleTop,
+        size = Size(r * 0.88f, r * 0.68f),
+        cornerRadius = CornerRadius(r * 0.26f, r * 0.26f)
+    )
+    // Tail on gold bubble
+    val goldTail = Path().apply {
+        moveTo(cx + r * 0.52f, cy + r * 0.54f)
+        lineTo(cx + r * 0.84f, cy + r * 0.78f)
+        lineTo(cx + r * 0.28f, cy + r * 0.58f)
+        close()
+    }
+    drawPath(goldTail, HoneyGold)
+    drawCuteEyesAndSmile(cx + r * 0.40f, cy + r * 0.24f, r * 0.14f, r * 0.048f)
+
+    // Front Mint/Teal word bubble with bold crisp "Hi!"
+    val mainW = r * 1.12f
+    val mainH = r * 0.82f
+    val mainTop = Offset(cx - r * 0.82f, cy - r * 0.74f)
+    drawRoundRect(
+        color = IllustrationInk.copy(alpha = 0.12f),
+        topLeft = Offset(mainTop.x + r * 0.03f, mainTop.y + r * 0.06f),
+        size = Size(mainW, mainH),
+        cornerRadius = CornerRadius(r * 0.30f, r * 0.30f)
+    )
+    drawRoundRect(
+        brush = clayBrush(MintAccent, mainTop.x + mainW / 2f, mainTop.y + mainH / 2f, r),
+        topLeft = mainTop,
+        size = Size(mainW, mainH),
+        cornerRadius = CornerRadius(r * 0.30f, r * 0.30f)
+    )
+    val mainTail = Path().apply {
+        moveTo(mainTop.x + r * 0.22f, mainTop.y + mainH - r * 0.08f)
+        lineTo(mainTop.x + r * 0.06f, mainTop.y + mainH + r * 0.24f)
+        lineTo(mainTop.x + r * 0.46f, mainTop.y + mainH - r * 0.06f)
+        close()
+    }
+    drawPath(mainTail, MintAccent)
+    val hiStyle = TextStyle(
+        fontFamily = FredokaFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = (r * 0.50f).toSp(),
+        color = Color.White
+    )
+    val hiMeasured = textMeasurer.measure("Hi!", style = hiStyle)
+    val hiCenter = Offset(
+        x = mainTop.x + (mainW - hiMeasured.size.width) / 2f,
+        y = mainTop.y + (mainH - hiMeasured.size.height) / 2f
+    )
+    drawText(
+        textMeasurer = textMeasurer,
+        text = "Hi!",
+        topLeft = Offset(hiCenter.x + 1f, hiCenter.y + 1.8f),
+        style = hiStyle.copy(color = IllustrationInk.copy(alpha = 0.22f))
+    )
+    drawText(
+        textMeasurer = textMeasurer,
+        text = "Hi!",
+        topLeft = hiCenter,
+        style = hiStyle
+    )
 }

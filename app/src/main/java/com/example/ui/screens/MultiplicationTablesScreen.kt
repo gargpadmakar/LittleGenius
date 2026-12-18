@@ -735,7 +735,9 @@ private fun TableGridRowsCard(
             )
             facts.chunked(2).forEachIndexed { rowIdx, pair ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     pair.forEach { fact ->
@@ -753,6 +755,7 @@ private fun TableGridRowsCard(
                             shadowElevation = if (isActive) LittleGeniusElevation.card else 0.dp,
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .heightIn(min = 54.dp)
                                 .testTag("table_row_${fact.multiplicand}")
                         ) {

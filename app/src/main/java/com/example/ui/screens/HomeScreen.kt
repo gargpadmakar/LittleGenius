@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,9 +44,10 @@ import com.example.domain.model.ContinueLearningInfo
 import com.example.domain.model.LearningCategory
 import com.example.domain.model.MascotMood
 import com.example.ui.components.BabyElephantMascot
-import com.example.ui.components.CartoonIllustration
+import com.example.ui.components.PlayfulGridIconBadge
 import com.example.ui.components.SoundWaveIndicator
 import com.example.ui.components.platformFocusRing
+import com.example.ui.components.playfulGridCardBackdrop
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -183,8 +185,8 @@ fun HomeScreen(
                 categoryId = LearningCategory.ENGLISH_ABCD.id,
                 title = "English ABCD",
                 subtitle = "A to Z Cards",
-                badge = "A a",
-                illustrationKey = "apple",
+                badge = "A–Z",
+                illustrationKey = "english_abcd_hero",
                 containerColor = colors.secondaryContainer,
                 accentColor = colors.secondary,
                 onClick = onOpenEnglishAbcd
@@ -194,8 +196,8 @@ fun HomeScreen(
                 categoryId = LearningCategory.HINDI_SWAR.id,
                 title = "Hindi वर्णमाला",
                 subtitle = "स्वर और व्यंजन",
-                badge = "अ क",
-                illustrationKey = "anar",
+                badge = "अ–ज्ञ",
+                illustrationKey = "hindi_varnamala_hero",
                 containerColor = colors.lavenderContainer,
                 accentColor = colors.lavender,
                 isHindi = true,
@@ -249,9 +251,9 @@ fun HomeScreen(
                 id = "first_words",
                 categoryId = LearningCategory.FIRST_WORDS.id,
                 title = "First Words",
-                subtitle = "Words, Actions & Sentences",
-                badge = "Words",
-                illustrationKey = "fw_action_jump",
+                subtitle = "Actions & Sentences",
+                badge = "34",
+                illustrationKey = "first_words_hero",
                 containerColor = colors.tertiaryContainer,
                 accentColor = colors.tertiary,
                 onClick = onOpenFirstWords
@@ -427,36 +429,53 @@ fun HomeScreen(
             )
         }
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
             contentAlignment = Alignment.TopCenter
         ) {
+            val gridGap = when {
+                windowInfo.isWearOs -> 8.dp
+                windowInfo.isSmallPhone -> 10.dp
+                windowInfo.isTv || windowInfo.isXr -> 16.dp
+                else -> 14.dp
+            }
+            val hStart = if (showCarRail) 18.dp else windowInfo.horizontalPadding
+            val hEnd = windowInfo.horizontalPadding
+            val containerWidth = maxWidth.coerceAtMost(windowInfo.maxReadableWidth)
+            val cellWidth = ((containerWidth - hStart - hEnd - gridGap * (columns - 1)) / columns).coerceAtLeast(110.dp)
+            val fontScaleBoost = LocalDensity.current.fontScale.coerceIn(1f, 1.45f)
+            val extraTextHeight = ((fontScaleBoost - 1f) * 44f).dp
+            val baseTileHeight = when {
+                windowInfo.isWearOs -> 124.dp
+                columns == 1 -> 146.dp
+                windowInfo.isTv || windowInfo.isCar || windowInfo.isXr ->
+                    (cellWidth * 0.76f).coerceIn(178.dp, 208.dp)
+                windowInfo.isCompactHeight ->
+                    (cellWidth * 0.84f).coerceIn(172.dp, 200.dp)
+                columns == 2 ->
+                    (cellWidth * 1.18f).coerceIn(192.dp, 222.dp)
+                else ->
+                    (cellWidth * 0.92f).coerceIn(190.dp, 222.dp)
+            }
+            val tileHeight = baseTileHeight + extraTextHeight
+            val tileIllustrationSize = when {
+                windowInfo.isWearOs -> 50.dp
+                columns == 1 -> 62.dp
+                else -> (cellWidth * 0.40f).coerceIn(60.dp, 86.dp)
+            }
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 contentPadding = PaddingValues(
-                    start = if (showCarRail) 18.dp else windowInfo.horizontalPadding,
-                    end = windowInfo.horizontalPadding,
+                    start = hStart,
+                    end = hEnd,
                     top = if (isCompactHero) AppSpacing.xs else AppSpacing.sm,
                     bottom = AppSpacing.md
                 ),
-                horizontalArrangement = Arrangement.spacedBy(
-                    when {
-                        windowInfo.isWearOs -> 8.dp
-                        windowInfo.isSmallPhone -> 10.dp
-                        windowInfo.isTv || windowInfo.isXr -> 16.dp
-                        else -> 14.dp
-                    }
-                ),
-                verticalArrangement = Arrangement.spacedBy(
-                    when {
-                        windowInfo.isWearOs -> 8.dp
-                        windowInfo.isSmallPhone -> 10.dp
-                        windowInfo.isTv || windowInfo.isXr -> 16.dp
-                        else -> 14.dp
-                    }
-                ),
+                horizontalArrangement = Arrangement.spacedBy(gridGap),
+                verticalArrangement = Arrangement.spacedBy(gridGap),
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = windowInfo.maxReadableWidth)
@@ -585,7 +604,9 @@ fun HomeScreen(
                         windowInfo.useTwoPane -> {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Max)
                             ) {
                                 quickShortcuts.forEach { shortcut ->
                                     QuickShortcutCard(
@@ -593,7 +614,9 @@ fun HomeScreen(
                                         compact = false,
                                         isCompactHero = isCompactHero,
                                         audioEngine = audioEngine,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
                                     )
                                 }
                             }
@@ -606,7 +629,9 @@ fun HomeScreen(
                                 quickShortcuts.chunked(2).forEach { pair ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Max)
                                     ) {
                                         pair.forEach { shortcut ->
                                             QuickShortcutCard(
@@ -614,7 +639,9 @@ fun HomeScreen(
                                                 compact = true,
                                                 isCompactHero = isCompactHero,
                                                 audioEngine = audioEngine,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
                                             )
                                         }
                                         if (pair.size == 1) {
@@ -675,6 +702,7 @@ fun HomeScreen(
                             subtitle = resolvedSubtitle,
                             badge = tile.badge,
                             illustrationKey = tile.illustrationKey,
+                            illustrationSize = tileIllustrationSize,
                             containerColor = tile.containerColor,
                             accentColor = tile.accentColor,
                             isHindi = tile.isHindi,
@@ -685,16 +713,7 @@ fun HomeScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(
-                                    min = when {
-                                        windowInfo.isWearOs -> 118.dp
-                                        windowInfo.isSmallPhone -> 150.dp
-                                        windowInfo.isCar -> 174.dp
-                                        windowInfo.isTv || windowInfo.isXr -> 162.dp
-                                        windowInfo.isTabletWidth -> 192.dp
-                                        else -> 178.dp
-                                    }
-                                ),
+                                .height(tileHeight),
                             testTag = "home_tile_${tile.id}"
                         )
                     }
@@ -1382,6 +1401,7 @@ private fun MontessoriTileCard(
     subtitle: String,
     badge: String,
     illustrationKey: String,
+    illustrationSize: androidx.compose.ui.unit.Dp,
     containerColor: Color,
     accentColor: Color,
     isHindi: Boolean,
@@ -1395,88 +1415,97 @@ private fun MontessoriTileCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(LittleGeniusRadii.card),
-        color = containerColor,
-        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.42f)),
+        color = Color.Transparent,
+        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.48f)),
         shadowElevation = LittleGeniusElevation.card,
         modifier = modifier
             .platformFocusRing(accentColor)
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(if (windowInfo.isWearOs) 10.dp else if (windowInfo.isSmallPhone) 12.dp else 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                CartoonIllustration(
-                    illustrationKey = illustrationKey,
-                    accentColor = accentColor,
-                    animateSubject = false,
-                    modifier = Modifier.size(
-                        when {
-                            windowInfo.isWearOs -> 54.dp
-                            windowInfo.isSmallPhone -> 68.dp
-                            windowInfo.isCar -> 78.dp
-                            windowInfo.isTv || windowInfo.isXr -> 72.dp
-                            windowInfo.isTabletWidth -> 86.dp
-                            else -> 76.dp
-                        }
-                    )
+                .playfulGridCardBackdrop(containerColor = containerColor, accentColor = accentColor)
+                .padding(
+                    start = if (windowInfo.isWearOs) 8.dp else if (windowInfo.isSmallPhone) 10.dp else 12.dp,
+                    end = if (windowInfo.isWearOs) 8.dp else if (windowInfo.isSmallPhone) 10.dp else 12.dp,
+                    top = if (windowInfo.isWearOs) 8.dp else 11.dp,
+                    bottom = if (windowInfo.isWearOs) 10.dp else 13.dp
                 )
-                if (badge.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.surface.copy(alpha = 0.92f),
-                        modifier = Modifier.align(Alignment.TopStart)
-                    ) {
-                        Text(
-                            text = badge,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = if (isHindi) DevanagariFontFamily else FredokaFontFamily,
-                                fontSize = if (windowInfo.isWearOs) 10.sp else 12.sp
-                            ),
-                            color = accentColor,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
+        ) {
+            if (badge.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = accentColor,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = if (isHindi) DevanagariFontFamily else FredokaFontFamily,
+                            fontSize = if (windowInfo.isWearOs) 9.sp else 11.sp
+                        ),
+                        color = colors.contrastContentOn(accentColor),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
             Column(
+                modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = if (isHindi) DevanagariFontFamily else FredokaFontFamily,
-                        fontSize = when {
-                            windowInfo.isWearOs -> 14.sp
-                            compactCard -> 16.sp
-                            windowInfo.isCar -> 19.sp
-                            else -> 18.sp
-                        }
-                    ),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
+                PlayfulGridIconBadge(
+                    illustrationKey = illustrationKey,
+                    accentColor = accentColor,
+                    badgeSize = illustrationSize,
+                    animateSubject = false,
+                    modifier = Modifier.padding(top = if (badge.isNotEmpty() && !windowInfo.isWearOs) 10.dp else 0.dp)
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = if (isHindi) DevanagariFontFamily else NunitoFontFamily,
-                        fontSize = if (windowInfo.isWearOs) 12.sp else 14.sp
-                    ),
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
-                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    val titleSize = when {
+                        windowInfo.isWearOs -> 13.sp
+                        compactCard -> 15.sp
+                        windowInfo.isCar -> 18.sp
+                        else -> 16.sp
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = if (isHindi) DevanagariFontFamily else FredokaFontFamily,
+                            fontSize = titleSize,
+                            lineHeight = titleSize * 1.16f
+                        ),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = if (windowInfo.isWearOs) 1 else 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = if (isHindi) DevanagariFontFamily else NunitoFontFamily,
+                            fontSize = if (windowInfo.isWearOs) 11.sp else 13.sp,
+                            lineHeight = if (windowInfo.isWearOs) 14.sp else 16.sp
+                        ),
+                        color = colors.textSecondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -1496,27 +1525,28 @@ private fun MontessoriWideCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(LittleGeniusRadii.card),
-        color = containerColor,
-        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.42f)),
+        color = Color.Transparent,
+        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.48f)),
         shadowElevation = LittleGeniusElevation.card,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 104.dp)
+            .heightIn(min = 108.dp)
             .platformFocusRing(accentColor)
             .testTag(testTag)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .playfulGridCardBackdrop(containerColor = containerColor, accentColor = accentColor)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            CartoonIllustration(
+            PlayfulGridIconBadge(
                 illustrationKey = illustrationKey,
                 accentColor = accentColor,
-                animateSubject = false,
-                modifier = Modifier.size(74.dp)
+                badgeSize = 72.dp,
+                animateSubject = false
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1532,7 +1562,8 @@ private fun MontessoriWideCard(
             }
             Surface(
                 shape = CircleShape,
-                color = colors.surface.copy(alpha = 0.88f),
+                color = colors.surface.copy(alpha = 0.92f),
+                shadowElevation = 2.dp,
                 modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {

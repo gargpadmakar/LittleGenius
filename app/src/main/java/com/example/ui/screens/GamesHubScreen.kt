@@ -20,15 +20,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
 import com.example.domain.model.GameType
 import com.example.domain.model.MascotMood
-import com.example.ui.components.CartoonIllustration
 import com.example.ui.components.MascotSpeechBanner
+import com.example.ui.components.PlayfulGridIconBadge
 import com.example.ui.components.ToddlerTopBar
 import com.example.ui.components.platformFocusRing
+import com.example.ui.components.playfulGridCardBackdrop
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -70,23 +72,6 @@ fun GamesHubScreen(
     }
 
     val columns = windowInfo.gamesGridColumns
-    val tileMinHeight = when {
-        windowInfo.isWearOs -> 122.dp
-        windowInfo.isCar -> 170.dp
-        windowInfo.isTv || windowInfo.isXr -> 160.dp
-        windowInfo.isCompactHeight -> 148.dp
-        windowInfo.isSmallPhone -> 158.dp
-        windowInfo.isTabletWidth -> 196.dp
-        else -> 178.dp
-    }
-    val illustrationSize = when {
-        windowInfo.isWearOs -> 50.dp
-        windowInfo.isSmallPhone -> 64.dp
-        windowInfo.isCar -> 78.dp
-        windowInfo.isTv || windowInfo.isXr -> 72.dp
-        windowInfo.isTabletWidth -> 86.dp
-        else -> 76.dp
-    }
 
     Column(
         modifier = Modifier
@@ -106,20 +91,49 @@ fun GamesHubScreen(
             onStarsClick = onOpenStars
         )
 
-        Box(
-            modifier = Modifier.fillMaxSize(),
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
             contentAlignment = Alignment.TopCenter
         ) {
+            val gridGap = when {
+                windowInfo.isWearOs -> 8.dp
+                windowInfo.isSmallPhone -> 10.dp
+                windowInfo.isTv || windowInfo.isXr -> 16.dp
+                else -> 14.dp
+            }
+            val hPad = windowInfo.horizontalPadding
+            val containerWidth = maxWidth.coerceAtMost(windowInfo.maxReadableWidth)
+            val cellWidth = ((containerWidth - hPad * 2 - gridGap * (columns - 1)) / columns).coerceAtLeast(110.dp)
+            val tileHeight = when {
+                windowInfo.isWearOs -> 124.dp
+                columns == 1 -> 144.dp
+                windowInfo.isTv || windowInfo.isCar || windowInfo.isXr ->
+                    (cellWidth * 0.74f).coerceIn(170.dp, 202.dp)
+                windowInfo.isCompactHeight ->
+                    (cellWidth * 0.80f).coerceIn(166.dp, 194.dp)
+                columns == 2 ->
+                    (cellWidth * 1.12f).coerceIn(180.dp, 210.dp)
+                else ->
+                    (cellWidth * 0.90f).coerceIn(182.dp, 214.dp)
+            }
+            val illustrationSize = when {
+                windowInfo.isWearOs -> 52.dp
+                columns == 1 -> 64.dp
+                else -> (cellWidth * 0.44f).coerceIn(66.dp, 90.dp)
+            }
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 contentPadding = PaddingValues(
-                    start = windowInfo.horizontalPadding,
-                    end = windowInfo.horizontalPadding,
+                    start = hPad,
+                    end = hPad,
                     top = if (windowInfo.isCompactHeight) 8.dp else 14.dp,
                     bottom = if (windowInfo.isCompactHeight) 8.dp else 14.dp
                 ),
-                horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
-                verticalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 10.dp else 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(gridGap),
+                verticalArrangement = Arrangement.spacedBy(gridGap),
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = windowInfo.maxReadableWidth)
@@ -157,12 +171,12 @@ fun GamesHubScreen(
                             onSelectGame(item.gameType)
                         },
                         shape = RoundedCornerShape(LittleGeniusRadii.card),
-                        color = item.containerColor,
-                        border = BorderStroke(1.5.dp, item.accentColor.copy(alpha = 0.42f)),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.5.dp, item.accentColor.copy(alpha = 0.48f)),
                         shadowElevation = LittleGeniusElevation.card,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = tileMinHeight)
+                            .height(tileHeight)
                             .scale(scale)
                             .platformFocusRing(item.accentColor)
                             .testTag("game_card_${item.gameType.id}")
@@ -170,31 +184,57 @@ fun GamesHubScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(if (windowInfo.isWearOs) 10.dp else if (windowInfo.isSmallPhone) 12.dp else 16.dp),
+                                .playfulGridCardBackdrop(containerColor = item.containerColor, accentColor = item.accentColor)
+                                .padding(
+                                    start = if (windowInfo.isWearOs) 8.dp else if (windowInfo.isSmallPhone) 10.dp else 12.dp,
+                                    end = if (windowInfo.isWearOs) 8.dp else if (windowInfo.isSmallPhone) 10.dp else 12.dp,
+                                    top = if (windowInfo.isWearOs) 8.dp else 11.dp,
+                                    bottom = if (windowInfo.isWearOs) 10.dp else 13.dp
+                                ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            CartoonIllustration(
+                            PlayfulGridIconBadge(
                                 illustrationKey = item.illustrationKey,
                                 accentColor = item.accentColor,
+                                badgeSize = illustrationSize,
                                 swatchColor = if (item.gameType == GameType.IDENTIFY_COLOR) colors.berry else null,
-                                modifier = Modifier.size(illustrationSize)
+                                animateSubject = false
                             )
-                            Text(
-                                text = item.gameType.title,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = if (windowInfo.isSmallPhone) 17.sp else 20.sp
-                                ),
-                                color = colors.textPrimary,
-                                textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = item.gameType.subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.textSecondary,
-                                textAlign = TextAlign.Center
-                            )
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                val titleSize = when {
+                                    windowInfo.isWearOs -> 14.sp
+                                    windowInfo.isSmallPhone -> 16.sp
+                                    else -> 18.sp
+                                }
+                                Text(
+                                    text = item.gameType.title,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontSize = titleSize,
+                                        lineHeight = titleSize * 1.18f
+                                    ),
+                                    color = colors.textPrimary,
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = item.gameType.subtitle,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontSize = if (windowInfo.isWearOs) 11.sp else 13.sp,
+                                        lineHeight = if (windowInfo.isWearOs) 14.sp else 16.sp
+                                    ),
+                                    color = colors.textSecondary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }

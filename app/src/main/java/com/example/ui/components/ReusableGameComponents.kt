@@ -27,9 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -212,21 +214,25 @@ fun ReusableListenCard(
                 modifier = Modifier.size(if (windowInfo.isSmallPhone) 118.dp else 148.dp)
             )
 
+            val englishTitleSize = if (windowInfo.isSmallPhone) 24.sp else 30.sp
             Text(
                 text = englishTitle,
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = if (windowInfo.isSmallPhone) 26.sp else 32.sp
+                    fontSize = englishTitleSize,
+                    lineHeight = englishTitleSize * 1.22f
                 ),
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
 
             if (hindiTitle.isNotBlank()) {
+                val hindiTitleSize = if (windowInfo.isSmallPhone) 20.sp else 24.sp
                 Text(
                     text = hindiTitle,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = DevanagariFontFamily,
-                        fontSize = if (windowInfo.isSmallPhone) 20.sp else 24.sp
+                        fontSize = hindiTitleSize,
+                        lineHeight = hindiTitleSize * 1.40f
                     ),
                     color = cardAccent,
                     fontWeight = FontWeight.Bold,
@@ -237,17 +243,17 @@ fun ReusableListenCard(
             if (subtitle.isNotBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center
                 )
             }
 
-            if (windowInfo.isUltraCompact) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            val fontScale = LocalDensity.current.fontScale
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackAudioButtons = windowInfo.isUltraCompact || maxWidth < 330.dp || fontScale > 1.2f
+                val btnTextSize = if (windowInfo.isSmallPhone || maxWidth < 360.dp) 14.sp else 16.sp
+                val englishBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                     Surface(
                         onClick = {
                             tapCount++
@@ -256,13 +262,12 @@ fun ReusableListenCard(
                         },
                         shape = RoundedCornerShape(LittleGeniusRadii.button),
                         color = cardAccent,
-                        modifier = Modifier
-                            .fillMaxWidth()
+                        modifier = btnModifier
                             .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
                             .testTag("${testTagPrefix}_listen_english")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -271,115 +276,78 @@ fun ReusableListenCard(
                             } else {
                                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear English", tint = buttonContent)
                             }
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(5.dp))
                             Text(
                                 text = "English Audio",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = btnTextSize,
+                                    lineHeight = btnTextSize * 1.25f
+                                ),
                                 color = buttonContent,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        }
-                    }
-
-                    if (spokenHindi.isNotBlank()) {
-                        Surface(
-                            onClick = {
-                                tapCount++
-                                audioEngine.playTap()
-                                audioEngine.speakHindiAlwaysIfVoiceOn(spokenHindi)
-                            },
-                            shape = RoundedCornerShape(LittleGeniusRadii.button),
-                            color = colors.surface,
-                            border = BorderStroke(1.5.dp, colors.secondary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
-                                .testTag("${testTagPrefix}_listen_hindi")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Hindi", tint = colors.secondary)
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "हिन्दी सुनें",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
                         }
                     }
                 }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                val hindiBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                     Surface(
                         onClick = {
                             tapCount++
                             audioEngine.playTap()
-                            audioEngine.speakEnglish(spokenEnglish)
+                            audioEngine.speakHindiAlwaysIfVoiceOn(spokenHindi)
                         },
                         shape = RoundedCornerShape(LittleGeniusRadii.button),
-                        color = cardAccent,
-                        modifier = Modifier
-                            .weight(1f)
+                        color = colors.surface,
+                        border = BorderStroke(1.5.dp, colors.secondary),
+                        modifier = btnModifier
                             .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
-                            .testTag("${testTagPrefix}_listen_english")
+                            .testTag("${testTagPrefix}_listen_hindi")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (isSpeaking) {
-                                SoundWaveIndicator(isPlaying = true, color = buttonContent)
-                            } else {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear English", tint = buttonContent)
-                            }
-                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Hindi", tint = colors.secondary)
+                            Spacer(Modifier.width(5.dp))
                             Text(
-                                text = "English Audio",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = buttonContent,
-                                textAlign = TextAlign.Center
+                                text = "हिन्दी सुनें",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = DevanagariFontFamily,
+                                    fontSize = btnTextSize,
+                                    lineHeight = btnTextSize * 1.35f
+                                ),
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+                }
 
-                    if (spokenHindi.isNotBlank()) {
-                        Surface(
-                            onClick = {
-                                tapCount++
-                                audioEngine.playTap()
-                                audioEngine.speakHindiAlwaysIfVoiceOn(spokenHindi)
-                            },
-                            shape = RoundedCornerShape(LittleGeniusRadii.button),
-                            color = colors.surface,
-                            border = BorderStroke(1.5.dp, colors.secondary),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
-                                .testTag("${testTagPrefix}_listen_hindi")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Hindi", tint = colors.secondary)
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "हिन्दी सुनें",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                                    color = colors.textPrimary,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                if (stackAudioButtons) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        englishBtn(Modifier.fillMaxWidth())
+                        if (spokenHindi.isNotBlank()) {
+                            hindiBtn(Modifier.fillMaxWidth())
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        englishBtn(Modifier.weight(1f))
+                        if (spokenHindi.isNotBlank()) {
+                            hindiBtn(Modifier.weight(1f))
                         }
                     }
                 }
@@ -915,110 +883,145 @@ fun ReusableMemoryMatchBoard(
                 textAlign = TextAlign.Center
             )
 
-            Row(
+            val minRowHeight = if (windowInfo.isWearOs) 72.dp else if (windowInfo.isSmallPhone) 96.dp else 108.dp
+            val rowCount = maxOf(picTiles.size, lblTiles.size)
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isWearOs) 8.dp else 12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Pictures column
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    picTiles.forEach { tile ->
-                        val matched = tile.pairId in matchedIds
-                        val selected = tile.uniqueKey == selectedPicKey
-                        val accent = colors.flashcardAccent(tile.accentColor)
-                        Surface(
-                            onClick = {
-                                if (!matched) {
-                                    audioEngine.playTap()
-                                    selectedPicKey = tile.uniqueKey
-                                }
-                            },
-                            shape = RoundedCornerShape(LittleGeniusRadii.card),
-                            color = when {
-                                matched -> colors.successContainer
-                                selected -> colors.highlightContainer
-                                else -> colors.flashcardTint(tile.cardColor, tile.accentColor)
-                            },
-                            border = BorderStroke(
-                                2.dp,
-                                when {
-                                    matched -> colors.success
-                                    selected -> colors.highlight
-                                    else -> accent.copy(alpha = 0.5f)
-                                }
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = if (windowInfo.isWearOs) 60.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
-                                .platformFocusRing(accent)
-                                .testTag("${testTagPrefix}_match_pic_${tile.pairId}")
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(if (windowInfo.isWearOs) 6.dp else 8.dp)) {
-                                if (tile.illustrationKey != null) {
-                                    CartoonIllustration(
-                                        illustrationKey = tile.illustrationKey,
-                                        accentColor = accent,
-                                        animateSubject = false,
-                                        modifier = Modifier.size(if (windowInfo.isWearOs) 42.dp else if (windowInfo.isSmallPhone) 54.dp else 64.dp)
-                                    )
+                for (rowIdx in 0 until rowCount) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isWearOs) 8.dp else 12.dp)
+                    ) {
+                        val pTile = picTiles.getOrNull(rowIdx)
+                        if (pTile != null) {
+                            val matched = pTile.pairId in matchedIds
+                            val selected = pTile.uniqueKey == selectedPicKey
+                            val accent = colors.flashcardAccent(pTile.accentColor)
+                            Surface(
+                                onClick = {
+                                    if (!matched) {
+                                        audioEngine.playTap()
+                                        selectedPicKey = pTile.uniqueKey
+                                    }
+                                },
+                                shape = RoundedCornerShape(LittleGeniusRadii.card),
+                                color = when {
+                                    matched -> colors.successContainer
+                                    selected -> colors.highlightContainer
+                                    else -> colors.flashcardTint(pTile.cardColor, pTile.accentColor)
+                                },
+                                border = BorderStroke(
+                                    2.dp,
+                                    when {
+                                        matched -> colors.success
+                                        selected -> colors.highlight
+                                        else -> accent.copy(alpha = 0.5f)
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .heightIn(min = minRowHeight)
+                                    .platformFocusRing(accent)
+                                    .testTag("${testTagPrefix}_match_pic_${pTile.pairId}")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(if (windowInfo.isWearOs) 6.dp else 8.dp)
+                                ) {
+                                    if (pTile.illustrationKey != null) {
+                                        CartoonIllustration(
+                                            illustrationKey = pTile.illustrationKey,
+                                            accentColor = accent,
+                                            animateSubject = false,
+                                            modifier = Modifier.size(if (windowInfo.isWearOs) 42.dp else if (windowInfo.isSmallPhone) 54.dp else 64.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                // Names column
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    lblTiles.forEach { tile ->
-                        val matched = tile.pairId in matchedIds
-                        val selected = tile.uniqueKey == selectedLblKey
-                        Surface(
-                            onClick = {
-                                if (!matched) {
-                                    audioEngine.playTap()
-                                    audioEngine.speakEnglish(tile.label)
-                                    selectedLblKey = tile.uniqueKey
-                                }
-                            },
-                            shape = RoundedCornerShape(LittleGeniusRadii.card),
-                            color = when {
-                                matched -> colors.successContainer
-                                selected -> colors.highlightContainer
-                                else -> colors.surfaceElevated
-                            },
-                            border = BorderStroke(
-                                2.dp,
-                                when {
-                                    matched -> colors.success
-                                    selected -> colors.highlight
-                                    else -> colors.outline
-                                }
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = if (windowInfo.isWearOs) 60.dp else if (windowInfo.isSmallPhone) 82.dp else 94.dp)
-                                .platformFocusRing(colors.primary)
-                                .testTag("${testTagPrefix}_match_lbl_${tile.pairId}")
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(if (windowInfo.isWearOs) 6.dp else 8.dp)) {
-                                Text(
-                                    text = tile.label,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontSize = when {
-                                            windowInfo.isUltraCompact -> 12.sp
-                                            windowInfo.isSmallPhone -> 16.sp
-                                            else -> 19.sp
+                        val lTile = lblTiles.getOrNull(rowIdx)
+                        if (lTile != null) {
+                            val matched = lTile.pairId in matchedIds
+                            val selected = lTile.uniqueKey == selectedLblKey
+                            val lines = lTile.label.split("\n").filter { it.isNotBlank() }
+                            val engSize = when {
+                                windowInfo.isUltraCompact -> 12.sp
+                                windowInfo.isSmallPhone -> 15.sp
+                                else -> 17.sp
+                            }
+                            val hiSize = when {
+                                windowInfo.isUltraCompact -> 11.sp
+                                windowInfo.isSmallPhone -> 14.sp
+                                else -> 16.sp
+                            }
+                            Surface(
+                                onClick = {
+                                    if (!matched) {
+                                        audioEngine.playTap()
+                                        audioEngine.speakEnglish(lTile.label.replace("\n", " "))
+                                        selectedLblKey = lTile.uniqueKey
+                                    }
+                                },
+                                shape = RoundedCornerShape(LittleGeniusRadii.card),
+                                color = when {
+                                    matched -> colors.successContainer
+                                    selected -> colors.highlightContainer
+                                    else -> colors.surfaceElevated
+                                },
+                                border = BorderStroke(
+                                    2.dp,
+                                    when {
+                                        matched -> colors.success
+                                        selected -> colors.highlight
+                                        else -> colors.outline
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .heightIn(min = minRowHeight)
+                                    .platformFocusRing(colors.primary)
+                                    .testTag("${testTagPrefix}_match_lbl_${lTile.pairId}")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = if (windowInfo.isWearOs) 6.dp else 10.dp, vertical = 8.dp)
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = lines.firstOrNull().orEmpty(),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontSize = engSize,
+                                                lineHeight = engSize * 1.25f
+                                            ),
+                                            color = colors.textPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        if (lines.size > 1) {
+                                            Text(
+                                                text = lines[1],
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontFamily = DevanagariFontFamily,
+                                                    fontSize = hiSize,
+                                                    lineHeight = hiSize * 1.42f
+                                                ),
+                                                color = colors.primary,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center
+                                            )
                                         }
-                                    ),
-                                    color = colors.textPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center
-                                )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1135,9 +1138,12 @@ fun ReusableCategorySortingBoard(
             }
         }
 
-        buckets.chunked(2).forEach { rowBuckets ->
+        val bucketCols = if (windowInfo.useTwoPane) buckets.size.coerceIn(2, 4) else 2
+        buckets.chunked(bucketCols).forEach { rowBuckets ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 rowBuckets.forEach { bucket ->
@@ -1179,6 +1185,7 @@ fun ReusableCategorySortingBoard(
                         border = BorderStroke(2.dp, if (isWinner) colors.success else bAccent.copy(alpha = 0.55f)),
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .heightIn(min = 68.dp)
                             .testTag("${testTagPrefix}_sort_${bucket.id}")
                     ) {
@@ -1285,10 +1292,12 @@ fun ReusableRevisionDeck(
                     modifier = Modifier.size(if (windowInfo.isSmallPhone) 114.dp else 140.dp)
                 )
 
+                val revEngSize = if (windowInfo.isSmallPhone) 24.sp else 28.sp
                 Text(
                     text = item.englishTitle,
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = if (windowInfo.isSmallPhone) 24.sp else 28.sp
+                        fontSize = revEngSize,
+                        lineHeight = revEngSize * 1.22f
                     ),
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center
@@ -1296,7 +1305,10 @@ fun ReusableRevisionDeck(
                 if (item.hindiTitle.isNotBlank()) {
                     Text(
                         text = item.hindiTitle,
-                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = DevanagariFontFamily),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = DevanagariFontFamily,
+                            lineHeight = 30.sp
+                        ),
                         color = accent,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
@@ -1305,54 +1317,72 @@ fun ReusableRevisionDeck(
                 if (item.detailHint.isNotBlank()) {
                     Text(
                         text = item.detailHint,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            audioEngine.playTap()
-                            if (item.vehicleSfxKey != null) {
-                                audioEngine.playVehicleSound(item.vehicleSfxKey)
-                            } else {
-                                audioEngine.speakEnglish(item.spokenEnglish)
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 52.dp)
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Again")
-                        Spacer(Modifier.width(6.dp))
-                        Text("Hear Again")
+                val fontScale = LocalDensity.current.fontScale
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val stackRevBtns = windowInfo.isUltraCompact || maxWidth < 310.dp || fontScale > 1.25f
+                    val hearAgainBtn: @Composable (Modifier) -> Unit = { btnMod ->
+                        OutlinedButton(
+                            onClick = {
+                                audioEngine.playTap()
+                                if (item.vehicleSfxKey != null) {
+                                    audioEngine.playVehicleSound(item.vehicleSfxKey)
+                                } else {
+                                    audioEngine.speakEnglish(item.spokenEnglish)
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            modifier = btnMod.heightIn(min = 52.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Hear Again")
+                            Spacer(Modifier.width(5.dp))
+                            Text("Hear Again", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-
-                    BouncyPillButton(
-                        text = "I Know This!",
-                        icon = Icons.Rounded.Star,
-                        containerColor = accent,
-                        contentColor = colors.contrastContentOn(accent),
-                        onClick = {
-                            onMarkRevised(item.id, category)
-                            audioEngine.playStar()
-                            onCelebrateChange(true)
-                            onMascotFeedback("Awesome memory! ${item.englishTitle}!")
-                            audioEngine.speakEnglish("Awesome! ${item.englishTitle}!")
-                            scope.launch {
-                                delay(950L)
-                                onCelebrateChange(false)
-                                revIndex = (revIndex + 1) % orderedDeck.size
-                            }
-                        },
-                        modifier = Modifier.weight(1.15f),
-                        testTag = "${testTagPrefix}_revise_know_button"
-                    )
+                    val knowBtn: @Composable (Modifier) -> Unit = { btnMod ->
+                        BouncyPillButton(
+                            text = "I Know This!",
+                            icon = Icons.Rounded.Star,
+                            containerColor = accent,
+                            contentColor = colors.contrastContentOn(accent),
+                            onClick = {
+                                onMarkRevised(item.id, category)
+                                audioEngine.playStar()
+                                onCelebrateChange(true)
+                                onMascotFeedback("Awesome memory! ${item.englishTitle}!")
+                                audioEngine.speakEnglish("Awesome! ${item.englishTitle}!")
+                                scope.launch {
+                                    delay(950L)
+                                    onCelebrateChange(false)
+                                    revIndex = (revIndex + 1) % orderedDeck.size
+                                }
+                            },
+                            modifier = btnMod,
+                            testTag = "${testTagPrefix}_revise_know_button"
+                        )
+                    }
+                    if (stackRevBtns) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            hearAgainBtn(Modifier.fillMaxWidth())
+                            knowBtn(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            hearAgainBtn(Modifier.weight(1f))
+                            knowBtn(Modifier.weight(1.15f))
+                        }
+                    }
                 }
             }
         }

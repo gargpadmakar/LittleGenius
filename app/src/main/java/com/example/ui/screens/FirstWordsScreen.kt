@@ -16,9 +16,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -171,17 +173,20 @@ fun FirstWordsScreen(
                             border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
                             modifier = Modifier
                                 .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                                .platformFocusRing(colors.primary, RoundedCornerShape(50))
                                 .testTag("firstwords_tab_${tab.id}")
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 Text(
                                     text = tab.label,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MaterialTheme.typography.labelLarge.copy(lineHeight = 20.sp),
                                     color = if (selected) colors.onPrimary else colors.textPrimary,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -229,7 +234,7 @@ fun FirstWordsScreen(
                                         selectedCategory = null
                                         wordIndex = 0
                                     },
-                                    label = { Text("All") },
+                                    label = { Text("All", maxLines = 1, softWrap = false) },
                                     modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 )
                             }
@@ -241,7 +246,7 @@ fun FirstWordsScreen(
                                         selectedCategory = cat
                                         wordIndex = 0
                                     },
-                                    label = { Text(cat.label) },
+                                    label = { Text(cat.label, maxLines = 1, softWrap = false) },
                                     modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                                 )
                             }
@@ -284,28 +289,60 @@ fun FirstWordsScreen(
                                 }
                             }
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    audioEngine.playNext()
-                                    sentenceIndex = if (sentenceIndex > 0) sentenceIndex - 1 else sentences.lastIndex
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) { Text("← Prev Sentence") }
-                            FilledTonalButton(
-                                onClick = {
-                                    audioEngine.playNext()
-                                    sentenceIndex = (sentenceIndex + 1) % sentences.size
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) { Text("Next Sentence →") }
+                        val fontScale = LocalDensity.current.fontScale
+                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                            val stackNavBtns = windowInfo.isUltraCompact || maxWidth < 310.dp || fontScale > 1.25f
+                            val prevBtn: @Composable (Modifier) -> Unit = { btnMod ->
+                                OutlinedButton(
+                                    onClick = {
+                                        audioEngine.playNext()
+                                        sentenceIndex = if (sentenceIndex > 0) sentenceIndex - 1 else sentences.lastIndex
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = btnMod.heightIn(min = 48.dp)
+                                ) {
+                                    Text(
+                                        text = "← Prev Sentence",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            val nextBtn: @Composable (Modifier) -> Unit = { btnMod ->
+                                FilledTonalButton(
+                                    onClick = {
+                                        audioEngine.playNext()
+                                        sentenceIndex = (sentenceIndex + 1) % sentences.size
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = btnMod.heightIn(min = 48.dp)
+                                ) {
+                                    Text(
+                                        text = "Next Sentence →",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (stackNavBtns) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    prevBtn(Modifier.fillMaxWidth())
+                                    nextBtn(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    prevBtn(Modifier.weight(1f))
+                                    nextBtn(Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
 
@@ -377,30 +414,40 @@ private fun SentenceBuilderCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(fill)
-                .padding(18.dp),
+                .padding(if (windowInfo.isSmallPhone) 14.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             CartoonIllustration(
                 illustrationKey = sentence.illustrationKey,
                 accentColor = accent,
-                modifier = Modifier.size(116.dp)
+                modifier = Modifier.size(if (windowInfo.isWearOs) 76.dp else if (windowInfo.isSmallPhone) 96.dp else 116.dp)
             )
             Text(
                 text = "Tap the word tiles in order!",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.textSecondary
+                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 22.sp),
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center
             )
+            val fullSentenceSize = if (windowInfo.isWearOs) 18.sp else if (windowInfo.isSmallPhone) 21.sp else 24.sp
             Text(
                 text = sentence.fullSentence,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = fullSentenceSize,
+                    lineHeight = fullSentenceSize * 1.26f
+                ),
                 color = colors.textPrimary,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
+            val hindiSentSize = if (windowInfo.isWearOs) 15.sp else if (windowInfo.isSmallPhone) 17.sp else 19.sp
             Text(
                 text = sentence.hindiTranslation,
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = DevanagariFontFamily,
+                    fontSize = hindiSentSize,
+                    lineHeight = hindiSentSize * 1.44f
+                ),
                 color = accent,
                 textAlign = TextAlign.Center
             )
@@ -414,10 +461,14 @@ private fun SentenceBuilderCard(
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(12.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    val slotSize = if (windowInfo.isSmallPhone) 17.sp else 20.sp
                     Text(
                         text = if (builtPhrase.isBlank()) "Tap words below to build sentence..." else builtPhrase,
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = slotSize,
+                            lineHeight = slotSize * 1.30f
+                        ),
                         color = if (builtPhrase.isBlank()) colors.textSecondary else colors.textPrimary,
                         textAlign = TextAlign.Center
                     )
@@ -425,8 +476,8 @@ private fun SentenceBuilderCard(
             }
 
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 shuffledWords.forEachIndexed { tileIdx, (_, word) ->
@@ -462,9 +513,11 @@ private fun SentenceBuilderCard(
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                             Text(
                                 text = word,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.copy(lineHeight = 24.sp),
                                 color = colors.textPrimary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
