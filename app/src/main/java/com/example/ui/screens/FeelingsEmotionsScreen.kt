@@ -287,16 +287,24 @@ fun FeelingsEmotionsScreen(
                                             color = colors.textPrimary,
                                             textAlign = TextAlign.Center
                                         )
-                                        Text(
-                                            text = emotion.hindiName,
-                                            style = MaterialTheme.typography.headlineMedium.copy(
-                                                fontFamily = DevanagariFontFamily,
-                                                fontSize = 24.sp
-                                            ),
-                                            color = eAccent,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center
-                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = colors.surface.copy(alpha = 0.94f),
+                                            border = BorderStroke(1.25.dp, eAccent.copy(alpha = 0.40f))
+                                        ) {
+                                            Text(
+                                                text = emotion.hindiName,
+                                                style = MaterialTheme.typography.headlineMedium.copy(
+                                                    fontFamily = DevanagariFontFamily,
+                                                    fontSize = 23.sp,
+                                                    lineHeight = 32.sp
+                                                ),
+                                                color = colors.textPrimary,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                                            )
+                                        }
 
                                         Surface(
                                             shape = RoundedCornerShape(LittleGeniusRadii.card),
@@ -629,8 +637,12 @@ private fun EmotionCheckInBoard(
                                 )
                                 Text(
                                     text = emotion.hindiName,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                    color = eAccent,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 22.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = colors.textPrimary.copy(alpha = 0.90f),
                                     textAlign = TextAlign.Center
                                 )
                             }

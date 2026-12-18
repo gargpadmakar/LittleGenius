@@ -161,7 +161,8 @@ data class SmartRevisionQuestion(
     val optionTitles: List<String>,
     val optionSubtitles: List<String>,
     val optionIllustrations: List<String?>,
-    val gentleHint: String
+    val gentleHint: String,
+    val isHindiPrompt: Boolean = false
 )
 
 // --- 7. Achievement Garden ---

@@ -3,9 +3,12 @@ package com.example
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.example.audio.AudioEngine
 import com.example.audio.VoiceRecognitionHelper
 import com.example.data.curriculum.AdvancedCurriculumCatalog
+import com.example.data.curriculum.BodySafetyCatalog
 import com.example.data.curriculum.CurriculumCatalog
+import com.example.data.curriculum.ExtendedCurriculumCatalog
 import com.example.data.local.ItemProgressEntity
 import com.example.data.local.StoryProgressEntity
 import com.example.domain.model.AppThemeOption
@@ -27,11 +30,16 @@ import com.example.domain.usecase.DailyLearningJourneyUseCase
 import com.example.domain.usecase.SmartRevisionUseCase
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.AppSpacing
+import com.example.ui.theme.DevanagariFontFamily
 import com.example.ui.theme.DeviceFormFactor
+import com.example.ui.theme.FredokaFontFamily
 import com.example.ui.theme.LittleSunshineLightColors
+import com.example.ui.theme.NunitoFontFamily
 import com.example.ui.theme.WindowWidthTier
 import com.example.ui.theme.appColorsFor
 import com.example.ui.theme.computeWindowAdaptiveInfo
+import com.example.ui.theme.containsDevanagari
+import com.example.ui.theme.fontFamilyFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -774,5 +782,157 @@ class ExampleUnitTest {
         assertEquals(28.dp, xr.horizontalPadding)
         assertEquals(56.dp, xr.minTouchTarget)
         assertEquals(1100.dp, xr.maxReadableWidth)
+    }
+
+    @Test
+    fun `devanagari helper selects DevanagariFontFamily for pure and mixed Hindi strings`() {
+        assertTrue("हिन्दी अनुवाद".containsDevanagari())
+        assertTrue("1–20 & १–२०".containsDevanagari())
+        assertTrue("Hindi स्वर • अ – अनार".containsDevanagari())
+        assertFalse("English ABCD".containsDevanagari())
+
+        assertEquals(DevanagariFontFamily, fontFamilyFor("हिन्दी अनुवाद", FredokaFontFamily))
+        assertEquals(DevanagariFontFamily, fontFamilyFor("Hindi वर्णमाला", FredokaFontFamily))
+        assertEquals(NunitoFontFamily, fontFamilyFor("A to Z Cards", NunitoFontFamily))
+        assertEquals(FredokaFontFamily, fontFamilyFor("English ABCD", FredokaFontFamily))
+    }
+
+    @Test
+    fun `hindi translations across stories, vehicles, emotions, habits, and safety are clear and complete`() {
+        // Stories: no CJK period, fixed typos, complete Hindi pages & morals
+        AdvancedCurriculumCatalog.stories.forEach { story ->
+            assertTrue(story.hindiTitle.containsDevanagari())
+            assertTrue(story.hindiMoralLesson.containsDevanagari())
+            assertTrue(story.pages.isNotEmpty())
+            story.pages.forEach { page ->
+                assertTrue(page.hindiText.containsDevanagari())
+                assertTrue(page.spokenHindi.containsDevanagari())
+                assertFalse("Unexpected CJK period in story ${story.id}", page.hindiText.contains('。'))
+                assertFalse("Unexpected CJK period in spokenHindi ${story.id}", page.spokenHindi.contains('。'))
+                assertFalse("Expected भौंकने instead of भोंकने", page.hindiText.contains("भोंकने"))
+            }
+        }
+        val dogStory = AdvancedCurriculumCatalog.stories.first { it.id == "story_greedy_dog" }
+        assertTrue(dogStory.pages[1].hindiText.contains("परछाईं"))
+        assertTrue(dogStory.pages[2].hindiText.contains("भौंकने"))
+
+        // Vehicles & emotions: natural Hindi translations & full spoken phrases
+        val balloon = ExtendedCurriculumCatalog.vehicles.first { it.id == "veh_hot_air_balloon" }
+        assertEquals("गर्म हवा का गुब्बारा", balloon.hindiName)
+        assertFalse(balloon.hindiName.contains("हॉट एयर बलून"))
+        ExtendedCurriculumCatalog.vehicles.forEach { v ->
+            assertTrue(v.hindiName.containsDevanagari())
+            assertTrue(v.spokenHindi.containsDevanagari())
+        }
+
+        val proud = ExtendedCurriculumCatalog.emotions.first { it.id == "emo_proud" }
+        assertEquals("गर्व", proud.hindiName)
+        ExtendedCurriculumCatalog.emotions.forEach { e ->
+            assertTrue(e.hindiName.containsDevanagari())
+            assertTrue(e.spokenHindi.containsDevanagari())
+        }
+
+        // Daily habits & body safety: rich Hindi explanations and descriptions exposed in UI
+        ExtendedCurriculumCatalog.dailyActivitiesAndHabits.forEach { item ->
+            assertTrue(item.hindiTitle.containsDevanagari())
+            assertTrue(item.hindiExplanation.containsDevanagari())
+            assertTrue(item.spokenHindi.containsDevanagari())
+        }
+
+        BodySafetyCatalog.bodySafetyZones.forEach { zone ->
+            assertTrue(zone.hindiTitle.containsDevanagari())
+            assertTrue(zone.hindiSummary.containsDevanagari())
+            assertTrue(zone.spokenHindi.containsDevanagari())
+        }
+        BodySafetyCatalog.bodySafetyRules.forEach { rule ->
+            assertTrue(rule.hindiTitle.containsDevanagari())
+            assertTrue(rule.hindiDescription.containsDevanagari())
+            assertTrue(rule.spokenHindi.containsDevanagari())
+        }
+        BodySafetyCatalog.safeTouchScenarios.forEach { scenario ->
+            assertTrue(scenario.hindiTitle.containsDevanagari())
+            assertTrue(scenario.hindiSituation.containsDevanagari())
+            assertTrue(scenario.hindiActionAdvice.containsDevanagari())
+            assertTrue(scenario.spokenHindi.containsDevanagari())
+        }
+
+        // Maths object problems: explicit Hindi titles
+        AdvancedCurriculumCatalog.mathsOperationProblems.forEach { problem ->
+            assertTrue(problem.hindiTitle.containsDevanagari())
+        }
+
+        // Core catalogs: Hindi labels and warm spokenHindi phrases
+        CurriculumCatalog.hindiSwar.forEach { card ->
+            assertTrue(card.character.containsDevanagari())
+            assertTrue(card.word.containsDevanagari())
+            assertTrue(card.spokenHindi.containsDevanagari())
+        }
+        CurriculumCatalog.hindiVyanjan.forEach { card ->
+            assertTrue(card.character.containsDevanagari())
+            assertTrue(card.word.containsDevanagari())
+            assertTrue(card.spokenHindi.containsDevanagari())
+        }
+        CurriculumCatalog.fruitsAndVeggies.forEach { item ->
+            assertTrue(item.hindiTitle.containsDevanagari())
+            assertTrue(item.spokenHindi.containsDevanagari())
+        }
+        CurriculumCatalog.animalsAndBirds.forEach { item ->
+            assertTrue(item.hindiTitle.containsDevanagari())
+            assertTrue(item.spokenHindi.containsDevanagari())
+        }
+        CurriculumCatalog.colors.forEach { item ->
+            assertTrue(item.hindiTitle.containsDevanagari())
+            assertTrue(item.spokenHindi.containsDevanagari())
+        }
+        CurriculumCatalog.shapes.forEach { item ->
+            assertTrue(item.hindiTitle.containsDevanagari())
+            assertTrue(item.spokenHindi.containsDevanagari())
+        }
+    }
+
+    @Test
+    fun `hindi voice normalization, fallback transliteration, and recognition preserve devanagari`() {
+        val normalized = AudioEngine.normalizeHindiSpeechText("अः (खाली) • अनार — सेब!")
+        assertFalse(normalized.contains("•"))
+        assertFalse(normalized.contains("("))
+        assertFalse(normalized.contains("—"))
+        assertTrue(normalized.contains("अः"))
+        assertTrue(normalized.contains("अनार"))
+
+        val transliterated = AudioEngine.transliterateDevanagariFallback("अ से अनार")
+        assertTrue(transliterated.contains("a se anar", ignoreCase = true) || transliterated.contains("a se anaar", ignoreCase = true))
+
+        assertTrue(VoiceRecognitionHelper.matchesTargetWord("बिल्ली", listOf("बिल्ली")))
+        assertTrue(VoiceRecognitionHelper.matchesTargetWord("यह मेरी गेंद है", listOf("गेंद")))
+        assertTrue(VoiceRecognitionHelper.matchesTargetWord("आँखें", listOf("आँखें")))
+        assertFalse(VoiceRecognitionHelper.matchesTargetWord("गाड़ी", listOf("बिल्ली")))
+    }
+
+    @Test
+    fun `spoken hindi phrases across body parts, first words, varnamala, tracing, and smart revision are rich and natural`() {
+        CurriculumCatalog.allBodyParts.forEach { part ->
+            assertTrue(part.spokenHindi.containsDevanagari())
+            assertTrue("Expected multi-word Hindi phrase for ${part.id}", part.spokenHindi.contains(" "))
+        }
+        AdvancedCurriculumCatalog.firstWords.forEach { word ->
+            assertTrue(word.spokenHindi.containsDevanagari())
+            assertTrue("Expected multi-word Hindi phrase for ${word.id}", word.spokenHindi.contains(" "))
+        }
+        (CurriculumCatalog.hindiSwar + CurriculumCatalog.hindiVyanjan).forEach { card ->
+            if (card.word.contains("खाली")) {
+                assertTrue(card.spokenHindi.contains("खाली अक्षर"))
+            } else {
+                assertTrue(card.spokenHindi.contains("से"))
+            }
+        }
+        (AdvancedCurriculumCatalog.hindiSwarTraceItems + AdvancedCurriculumCatalog.hindiVyanjanTraceItems).forEach { trace ->
+            assertTrue(trace.spokenPrompt.containsDevanagari())
+        }
+        val questions = SmartRevisionUseCase().generateSmartRevisionSession(emptyMap(), questionCount = 25)
+        val hindiQuestions = questions.filter { it.category == LearningCategory.HINDI_SWAR }
+        hindiQuestions.forEach { q ->
+            assertTrue("Hindi revision question should flag isHindiPrompt", q.isHindiPrompt)
+            assertTrue(q.spokenPrompt.containsDevanagari())
+        }
     }
 }

@@ -534,18 +534,19 @@ private fun TopicHindiPill(
         onClick = onClick,
         shape = RoundedCornerShape(50),
         color = colors.surface.copy(alpha = 0.94f),
-        border = BorderStroke(1.5.dp, cardAccent.copy(alpha = 0.38f))
+        border = BorderStroke(1.5.dp, cardAccent.copy(alpha = 0.42f)),
+        modifier = Modifier.heightIn(min = 48.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                text = "Hindi: ${card.hindiTitle}",
+                text = "हिन्दी: ${card.hindiTitle}",
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = DevanagariFontFamily,
-                    lineHeight = 26.sp
+                    lineHeight = 27.sp
                 ),
                 color = colors.textPrimary,
                 fontWeight = FontWeight.Bold

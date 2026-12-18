@@ -1322,19 +1322,16 @@ private fun ContinueLearningSpotlightCard(
                     fontWeight = FontWeight.Bold,
                     textAlign = if (isUltraCompact) TextAlign.Center else TextAlign.Start
                 )
+                val detailText = "${continueLearning.category.title} • ${continueLearning.lastItemLabel}"
+                val detailSize = if (isUltraCompact) 13.sp else 15.sp
                 Text(
-                    text = "${continueLearning.category.title} • ${continueLearning.lastItemLabel}",
+                    text = detailText,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = if (isUltraCompact) 13.sp else 15.sp,
-                        fontFamily = if (continueLearning.category == LearningCategory.HINDI_SWAR ||
-                            continueLearning.category == LearningCategory.HINDI_VYANJAN
-                        ) {
-                            DevanagariFontFamily
-                        } else {
-                            NunitoFontFamily
-                        }
+                        fontSize = detailSize,
+                        lineHeight = detailSize * (if (detailText.containsDevanagari()) 1.42f else 1.30f),
+                        fontFamily = fontFamilyFor(detailText, NunitoFontFamily)
                     ),
-                    color = colors.textSecondary,
+                    color = colors.textPrimary.copy(alpha = 0.88f),
                     textAlign = if (isUltraCompact) TextAlign.Center else TextAlign.Start
                 )
             }
@@ -1369,18 +1366,14 @@ private fun ContinueLearningSpotlightCard(
                         color = colors.textPrimary,
                         fontWeight = FontWeight.Bold
                     )
+                    val detailText = "${continueLearning.category.title} • ${continueLearning.lastItemLabel}"
                     Text(
-                        text = "${continueLearning.category.title} • ${continueLearning.lastItemLabel}",
+                        text = detailText,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = if (continueLearning.category == LearningCategory.HINDI_SWAR ||
-                                continueLearning.category == LearningCategory.HINDI_VYANJAN
-                            ) {
-                                DevanagariFontFamily
-                            } else {
-                                NunitoFontFamily
-                            }
+                            fontFamily = fontFamilyFor(detailText, NunitoFontFamily),
+                            lineHeight = if (detailText.containsDevanagari()) 23.sp else 20.sp
                         ),
-                        color = colors.textSecondary
+                        color = colors.textPrimary.copy(alpha = 0.88f)
                     )
                 }
 
@@ -1443,8 +1436,9 @@ private fun MontessoriTileCard(
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelLarge.copy(
-                            fontFamily = if (isHindi) DevanagariFontFamily else FredokaFontFamily,
-                            fontSize = if (windowInfo.isWearOs) 9.sp else 11.sp
+                            fontFamily = if (isHindi || badge.containsDevanagari()) DevanagariFontFamily else FredokaFontFamily,
+                            fontSize = if (windowInfo.isWearOs) 9.sp else 11.sp,
+                            lineHeight = if (windowInfo.isWearOs) 13.sp else 16.sp
                         ),
                         color = colors.contrastContentOn(accentColor),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -1480,12 +1474,14 @@ private fun MontessoriTileCard(
                         windowInfo.isCar -> 18.sp
                         else -> 16.sp
                     }
+                    val titleIsDeva = isHindi || title.containsDevanagari()
+                    val subtitleIsDeva = isHindi || subtitle.containsDevanagari()
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = if (isHindi) DevanagariFontFamily else FredokaFontFamily,
+                            fontFamily = if (titleIsDeva) DevanagariFontFamily else FredokaFontFamily,
                             fontSize = titleSize,
-                            lineHeight = titleSize * 1.16f
+                            lineHeight = titleSize * (if (titleIsDeva) 1.32f else 1.18f)
                         ),
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center,
@@ -1493,14 +1489,19 @@ private fun MontessoriTileCard(
                         maxLines = if (windowInfo.isWearOs) 1 else 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val subtitleSize = if (windowInfo.isWearOs) 11.sp else 13.sp
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = if (isHindi) DevanagariFontFamily else NunitoFontFamily,
-                            fontSize = if (windowInfo.isWearOs) 11.sp else 13.sp,
-                            lineHeight = if (windowInfo.isWearOs) 14.sp else 16.sp
+                            fontFamily = if (subtitleIsDeva) DevanagariFontFamily else NunitoFontFamily,
+                            fontSize = subtitleSize,
+                            lineHeight = if (subtitleIsDeva) {
+                                if (windowInfo.isWearOs) 16.sp else 19.sp
+                            } else {
+                                if (windowInfo.isWearOs) 14.sp else 16.sp
+                            }
                         ),
-                        color = colors.textSecondary,
+                        color = if (subtitleIsDeva) colors.textPrimary.copy(alpha = 0.84f) else colors.textSecondary,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1551,13 +1552,18 @@ private fun MontessoriWideCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = fontFamilyFor(title, FredokaFontFamily)
+                    ),
                     color = colors.textPrimary
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.textSecondary
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = fontFamilyFor(subtitle, NunitoFontFamily),
+                        lineHeight = if (subtitle.containsDevanagari()) 23.sp else 22.sp
+                    ),
+                    color = if (subtitle.containsDevanagari()) colors.textPrimary.copy(alpha = 0.86f) else colors.textSecondary
                 )
             }
             Surface(

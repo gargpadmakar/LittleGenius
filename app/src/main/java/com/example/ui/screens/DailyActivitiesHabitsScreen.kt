@@ -363,22 +363,46 @@ fun DailyActivitiesHabitsScreen(
                                             color = colors.textPrimary,
                                             textAlign = TextAlign.Center
                                         )
-                                        Text(
-                                            text = item.hindiTitle,
-                                            style = MaterialTheme.typography.headlineMedium.copy(
-                                                fontFamily = DevanagariFontFamily,
-                                                fontSize = 23.sp
-                                            ),
-                                            color = hAccent,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center
-                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = colors.surface.copy(alpha = 0.94f),
+                                            border = BorderStroke(1.25.dp, hAccent.copy(alpha = 0.40f))
+                                        ) {
+                                            Text(
+                                                text = item.hindiTitle,
+                                                style = MaterialTheme.typography.headlineMedium.copy(
+                                                    fontFamily = DevanagariFontFamily,
+                                                    fontSize = 22.sp,
+                                                    lineHeight = 32.sp
+                                                ),
+                                                color = colors.textPrimary,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                                            )
+                                        }
                                         Text(
                                             text = item.simpleExplanation,
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = colors.textPrimary,
                                             textAlign = TextAlign.Center
                                         )
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = colors.surface.copy(alpha = 0.90f),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = item.hindiExplanation,
+                                                style = MaterialTheme.typography.bodyLarge.copy(
+                                                    fontFamily = DevanagariFontFamily,
+                                                    lineHeight = 24.sp
+                                                ),
+                                                color = colors.textPrimary.copy(alpha = 0.92f),
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                            )
+                                        }
 
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),

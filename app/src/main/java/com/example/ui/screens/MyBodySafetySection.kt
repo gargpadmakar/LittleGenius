@@ -235,6 +235,7 @@ fun SafeTouchLearningPane(
                                 text = "${zone.englishTitle} — ${zone.hindiTitle}",
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontFamily = DevanagariFontFamily,
+                                    lineHeight = 29.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = colors.textPrimary
@@ -246,10 +247,11 @@ fun SafeTouchLearningPane(
                             )
                             Text(
                                 text = zone.hindiSummary,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DevanagariFontFamily
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = DevanagariFontFamily,
+                                    lineHeight = 24.sp
                                 ),
-                                color = colors.textSecondary
+                                color = colors.textPrimary.copy(alpha = 0.90f)
                             )
 
                             if (windowInfo.isUltraCompact) {
@@ -422,11 +424,15 @@ fun SafeTouchLearningPane(
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
                                         Text(
                                             text = "${rule.englishTitle} (${rule.hindiTitle})",
                                             style = MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = DevanagariFontFamily,
+                                                lineHeight = 22.sp,
                                                 fontWeight = FontWeight.Bold
                                             ),
                                             color = colors.textPrimary
@@ -435,6 +441,14 @@ fun SafeTouchLearningPane(
                                             text = rule.description,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.textSecondary
+                                        )
+                                        Text(
+                                            text = rule.hindiDescription,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontFamily = DevanagariFontFamily,
+                                                lineHeight = 21.sp
+                                            ),
+                                            color = colors.textPrimary.copy(alpha = 0.90f)
                                         )
                                     }
                                     Icon(
@@ -522,15 +536,23 @@ fun SafeTouchLearningPane(
                                 color = colors.textPrimary,
                                 textAlign = TextAlign.Center
                             )
-                            Text(
-                                text = item.hindiTitle,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontFamily = DevanagariFontFamily
-                                ),
-                                color = accent,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = colors.surface.copy(alpha = 0.94f),
+                                border = BorderStroke(1.dp, accent.copy(alpha = 0.40f))
+                            ) {
+                                Text(
+                                    text = item.hindiTitle,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 30.sp
+                                    ),
+                                    color = colors.textPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                )
+                            }
 
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
@@ -548,10 +570,11 @@ fun SafeTouchLearningPane(
                                     )
                                     Text(
                                         text = item.hindiSituation,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = DevanagariFontFamily
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontFamily = DevanagariFontFamily,
+                                            lineHeight = 24.sp
                                         ),
-                                        color = colors.textSecondary
+                                        color = colors.textPrimary.copy(alpha = 0.90f)
                                     )
                                 }
                             }
@@ -574,10 +597,11 @@ fun SafeTouchLearningPane(
                                     )
                                     Text(
                                         text = item.hindiActionAdvice,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontFamily = DevanagariFontFamily
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontFamily = DevanagariFontFamily,
+                                            lineHeight = 24.sp
                                         ),
-                                        color = colors.textSecondary
+                                        color = colors.textPrimary.copy(alpha = 0.92f)
                                     )
                                 }
                             }
@@ -777,10 +801,11 @@ fun SafeTouchLearningPane(
                                 )
                                 Text(
                                     text = question.hindiSituation,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = DevanagariFontFamily
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 24.sp
                                     ),
-                                    color = colors.textSecondary
+                                    color = colors.textPrimary.copy(alpha = 0.90f)
                                 )
                             }
                         }
@@ -838,8 +863,12 @@ fun SafeTouchLearningPane(
                                     }
                                     Text(
                                         text = "अच्छा स्पर्श",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                        color = if (goodSelectedCorrect) colors.contrastContentOn(colors.success) else colors.textSecondary,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = DevanagariFontFamily,
+                                            lineHeight = 22.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = if (goodSelectedCorrect) colors.contrastContentOn(colors.success) else colors.textPrimary.copy(alpha = 0.90f),
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -881,8 +910,12 @@ fun SafeTouchLearningPane(
                                     }
                                     Text(
                                         text = "बुरा स्पर्श",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                        color = if (badSelectedCorrect) colors.contrastContentOn(colors.danger) else colors.textSecondary,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = DevanagariFontFamily,
+                                            lineHeight = 22.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = if (badSelectedCorrect) colors.contrastContentOn(colors.danger) else colors.textPrimary.copy(alpha = 0.90f),
                                         textAlign = TextAlign.Center
                                     )
                                 }

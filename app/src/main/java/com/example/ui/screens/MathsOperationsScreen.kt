@@ -33,6 +33,16 @@ import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private fun hindiMathSpokenPhrase(problem: MathsObjectProblem): String =
+    problem.hindiTitle
+        .replace("+", " और ")
+        .replace("−", " में से घटाओ ")
+        .replace("-", " में से घटाओ ")
+        .replace("= ?", ", कितने हुए?")
+        .replace("?", "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MathsOperationsScreen(
@@ -210,18 +220,47 @@ fun MathsOperationsScreen(
                                 Text(
                                     text = if (currentNumberValue == 0) "Zero · शून्य (Empty basket!)"
                                     else "${numberCard?.englishWord.orEmpty()} · ${numberCard?.hindiNumeral.orEmpty()} (${numberCard?.hindiWord.orEmpty()})",
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontFamily = DevanagariFontFamily),
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 32.sp
+                                    ),
                                     color = colors.textPrimary,
                                     textAlign = TextAlign.Center
                                 )
-                                IconButton(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        audioEngine.speakEnglish(if (currentNumberValue == 0) "Zero! Zero means none." else "$currentNumberValue! ${numberCard?.englishWord.orEmpty()}")
-                                    },
-                                    modifier = Modifier.size(48.dp)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Speak number", tint = cardAccent)
+                                    FilledTonalButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            audioEngine.speakEnglish(if (currentNumberValue == 0) "Zero! Zero means none." else "$currentNumberValue! ${numberCard?.englishWord.orEmpty()}")
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Speak number in English", tint = cardAccent)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("English")
+                                    }
+                                    FilledTonalButton(
+                                        onClick = {
+                                            audioEngine.playTap()
+                                            val hindiSpeech = if (currentNumberValue == 0) {
+                                                "शून्य! शून्य मतलब कुछ नहीं!"
+                                            } else {
+                                                "${numberCard?.hindiWord.orEmpty()}! गिनती ${numberCard?.hindiWord.orEmpty()}!"
+                                            }
+                                            audioEngine.speakHindiAlwaysIfVoiceOn(hindiSpeech)
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "हिन्दी सुनें", tint = colors.secondary)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "हिन्दी सुनें",
+                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -419,12 +458,38 @@ private fun VisualMathOperationBoard(
                     fontWeight = FontWeight.Bold
                 )
             }
-            Text(
-                text = problem.hindiTitle,
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center
-            )
+            Surface(
+                onClick = {
+                    audioEngine.playTap()
+                    audioEngine.speakHindiAlwaysIfVoiceOn(hindiMathSpokenPhrase(problem))
+                },
+                shape = RoundedCornerShape(50),
+                color = colors.surface.copy(alpha = 0.94f),
+                border = BorderStroke(1.25.dp, accent.copy(alpha = 0.45f)),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = "हिन्दी सुनें",
+                        tint = colors.secondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = problem.hindiTitle,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = DevanagariFontFamily,
+                            lineHeight = 26.sp
+                        ),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
 
             // Visual representation per topic
             when (problem.topic) {

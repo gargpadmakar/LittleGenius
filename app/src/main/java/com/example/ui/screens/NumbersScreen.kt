@@ -41,6 +41,22 @@ import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private fun hindiNumberSpokenPhrase(card: NumberCard): String {
+    val objectHindi = when (card.objectName) {
+        "Apple" -> "सेब"
+        "Star" -> if (card.value == 1) "तारा" else "तारे"
+        "Ball" -> if (card.value == 1) "गेंद" else "गेंदें"
+        "Butterfly" -> if (card.value == 1) "तितली" else "तितलियाँ"
+        "Flower" -> "फूल"
+        else -> ""
+    }
+    return if (objectHindi.isNotBlank()) {
+        "${card.hindiWord}! ${card.hindiWord} $objectHindi!"
+    } else {
+        "${card.hindiWord}!"
+    }
+}
+
 @Composable
 fun NumbersScreen(
     initialIndex: Int = 0,
@@ -201,7 +217,7 @@ fun NumbersScreen(
                                     contentDesc = "Speak Hindi number",
                                     onClick = {
                                         audioEngine.playTap()
-                                        audioEngine.speakHindiAlwaysIfVoiceOn(currentCard.hindiWord)
+                                        audioEngine.speakHindiAlwaysIfVoiceOn(hindiNumberSpokenPhrase(currentCard))
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -264,7 +280,7 @@ fun NumbersScreen(
                                     contentDesc = "Speak Hindi number",
                                     onClick = {
                                         audioEngine.playTap()
-                                        audioEngine.speakHindiAlwaysIfVoiceOn(currentCard.hindiWord)
+                                        audioEngine.speakHindiAlwaysIfVoiceOn(hindiNumberSpokenPhrase(currentCard))
                                     },
                                     modifier = Modifier
                                         .weight(1f)
@@ -392,7 +408,8 @@ private fun NumberLanguageTile(
                     Text(
                         text = wordText,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = if (isDevanagari) DevanagariFontFamily else FredokaFontFamily
+                            fontFamily = if (isDevanagari) DevanagariFontFamily else FredokaFontFamily,
+                            lineHeight = if (isDevanagari) 29.sp else 26.sp
                         ),
                         color = colors.textPrimary,
                         textAlign = TextAlign.End
@@ -428,7 +445,8 @@ private fun NumberLanguageTile(
                         text = wordText,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = if (isDevanagari) DevanagariFontFamily else FredokaFontFamily,
-                            fontSize = 18.sp
+                            fontSize = 18.sp,
+                            lineHeight = if (isDevanagari) 26.sp else 23.sp
                         ),
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center

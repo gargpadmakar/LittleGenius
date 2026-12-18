@@ -171,7 +171,7 @@ object BodySafetyCatalog {
             englishTitle = "Friendly High-Five",
             hindiTitle = "दोस्त के साथ हाई-फाइव",
             situation = "Your friend or teacher gives you a joyful high-five when you solve a puzzle!",
-            hindiSituation = "पहेली सुलझाने पर आपका दोस्त या टीचर खुशी से हाई-फाइव देता है।",
+            hindiSituation = "पहेली सुलझाने पर आपके दोस्त या टीचर खुशी से हाई-फाइव देते हैं।",
             safetyType = TouchSafetyType.GOOD_TOUCH,
             actionAdvice = "Good Touch! High-fives celebrate good work and feel friendly and fun.",
             hindiActionAdvice = "अच्छा स्पर्श! हाई-फाइव खुशी और दोस्ती का सुरक्षित स्पर्श है।",

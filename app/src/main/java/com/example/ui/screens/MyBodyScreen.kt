@@ -641,9 +641,10 @@ fun MyBodyScreen(
                                     Text(
                                         text = "${target.englishName} – ${target.hindiName}",
                                         style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = DevanagariFontFamily
+                                            fontFamily = DevanagariFontFamily,
+                                            lineHeight = 30.sp
                                         ),
-                                        color = colors.textSecondary,
+                                        color = colors.textPrimary,
                                         textAlign = TextAlign.Center
                                     )
                                     Text(
@@ -755,9 +756,10 @@ fun MyBodyScreen(
                                                     Text(
                                                         text = option.hindiName,
                                                         style = MaterialTheme.typography.titleMedium.copy(
-                                                            fontFamily = DevanagariFontFamily
+                                                            fontFamily = DevanagariFontFamily,
+                                                            lineHeight = 25.sp
                                                         ),
-                                                        color = colors.textSecondary
+                                                        color = colors.textPrimary.copy(alpha = 0.88f)
                                                     )
                                                     if (isCorrect) {
                                                         Icon(
@@ -984,17 +986,19 @@ private fun BodyPartDetailCard(
                                 Text(
                                     text = "हिन्दी",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DevanagariFontFamily
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 21.sp
                                     ),
-                                    color = colors.textSecondary
+                                    color = colors.textPrimary.copy(alpha = 0.82f)
                                 )
                                 Text(
                                     text = part.hindiName,
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontFamily = DevanagariFontFamily,
-                                        fontSize = 20.sp
+                                        fontSize = 20.sp,
+                                        lineHeight = 28.sp
                                     ),
-                                    color = colors.secondary,
+                                    color = colors.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
                                 )
@@ -1066,17 +1070,20 @@ private fun BodyPartDetailCard(
                                 Text(
                                     text = "हिन्दी",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = DevanagariFontFamily
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 21.sp
                                     ),
-                                    color = colors.textSecondary
+                                    color = colors.textPrimary.copy(alpha = 0.82f)
                                 )
+                                val detailHiSize = if (isSmallPhone) 21.sp else 25.sp
                                 Text(
                                     text = part.hindiName,
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontFamily = DevanagariFontFamily,
-                                        fontSize = if (isSmallPhone) 21.sp else 25.sp
+                                        fontSize = detailHiSize,
+                                        lineHeight = detailHiSize * 1.38f
                                     ),
-                                    color = colors.secondary,
+                                    color = colors.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
                                 )

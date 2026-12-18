@@ -114,7 +114,11 @@ class GameViewModel(
 
         if (option.id == question.correctOptionId) {
             audioEngine.playStar()
-            val praise = praiseMessages.random()
+            val praise = if (question.isHindiPrompt) {
+                "शाबाश! बिल्कुल सही!"
+            } else {
+                praiseMessages.random()
+            }
             _uiState.update {
                 it.copy(
                     solvedCurrent = true,
@@ -123,7 +127,7 @@ class GameViewModel(
                     mascotMessage = praise
                 )
             }
-            audioEngine.speakEnglish(praise)
+            audioEngine.speakAuto(praise)
 
             viewModelScope.launch {
                 repository.recordGameCorrect(question.targetItemId, question.category, starsToAdd = 2)
@@ -140,7 +144,7 @@ class GameViewModel(
                     mascotMessage = question.gentleHintText
                 )
             }
-            audioEngine.speakEnglish(question.gentleHintText)
+            audioEngine.speakAuto(question.gentleHintText)
             viewModelScope.launch {
                 repository.recordQuizAttempt(question.targetItemId, question.category, isCorrect = false, starsToAdd = 0)
             }
@@ -353,7 +357,7 @@ class GameViewModel(
                         visualHintIllustrationKey = target.illustrationKey,
                         correctOptionId = target.id,
                         options = options,
-                        gentleHintText = "Good try! Find ${target.character} for ${target.wordEnglish}!"
+                        gentleHintText = "कोई बात नहीं! ${target.character}, ${target.character} से ${target.word} ढूँढो!"
                     )
                 }
             }

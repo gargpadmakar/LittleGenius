@@ -366,15 +366,68 @@ fun StoryTimeScreen(
                                     }
 
                                     if (languageMode == StoryLanguageMode.HINDI || languageMode == StoryLanguageMode.BOTH) {
-                                        Text(
-                                            text = page.hindiText,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFamily = DevanagariFontFamily,
-                                                fontSize = if (windowInfo.isTv) 22.sp else 20.sp,
-                                                lineHeight = 30.sp
-                                            ),
-                                            color = colors.textSecondary
-                                        )
+                                        val hindiSize = if (windowInfo.isTv) 22.sp else 20.sp
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = colors.surface.copy(alpha = 0.95f),
+                                            border = BorderStroke(1.25.dp, storyAccent.copy(alpha = 0.35f)),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                if (languageMode == StoryLanguageMode.BOTH) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Surface(
+                                                            shape = RoundedCornerShape(50),
+                                                            color = storyAccent.copy(alpha = 0.14f)
+                                                        ) {
+                                                            Text(
+                                                                text = "हिन्दी अनुवाद",
+                                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                                    fontFamily = DevanagariFontFamily,
+                                                                    lineHeight = 20.sp
+                                                                ),
+                                                                color = colors.textPrimary,
+                                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                                            )
+                                                        }
+                                                        TextButton(
+                                                            onClick = {
+                                                                isPlayingNarration = true
+                                                                audioEngine.speakHindiWithCallback(page.spokenHindi) {
+                                                                    isPlayingNarration = false
+                                                                }
+                                                            },
+                                                            modifier = Modifier.heightIn(min = 48.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = "हिन्दी सुनें",
+                                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                                    fontFamily = DevanagariFontFamily,
+                                                                    lineHeight = 20.sp
+                                                                ),
+                                                                color = storyAccent
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                Text(
+                                                    text = page.hindiText,
+                                                    style = MaterialTheme.typography.titleMedium.copy(
+                                                        fontFamily = DevanagariFontFamily,
+                                                        fontSize = hindiSize,
+                                                        lineHeight = hindiSize * 1.48f
+                                                    ),
+                                                    color = colors.textPrimary
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -421,16 +474,72 @@ fun StoryTimeScreen(
                                 }
 
                                 if (languageMode == StoryLanguageMode.HINDI || languageMode == StoryLanguageMode.BOTH) {
-                                    Text(
-                                        text = page.hindiText,
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFamily = DevanagariFontFamily,
-                                            fontSize = if (windowInfo.isWearOs) 15.sp else if (windowInfo.isSmallPhone) 18.sp else 20.sp,
-                                            lineHeight = if (windowInfo.isWearOs) 21.sp else 28.sp
-                                        ),
-                                        color = colors.textSecondary,
-                                        textAlign = TextAlign.Center
-                                    )
+                                    val hindiSize = if (windowInfo.isWearOs) 15.sp else if (windowInfo.isSmallPhone) 18.sp else 20.sp
+                                    Surface(
+                                        shape = RoundedCornerShape(18.dp),
+                                        color = colors.surface.copy(alpha = 0.95f),
+                                        border = BorderStroke(1.25.dp, storyAccent.copy(alpha = 0.35f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            if (languageMode == StoryLanguageMode.BOTH) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(50),
+                                                        color = storyAccent.copy(alpha = 0.14f)
+                                                    ) {
+                                                        Text(
+                                                            text = "हिन्दी अनुवाद",
+                                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                                fontFamily = DevanagariFontFamily,
+                                                                fontSize = if (windowInfo.isWearOs) 11.sp else 13.sp,
+                                                                lineHeight = 19.sp
+                                                            ),
+                                                            color = colors.textPrimary,
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                                                        )
+                                                    }
+                                                    TextButton(
+                                                        onClick = {
+                                                            isPlayingNarration = true
+                                                            audioEngine.speakHindiWithCallback(page.spokenHindi) {
+                                                                isPlayingNarration = false
+                                                            }
+                                                        },
+                                                        modifier = Modifier.heightIn(min = 48.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "हिन्दी सुनें",
+                                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                                fontFamily = DevanagariFontFamily,
+                                                                fontSize = if (windowInfo.isWearOs) 11.sp else 13.sp,
+                                                                lineHeight = 19.sp
+                                                            ),
+                                                            color = storyAccent
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            Text(
+                                                text = page.hindiText,
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontFamily = DevanagariFontFamily,
+                                                    fontSize = hindiSize,
+                                                    lineHeight = hindiSize * 1.48f
+                                                ),
+                                                color = colors.textPrimary,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
                                 }
 
                                 narrationControls()
@@ -516,8 +625,12 @@ fun StoryTimeScreen(
                                 )
                                 Text(
                                     text = currentStory.hindiMoralLesson,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontFamily = DevanagariFontFamily),
-                                    color = colors.textSecondary,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 25.sp,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = colors.textPrimary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -741,8 +854,12 @@ fun StoryTimeScreen(
                     )
                     Text(
                         text = story.hindiTitle,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                        color = accent
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = DevanagariFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 21.sp
+                        ),
+                        color = colors.textPrimary.copy(alpha = 0.90f)
                     )
                     Text(
                         text = "${story.pages.size} pages · ${if (doneTimes > 0) "Read ${doneTimes}x ★" else story.moralLesson}",
@@ -776,8 +893,12 @@ fun StoryTimeScreen(
                         )
                         Text(
                             text = story.hindiTitle,
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                            color = accent
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = DevanagariFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                lineHeight = 26.sp
+                            ),
+                            color = colors.textPrimary.copy(alpha = 0.90f)
                         )
                         Text(
                             text = "${story.pages.size} pages · ${if (doneTimes > 0) "Read ${doneTimes}x ★" else story.moralLesson}",

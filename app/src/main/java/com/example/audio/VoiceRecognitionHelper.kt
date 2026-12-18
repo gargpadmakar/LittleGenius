@@ -127,13 +127,17 @@ class VoiceRecognitionHelper(private val context: Context) {
 
     companion object {
         fun matchesTargetWord(recognized: String, expectedTargets: List<String>): Boolean {
-            val clean = recognized.lowercase(Locale.US)
-                .replace(Regex("[^a-z0-9\\s]"), " ")
+            val clean = recognized.lowercase(Locale.ROOT)
+                .replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]"), " ")
+                .replace(Regex("\\s+"), " ")
                 .trim()
             if (clean.isBlank()) return false
-            val tokens = clean.split(Regex("\\s+")).filter { it.isNotBlank() }
+            val tokens = clean.split(' ').filter { it.isNotBlank() }
             return expectedTargets.any { rawTarget ->
-                val target = rawTarget.lowercase(Locale.US).replace(Regex("[^a-z0-9\\s]"), " ").trim()
+                val target = rawTarget.lowercase(Locale.ROOT)
+                    .replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s]"), " ")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
                 target.isNotBlank() && (
                     clean == target ||
                         clean.contains(target) ||

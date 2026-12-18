@@ -149,7 +149,7 @@ fun DrawTraceScreen(
         if (currentItem != null) {
             onCardViewed(currentItem.id, LearningCategory.DRAW_TRACE, "Trace ${currentItem.label}", selectedItemIndex)
             if (autoSpeakOnCard) {
-                audioEngine.speakEnglish(currentItem.spokenPrompt)
+                audioEngine.speakAuto(currentItem.spokenPrompt)
             }
         }
     }
@@ -190,8 +190,11 @@ fun DrawTraceScreen(
                         if (currentItem != null && currentItem.hindiLabel.isNotBlank()) {
                             Text(
                                 text = "${currentItem.hindiLabel} · Step ${(activeGuideStrokeIndex + 1).coerceAtMost(maxOf(1, guideStrokeCount))} of ${maxOf(1, guideStrokeCount)}",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                color = colors.textSecondary
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = DevanagariFontFamily,
+                                    lineHeight = 22.sp
+                                ),
+                                color = colors.textPrimary.copy(alpha = 0.88f)
                             )
                         }
                     }
@@ -200,7 +203,7 @@ fun DrawTraceScreen(
                         onClick = {
                             audioEngine.playTap()
                             val phrase = currentItem?.spokenPrompt ?: "Draw anything you imagine!"
-                            audioEngine.speakEnglish(phrase)
+                            audioEngine.speakAuto(phrase)
                         },
                         modifier = Modifier
                             .size(48.dp)
@@ -739,7 +742,10 @@ fun DrawTraceScreen(
                                     ) {
                                         Text(
                                             text = item.label,
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontFamily = fontFamilyFor(item.label, FredokaFontFamily),
+                                                lineHeight = if (item.label.containsDevanagari()) 26.sp else 22.sp
+                                            ),
                                             color = if (selected) colors.contrastContentOn(accent) else colors.textPrimary,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -826,7 +832,10 @@ private fun TraceSelectorCard(
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                             Text(
                                 text = item.label,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = fontFamilyFor(item.label, FredokaFontFamily),
+                                    lineHeight = if (item.label.containsDevanagari()) 26.sp else 22.sp
+                                ),
                                 color = if (selected) colors.contrastContentOn(accent) else colors.textPrimary,
                                 fontWeight = FontWeight.Bold
                             )

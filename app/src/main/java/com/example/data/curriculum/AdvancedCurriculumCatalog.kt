@@ -249,7 +249,7 @@ object AdvancedCurriculumCatalog {
             group = TraceGroup.HINDI_SWAR,
             label = card.character,
             hindiLabel = card.word,
-            spokenPrompt = "Trace ${card.character}! ${card.wordEnglish}",
+            spokenPrompt = card.spokenHindi,
             strokes = hindiGuidedStrokes(card.character, idx),
             cardColor = bg,
             accentColor = accent
@@ -263,7 +263,7 @@ object AdvancedCurriculumCatalog {
             group = TraceGroup.HINDI_VYANJAN,
             label = card.character,
             hindiLabel = card.word,
-            spokenPrompt = "Trace ${card.character}! ${card.wordEnglish}",
+            spokenPrompt = card.spokenHindi,
             strokes = hindiGuidedStrokes(card.character, idx + 1),
             cardColor = bg,
             accentColor = accent
@@ -454,24 +454,24 @@ object AdvancedCurriculumCatalog {
         MathsObjectProblem("math_cnt_5", MathsTopicTab.COUNTING, "Count the Flowers", "फूल गिनें", "Count 7 Flowers", 7, 0, 7, "", emptyList(), "flower", "Count all 7 pretty flowers!", PeriwinkleContainer, PeriwinklePrimary),
 
         // Addition
-        MathsObjectProblem("math_add_1", MathsTopicTab.ADDITION, "2 Apples + 1 Apple", "२ + १ = ?", "2 + 1 = 3", 2, 1, 3, "", emptyList(), "apple", "Two apples plus one more apple! How many apples altogether?", CoralContainer, CoralBerry),
-        MathsObjectProblem("math_add_2", MathsTopicTab.ADDITION, "3 Stars + 2 Stars", "३ + २ = ?", "3 + 2 = 5", 3, 2, 5, "", emptyList(), "star", "Three stars plus two more stars! Count them all together!", SunnyContainer, SunnyGold),
-        MathsObjectProblem("math_add_3", MathsTopicTab.ADDITION, "1 Mango + 3 Mangoes", "१ + ३ = ?", "1 + 3 = 4", 1, 3, 4, "", emptyList(), "mango", "One mango plus three mangoes makes how many?", PeachContainer, PeachApricot),
-        MathsObjectProblem("math_add_4", MathsTopicTab.ADDITION, "4 Balls + 2 Balls", "४ + २ = ?", "4 + 2 = 6", 4, 2, 6, "", emptyList(), "ball", "Four bouncy balls plus two more balls! Let's add them!", SkyBlueContainer, SkyBlue),
-        MathsObjectProblem("math_add_5", MathsTopicTab.ADDITION, "5 Flowers + 3 Flowers", "५ + ३ = ?", "5 + 3 = 8", 5, 3, 8, "", emptyList(), "flower", "Five flowers plus three more flowers! Count together!", MintContainer, MintMeadow),
+        MathsObjectProblem("math_add_1", MathsTopicTab.ADDITION, "2 Apples + 1 Apple", "२ सेब + १ सेब = ?", "2 + 1 = 3", 2, 1, 3, "", emptyList(), "apple", "Two apples plus one more apple! How many apples altogether?", CoralContainer, CoralBerry),
+        MathsObjectProblem("math_add_2", MathsTopicTab.ADDITION, "3 Stars + 2 Stars", "३ तारे + २ तारे = ?", "3 + 2 = 5", 3, 2, 5, "", emptyList(), "star", "Three stars plus two more stars! Count them all together!", SunnyContainer, SunnyGold),
+        MathsObjectProblem("math_add_3", MathsTopicTab.ADDITION, "1 Mango + 3 Mangoes", "१ आम + ३ आम = ?", "1 + 3 = 4", 1, 3, 4, "", emptyList(), "mango", "One mango plus three mangoes makes how many?", PeachContainer, PeachApricot),
+        MathsObjectProblem("math_add_4", MathsTopicTab.ADDITION, "4 Balls + 2 Balls", "४ गेंदें + २ गेंदें = ?", "4 + 2 = 6", 4, 2, 6, "", emptyList(), "ball", "Four bouncy balls plus two more balls! Let's add them!", SkyBlueContainer, SkyBlue),
+        MathsObjectProblem("math_add_5", MathsTopicTab.ADDITION, "5 Flowers + 3 Flowers", "५ फूल + ३ फूल = ?", "5 + 3 = 8", 5, 3, 8, "", emptyList(), "flower", "Five flowers plus three more flowers! Count together!", MintContainer, MintMeadow),
 
         // Subtraction
-        MathsObjectProblem("math_sub_1", MathsTopicTab.SUBTRACTION, "3 Apples − 1 Apple", "३ − १ = ?", "3 - 1 = 2", 3, 1, 2, "", emptyList(), "apple", "We had 3 apples and ate 1 apple. How many apples are left?", CoralContainer, CoralBerry),
-        MathsObjectProblem("math_sub_2", MathsTopicTab.SUBTRACTION, "5 Stars − 2 Stars", "५ − २ = ?", "5 - 2 = 3", 5, 2, 3, "", emptyList(), "star", "Five stars in the sky, two flew away! How many stars left?", SunnyContainer, SunnyGold),
-        MathsObjectProblem("math_sub_3", MathsTopicTab.SUBTRACTION, "4 Balls − 2 Balls", "४ − २ = ?", "4 - 2 = 2", 4, 2, 2, "", emptyList(), "ball", "Four balls minus two balls equals how many?", SkyBlueContainer, SkyBlue),
-        MathsObjectProblem("math_sub_4", MathsTopicTab.SUBTRACTION, "6 Flowers − 1 Flower", "६ − १ = ?", "6 - 1 = 5", 6, 1, 5, "", emptyList(), "flower", "Six flowers, pick one for Mom! How many stay in the garden?", LeafContainer, LeafGreen),
-        MathsObjectProblem("math_sub_5", MathsTopicTab.SUBTRACTION, "7 Mangoes − 3 Mangoes", "७ − ३ = ?", "7 - 3 = 4", 7, 3, 4, "", emptyList(), "mango", "Seven mangoes minus three mangoes makes how many?", PeachContainer, PeachApricot),
+        MathsObjectProblem("math_sub_1", MathsTopicTab.SUBTRACTION, "3 Apples − 1 Apple", "३ सेब − १ सेब = ?", "3 - 1 = 2", 3, 1, 2, "", emptyList(), "apple", "We had 3 apples and ate 1 apple. How many apples are left?", CoralContainer, CoralBerry),
+        MathsObjectProblem("math_sub_2", MathsTopicTab.SUBTRACTION, "5 Stars − 2 Stars", "५ तारे − २ तारे = ?", "5 - 2 = 3", 5, 2, 3, "", emptyList(), "star", "Five stars in the sky, two flew away! How many stars left?", SunnyContainer, SunnyGold),
+        MathsObjectProblem("math_sub_3", MathsTopicTab.SUBTRACTION, "4 Balls − 2 Balls", "४ गेंदें − २ गेंदें = ?", "4 - 2 = 2", 4, 2, 2, "", emptyList(), "ball", "Four balls minus two balls equals how many?", SkyBlueContainer, SkyBlue),
+        MathsObjectProblem("math_sub_4", MathsTopicTab.SUBTRACTION, "6 Flowers − 1 Flower", "६ फूल − १ फूल = ?", "6 - 1 = 5", 6, 1, 5, "", emptyList(), "flower", "Six flowers, pick one for Mom! How many stay in the garden?", LeafContainer, LeafGreen),
+        MathsObjectProblem("math_sub_5", MathsTopicTab.SUBTRACTION, "7 Mangoes − 3 Mangoes", "७ आम − ३ आम = ?", "7 - 3 = 4", 7, 3, 4, "", emptyList(), "mango", "Seven mangoes minus three mangoes makes how many?", PeachContainer, PeachApricot),
 
         // Comparison
-        MathsObjectProblem("math_cmp_1", MathsTopicTab.COMPARISON, "Compare 5 and 2", "बड़ी संख्या चुनें", "5 > 2", 5, 2, 5, ">", emptyList(), "apple", "Which side has MORE apples? 5 is greater than 2!", CoralContainer, CoralBerry),
-        MathsObjectProblem("math_cmp_2", MathsTopicTab.COMPARISON, "Compare 3 and 6", "तुलना करें", "3 < 6", 3, 6, 6, "<", emptyList(), "star", "Which side has MORE stars? 3 is smaller than 6!", SunnyContainer, SunnyGold),
-        MathsObjectProblem("math_cmp_3", MathsTopicTab.COMPARISON, "Compare 4 and 4", "बराबर संख्या", "4 = 4", 4, 4, 4, "=", emptyList(), "ball", "Look closely! Four balls and four balls are EQUAL!", SkyBlueContainer, SkyBlue),
-        MathsObjectProblem("math_cmp_4", MathsTopicTab.COMPARISON, "Compare 7 and 3", "तुलना करें", "7 > 3", 7, 3, 7, ">", emptyList(), "flower", "7 is greater than 3!", MintContainer, MintMeadow),
+        MathsObjectProblem("math_cmp_1", MathsTopicTab.COMPARISON, "Compare 5 and 2", "५ और २ की तुलना करें", "5 > 2", 5, 2, 5, ">", emptyList(), "apple", "Which side has MORE apples? 5 is greater than 2!", CoralContainer, CoralBerry),
+        MathsObjectProblem("math_cmp_2", MathsTopicTab.COMPARISON, "Compare 3 and 6", "३ और ६ की तुलना करें", "3 < 6", 3, 6, 6, "<", emptyList(), "star", "Which side has MORE stars? 3 is smaller than 6!", SunnyContainer, SunnyGold),
+        MathsObjectProblem("math_cmp_3", MathsTopicTab.COMPARISON, "Compare 4 and 4", "४ और ४ बराबर हैं", "4 = 4", 4, 4, 4, "=", emptyList(), "ball", "Look closely! Four balls and four balls are EQUAL!", SkyBlueContainer, SkyBlue),
+        MathsObjectProblem("math_cmp_4", MathsTopicTab.COMPARISON, "Compare 7 and 3", "७ और ३ की तुलना करें", "7 > 3", 7, 3, 7, ">", emptyList(), "flower", "7 is greater than 3!", MintContainer, MintMeadow),
 
         // Sequences
         MathsObjectProblem("math_seq_1", MathsTopicTab.SEQUENCES, "Missing Number", "छूटी संख्या भरें", "1, 2, ?, 4", 3, 0, 3, "", listOf(1, 2, null, 4), "star", "1, 2, blank, 4! Which number comes after 2?", SunnyContainer, SunnyGold),
@@ -504,9 +504,9 @@ object AdvancedCurriculumCatalog {
                     pageNumber = 1,
                     illustrationKey = "story_crow_pitcher",
                     englishText = "One warm sunny day, a little black crow felt very thirsty and flew around looking for water.",
-                    hindiText = "एक गरम दिन, एक नन्हा कौआ बहुत प्यासा था और पानी की तलाश में उड़ रहा था।",
+                    hindiText = "एक गरम दोपहर, एक नन्हा कौआ बहुत प्यासा था और पानी की खोज में इधर-उधर उड़ रहा था।",
                     spokenEnglish = "One warm sunny day, a little black crow felt very thirsty and flew around looking for water.",
-                    spokenHindi = "एक गरम दिन, एक नन्हा कौआ बहुत प्यासा था और पानी की तलाश में उड़ रहा था।"
+                    spokenHindi = "एक गरम दोपहर, एक नन्हा कौआ बहुत प्यासा था और पानी की खोज में इधर-उधर उड़ रहा था।"
                 ),
                 StoryPageItem(
                     pageNumber = 2,
@@ -661,15 +661,15 @@ object AdvancedCurriculumCatalog {
                     englishText = "Splash! His old axe slipped into the deep river! He sat on the bank feeling sad.",
                     hindiText = "छपाक! उसकी पुरानी कुल्हाड़ी नदी में गिर गई! वह उदास होकर किनारे बैठ गया।",
                     spokenEnglish = "Splash! His old axe slipped into the deep river! He sat on the bank feeling sad.",
-                    spokenHindi = "छपाक! उसकी पुरानी कुल्हाड़ी नदी में गिर गई! वह उदास होकर किनारे बैठ गया。"
+                    spokenHindi = "छपाक! उसकी पुरानी कुल्हाड़ी नदी में गिर गई! वह उदास होकर किनारे बैठ गया।"
                 ),
                 StoryPageItem(
                     pageNumber = 3,
                     illustrationKey = "story_woodcutter_axe",
-                    englishText = "A kind river fairy appeared with a shiny golden axe and asked, Is this yours? No, mine is simple wood, he answered truthfully.",
-                    hindiText = "नदी की परी सोने की कुल्हाड़ी लेकर आई और पूछा, क्या यह तुम्हारी है? नहीं, मेरी कुल्हाड़ी तो साधारण थी, उसने सच कहा।",
+                    englishText = "A kind river fairy appeared with a shiny golden axe and asked, \"Is this yours?\" \"No, mine is simple wood,\" he answered truthfully.",
+                    hindiText = "नदी की परी सोने की कुल्हाड़ी लेकर आई और पूछा, \"क्या यह तुम्हारी है?\" \"नहीं, मेरी कुल्हाड़ी तो साधारण लकड़ी की थी,\" उसने सच कहा।",
                     spokenEnglish = "A kind river fairy appeared with a shiny golden axe and asked, Is this yours? No, mine is simple wood, he answered truthfully.",
-                    spokenHindi = "नदी की परी सोने की कुल्हाड़ी लेकर आई और पूछा, क्या यह तुम्हारी है? नहीं, मेरी कुल्हाड़ी तो साधारण थी, उसने सच कहा।",
+                    spokenHindi = "नदी की परी सोने की कुल्हाड़ी लेकर आई और पूछा, क्या यह तुम्हारी है? नहीं, मेरी कुल्हाड़ी तो साधारण लकड़ी की थी, उसने सच कहा।",
                     questionPrompt = "Why did the woodcutter say No to the golden axe?",
                     questionOptions = listOf("Because he told the truth", "Because it was too blue", "Because he wanted a bicycle"),
                     correctOptionIndex = 0,
@@ -679,9 +679,9 @@ object AdvancedCurriculumCatalog {
                     pageNumber = 4,
                     illustrationKey = "star_badge",
                     englishText = "The river fairy smiled at his honesty and gave him back his own axe along with a shiny gift!",
-                    hindiText = "परी उसकी ईमानदारी से बहुत खुश हुई और उसकी कुल्हाड़ी के साथ एक सुंदर उपहार भी दिया!",
+                    hindiText = "परी उसकी ईमानदारी से बहुत खुश हुई और उसे उसकी कुल्हाड़ी के साथ एक सुंदर उपहार भी दिया!",
                     spokenEnglish = "The river fairy smiled at his honesty and gave him back his own axe along with a shiny gift!",
-                    spokenHindi = "परी उसकी ईमानदारी से बहुत खुश हुई और उसकी कुल्हाड़ी के साथ एक सुंदर उपहार भी दिया!"
+                    spokenHindi = "परी उसकी ईमानदारी से बहुत खुश हुई और उसे उसकी कुल्हाड़ी के साथ एक सुंदर उपहार भी दिया!"
                 )
             )
         ),
@@ -708,9 +708,9 @@ object AdvancedCurriculumCatalog {
                     pageNumber = 2,
                     illustrationKey = "story_greedy_dog",
                     englishText = "Crossing a wooden bridge over clear water, he looked down and saw his own reflection in the stream!",
-                    hindiText = "नदी के पुल से गुज़रते समय उसने नीचे पानी में अपनी ही परछाई देखी!",
+                    hindiText = "नदी के पुल से गुज़रते समय उसने नीचे पानी में अपनी ही परछाईं देखी!",
                     spokenEnglish = "Crossing a wooden bridge over clear water, he looked down and saw his own reflection in the stream!",
-                    spokenHindi = "नदी के पुल से गुज़रते समय उसने नीचे पानी में अपनी ही परछाई देखी!",
+                    spokenHindi = "नदी के पुल से गुज़रते समय उसने नीचे पानी में अपनी ही परछाईं देखी!",
                     questionPrompt = "What did the dog actually see in the river water?",
                     questionOptions = listOf("His own reflection", "A big yellow bus", "A flying parrot"),
                     correctOptionIndex = 0,
@@ -720,9 +720,9 @@ object AdvancedCurriculumCatalog {
                     pageNumber = 3,
                     illustrationKey = "story_greedy_dog",
                     englishText = "Thinking it was another puppy with a bigger treat, he opened his mouth to bark Woof!",
-                    hindiText = "उसे लगा पानी में दूसरा कुत्ता है, तो उसने भोंकने के लिए अपना मुँह खोल दिया!",
+                    hindiText = "उसे लगा पानी में दूसरा कुत्ता है, तो उसने भौंकने के लिए अपना मुँह खोल दिया!",
                     spokenEnglish = "Thinking it was another puppy with a bigger treat, he opened his mouth to bark Woof!",
-                    spokenHindi = "उसे लगा पानी में दूसरा कुत्ता है, तो उसने भोंकने के लिए अपना मुँह खोल दिया!"
+                    spokenHindi = "उसे लगा पानी में दूसरा कुत्ता है, तो उसने भौंकने के लिए अपना मुँह खोल दिया!"
                 ),
                 StoryPageItem(
                     pageNumber = 4,
@@ -777,46 +777,46 @@ object AdvancedCurriculumCatalog {
 
     val firstWords: List<FirstWordItem> = listOf(
         // Home
-        FirstWordItem("fw_home_bed", FirstWordCategory.HOUSEHOLD, "Bed", "बिस्तर", "I sleep on my cozy bed.", "Bed! Cozy bed.", "बिस्तर", "sleep_bed", PeriwinkleContainer, PeriwinklePrimary),
-        FirstWordItem("fw_home_chair", FirstWordCategory.HOUSEHOLD, "Chair", "कुर्सी", "Sit nicely on the chair.", "Chair! Sit on the chair.", "कुर्सी", "fw_chair", PeachContainer, PeachApricot),
-        FirstWordItem("fw_home_table", FirstWordCategory.HOUSEHOLD, "Table", "मेज़", "Put the book on the table.", "Table! On the table.", "मेज़", "fw_table", SunnyContainer, SunnyGold),
-        FirstWordItem("fw_home_spoon", FirstWordCategory.HOUSEHOLD, "Spoon", "चम्मच", "Eat yummy food with a spoon.", "Spoon!", "चम्मच", "spoon", SkyBlueContainer, SkyBlue),
+        FirstWordItem("fw_home_bed", FirstWordCategory.HOUSEHOLD, "Bed", "बिस्तर", "I sleep on my cozy bed.", "Bed! Cozy bed.", "बिस्तर! मैं अपने नरम बिस्तर पर सोता हूँ।", "sleep_bed", PeriwinkleContainer, PeriwinklePrimary),
+        FirstWordItem("fw_home_chair", FirstWordCategory.HOUSEHOLD, "Chair", "कुर्सी", "Sit nicely on the chair.", "Chair! Sit on the chair.", "कुर्सी! कुर्सी पर आराम से बैठो।", "fw_chair", PeachContainer, PeachApricot),
+        FirstWordItem("fw_home_table", FirstWordCategory.HOUSEHOLD, "Table", "मेज़", "Put the book on the table.", "Table! On the table.", "मेज़! अपनी किताब मेज़ पर रखो।", "fw_table", SunnyContainer, SunnyGold),
+        FirstWordItem("fw_home_spoon", FirstWordCategory.HOUSEHOLD, "Spoon", "चम्मच", "Eat yummy food with a spoon.", "Spoon!", "चम्मच! चम्मच से स्वादिष्ट खाना खाओ।", "spoon", SkyBlueContainer, SkyBlue),
         // School
-        FirstWordItem("fw_sch_book", FirstWordCategory.SCHOOL, "Book", "किताब", "I read a picture book.", "Book! I read a book.", "किताब", "book", MintContainer, MintMeadow),
-        FirstWordItem("fw_sch_pencil", FirstWordCategory.SCHOOL, "Pencil", "पेंसिल", "Draw stars with a pencil.", "Pencil!", "पेंसिल", "fw_pencil", SunnyContainer, SunnyGold),
-        FirstWordItem("fw_sch_bag", FirstWordCategory.SCHOOL, "School Bag", "बस्ता", "Pack your neat school bag.", "School Bag!", "बस्ता", "fw_bag", CoralContainer, CoralBerry),
-        FirstWordItem("fw_sch_bus", FirstWordCategory.SCHOOL, "School Bus", "स्कूल बस", "Here comes the yellow bus!", "School Bus!", "स्कूल बस", "bus", SunnyContainer, PeachApricot),
+        FirstWordItem("fw_sch_book", FirstWordCategory.SCHOOL, "Book", "किताब", "I read a picture book.", "Book! I read a book.", "किताब! मैं रंगीन चित्रों वाली किताब पढ़ता हूँ।", "book", MintContainer, MintMeadow),
+        FirstWordItem("fw_sch_pencil", FirstWordCategory.SCHOOL, "Pencil", "पेंसिल", "Draw stars with a pencil.", "Pencil!", "पेंसिल! पेंसिल से सुंदर तारे बनाओ।", "fw_pencil", SunnyContainer, SunnyGold),
+        FirstWordItem("fw_sch_bag", FirstWordCategory.SCHOOL, "School Bag", "बस्ता", "Pack your neat school bag.", "School Bag!", "बस्ता! अपना स्कूल का बस्ता सजाकर रखो।", "fw_bag", CoralContainer, CoralBerry),
+        FirstWordItem("fw_sch_bus", FirstWordCategory.SCHOOL, "School Bus", "स्कूल बस", "Here comes the yellow bus!", "School Bus!", "स्कूल बस! देखो पीली स्कूल बस आ गई!", "bus", SunnyContainer, PeachApricot),
         // Food
-        FirstWordItem("fw_food_apple", FirstWordCategory.FOOD, "Apple", "सेब", "Crunchy sweet red apple.", "Apple! Yummy apple.", "सेब", "apple", CoralContainer, CoralBerry),
-        FirstWordItem("fw_food_water", FirstWordCategory.FOOD, "Water", "पानी", "Drink clean fresh water.", "Water! Drink water.", "पानी", "drink_water", SkyBlueContainer, SkyBlue),
-        FirstWordItem("fw_food_mango", FirstWordCategory.FOOD, "Mango", "आम", "Sweet yellow mango!", "Mango!", "आम", "mango", SunnyContainer, SunnyGold),
-        FirstWordItem("fw_food_milk", FirstWordCategory.FOOD, "Warm Milk", "दूध", "Milk makes bones strong!", "Warm Milk!", "दूध", "jug", MintContainer, MintMeadow),
+        FirstWordItem("fw_food_apple", FirstWordCategory.FOOD, "Apple", "सेब", "Crunchy sweet red apple.", "Apple! Yummy apple.", "सेब! मीठा और कुरकुरा लाल सेब!", "apple", CoralContainer, CoralBerry),
+        FirstWordItem("fw_food_water", FirstWordCategory.FOOD, "Water", "पानी", "Drink clean fresh water.", "Water! Drink water.", "पानी! रोज़ साफ और ताज़ा पानी पियो।", "drink_water", SkyBlueContainer, SkyBlue),
+        FirstWordItem("fw_food_mango", FirstWordCategory.FOOD, "Mango", "आम", "Sweet yellow mango!", "Mango!", "आम! मीठा और रसीला पीला आम!", "mango", SunnyContainer, SunnyGold),
+        FirstWordItem("fw_food_milk", FirstWordCategory.FOOD, "Warm Milk", "दूध", "Milk makes bones strong!", "Warm Milk!", "दूध! दूध पीने से हम मज़बूत बनते हैं!", "jug", MintContainer, MintMeadow),
         // Clothes
-        FirstWordItem("fw_cloth_shirt", FirstWordCategory.CLOTHES, "Shirt", "कमीज़", "Put on a clean shirt.", "Shirt!", "कमीज़", "fw_shirt", SkyBlueContainer, SkyBlue),
-        FirstWordItem("fw_cloth_shoes", FirstWordCategory.CLOTHES, "Shoes", "जूते", "Tie your shoes gently!", "Shoes!", "जूते", "fw_shoes", CoralContainer, CoralBerry),
-        FirstWordItem("fw_cloth_hat", FirstWordCategory.CLOTHES, "Hat", "टोपी", "A sunny day hat!", "Hat!", "टोपी", "hat", SunnyContainer, SunnyGold),
-        FirstWordItem("fw_cloth_glasses", FirstWordCategory.CLOTHES, "Glasses", "चश्मा", "Look through clear glasses!", "Glasses!", "चश्मा", "ainak", PeriwinkleContainer, PeriwinklePrimary),
+        FirstWordItem("fw_cloth_shirt", FirstWordCategory.CLOTHES, "Shirt", "कमीज़", "Put on a clean shirt.", "Shirt!", "कमीज़! साफ और सुंदर कमीज़ पहनो।", "fw_shirt", SkyBlueContainer, SkyBlue),
+        FirstWordItem("fw_cloth_shoes", FirstWordCategory.CLOTHES, "Shoes", "जूते", "Tie your shoes gently!", "Shoes!", "जूते! अपने जूते अच्छे से पहनो।", "fw_shoes", CoralContainer, CoralBerry),
+        FirstWordItem("fw_cloth_hat", FirstWordCategory.CLOTHES, "Hat", "टोपी", "A sunny day hat!", "Hat!", "टोपी! धूप में सिर पर प्यारी टोपी पहनो।", "hat", SunnyContainer, SunnyGold),
+        FirstWordItem("fw_cloth_glasses", FirstWordCategory.CLOTHES, "Glasses", "चश्मा", "Look through clear glasses!", "Glasses!", "चश्मा! साफ चश्मे से दुनिया देखो।", "ainak", PeriwinkleContainer, PeriwinklePrimary),
         // Toys
-        FirstWordItem("fw_toy_ball", FirstWordCategory.TOYS, "Ball", "गेंद", "Bounce the colorful ball!", "Ball! Bounce the ball.", "गेंद", "ball", CoralContainer, CoralBerry),
-        FirstWordItem("fw_toy_kite", FirstWordCategory.TOYS, "Kite", "पतंग", "Fly the kite up high!", "Kite!", "पतंग", "kite", SkyBlueContainer, SkyBlue),
-        FirstWordItem("fw_toy_top", FirstWordCategory.TOYS, "Spinning Top", "लट्टू", "Spin, spin goes the top!", "Spinning Top!", "लट्टू", "top", MintContainer, MintMeadow),
-        FirstWordItem("fw_toy_blocks", FirstWordCategory.TOYS, "Toys", "खिलौने", "Share toys with friends!", "Toys!", "खिलौने", "play_toys", PeachContainer, PeachApricot),
+        FirstWordItem("fw_toy_ball", FirstWordCategory.TOYS, "Ball", "गेंद", "Bounce the colorful ball!", "Ball! Bounce the ball.", "गेंद! रंग-बिरंगी गेंद उछालो और खेलो!", "ball", CoralContainer, CoralBerry),
+        FirstWordItem("fw_toy_kite", FirstWordCategory.TOYS, "Kite", "पतंग", "Fly the kite up high!", "Kite!", "पतंग! आसमान में ऊँची पतंग उड़ाओ!", "kite", SkyBlueContainer, SkyBlue),
+        FirstWordItem("fw_toy_top", FirstWordCategory.TOYS, "Spinning Top", "लट्टू", "Spin, spin goes the top!", "Spinning Top!", "लट्टू! गोल-गोल घूमता हुआ प्यारा लट्टू!", "top", MintContainer, MintMeadow),
+        FirstWordItem("fw_toy_blocks", FirstWordCategory.TOYS, "Toys", "खिलौने", "Share toys with friends!", "Toys!", "खिलौने! दोस्तों के साथ मिलकर खिलौनों से खेलो।", "play_toys", PeachContainer, PeachApricot),
         // Places
-        FirstWordItem("fw_plc_home", FirstWordCategory.PLACES, "Home", "घर", "Home is full of love!", "Home! Sweet home.", "घर", "house", PeachContainer, PeachApricot),
-        FirstWordItem("fw_plc_school", FirstWordCategory.PLACES, "School", "स्कूल", "We learn together at school!", "School!", "स्कूल", "go_school", SunnyContainer, SunnyGold),
-        FirstWordItem("fw_plc_park", FirstWordCategory.PLACES, "Park", "बगीचा", "Run and swing in the park!", "Park!", "बगीचा", "fw_park", LeafContainer, LeafGreen),
-        FirstWordItem("fw_plc_forest", FirstWordCategory.PLACES, "Forest", "जंगल", "Trees and birds live here!", "Forest!", "जंगल", "tree", MintContainer, MintMeadow),
+        FirstWordItem("fw_plc_home", FirstWordCategory.PLACES, "Home", "घर", "Home is full of love!", "Home! Sweet home.", "घर! हमारा घर प्यार और खुशियों से भरा है!", "house", PeachContainer, PeachApricot),
+        FirstWordItem("fw_plc_school", FirstWordCategory.PLACES, "School", "स्कूल", "We learn together at school!", "School!", "स्कूल! हम स्कूल में नई-नई बातें सीखते हैं!", "go_school", SunnyContainer, SunnyGold),
+        FirstWordItem("fw_plc_park", FirstWordCategory.PLACES, "Park", "बगीचा", "Run and swing in the park!", "Park!", "बगीचा! हरे-भरे बगीचे में खेलो और झूला झूलो!", "fw_park", LeafContainer, LeafGreen),
+        FirstWordItem("fw_plc_forest", FirstWordCategory.PLACES, "Forest", "जंगल", "Trees and birds live here!", "Forest!", "जंगल! जंगल में पेड़, जानवर और पक्षी रहते हैं!", "tree", MintContainer, MintMeadow),
         // All 10 Required Action Words
-        FirstWordItem("fw_act_run", FirstWordCategory.ACTIONS, "Run", "दौड़ना", "Run fast in the park!", "Run! Let's run safely!", "दौड़ना", "fw_action_run", CoralContainer, CoralBerry),
-        FirstWordItem("fw_act_walk", FirstWordCategory.ACTIONS, "Walk", "चलना", "Walk slowly step by step.", "Walk! Step by step!", "चलना", "fw_action_walk", MintContainer, MintMeadow),
-        FirstWordItem("fw_act_eat", FirstWordCategory.ACTIONS, "Eat", "खाना", "Eat healthy fruits & food.", "Eat! Yummy healthy food!", "खाना", "eat_food", PeachContainer, PeachApricot),
-        FirstWordItem("fw_act_drink", FirstWordCategory.ACTIONS, "Drink", "पीना", "Drink clean water daily.", "Drink! Drink fresh water!", "पीना", "drink_water", SkyBlueContainer, SkyBlue),
-        FirstWordItem("fw_act_sleep", FirstWordCategory.ACTIONS, "Sleep", "सोना", "Sleep peacefully at night.", "Sleep! Goodnight!", "सोना", "sleep_bed", PeriwinkleContainer, PeriwinklePrimary),
-        FirstWordItem("fw_act_read", FirstWordCategory.ACTIONS, "Read", "पढ़ना", "Read fun picture books.", "Read! Read a story!", "पढ़ना", "book", SunnyContainer, SunnyGold),
-        FirstWordItem("fw_act_write", FirstWordCategory.ACTIONS, "Write", "लिखना", "Write and trace letters.", "Write! Draw with care!", "लिखना", "fw_pencil", BerryContainer, BerryPurple),
-        FirstWordItem("fw_act_play", FirstWordCategory.ACTIONS, "Play", "खेलना", "Play nicely with friends.", "Play! Let's play!", "खेलना", "play_toys", CoralContainer, CoralBerry),
-        FirstWordItem("fw_act_jump", FirstWordCategory.ACTIONS, "Jump", "कूदना", "Jump high like a bunny!", "Jump! Hop, hop!", "कूदना", "fw_action_jump", LeafContainer, LeafGreen),
-        FirstWordItem("fw_act_dance", FirstWordCategory.ACTIONS, "Dance", "नाचना", "Dance to happy music!", "Dance! Twirl and smile!", "नाचना", "fw_action_dance", SunnyContainer, SunnyGold)
+        FirstWordItem("fw_act_run", FirstWordCategory.ACTIONS, "Run", "दौड़ना", "Run fast in the park!", "Run! Let's run safely!", "दौड़ना! बगीचे में तेज़ और सुरक्षित दौड़ो!", "fw_action_run", CoralContainer, CoralBerry),
+        FirstWordItem("fw_act_walk", FirstWordCategory.ACTIONS, "Walk", "चलना", "Walk slowly step by step.", "Walk! Step by step!", "चलना! कदम से कदम मिलाकर आराम से चलो।", "fw_action_walk", MintContainer, MintMeadow),
+        FirstWordItem("fw_act_eat", FirstWordCategory.ACTIONS, "Eat", "खाना", "Eat healthy fruits & food.", "Eat! Yummy healthy food!", "खाना! सेहतमंद फल और स्वादिष्ट खाना खाओ!", "eat_food", PeachContainer, PeachApricot),
+        FirstWordItem("fw_act_drink", FirstWordCategory.ACTIONS, "Drink", "पीना", "Drink clean water daily.", "Drink! Drink fresh water!", "पीना! रोज़ साफ और ताज़ा पानी पियो!", "drink_water", SkyBlueContainer, SkyBlue),
+        FirstWordItem("fw_act_sleep", FirstWordCategory.ACTIONS, "Sleep", "सोना", "Sleep peacefully at night.", "Sleep! Goodnight!", "सोना! रात को चैन की मीठी नींद सो जाओ!", "sleep_bed", PeriwinkleContainer, PeriwinklePrimary),
+        FirstWordItem("fw_act_read", FirstWordCategory.ACTIONS, "Read", "पढ़ना", "Read fun picture books.", "Read! Read a story!", "पढ़ना! मज़ेदार कहानियों की किताब पढ़ो!", "book", SunnyContainer, SunnyGold),
+        FirstWordItem("fw_act_write", FirstWordCategory.ACTIONS, "Write", "लिखना", "Write and trace letters.", "Write! Draw with care!", "लिखना! सुंदर-सुंदर अक्षर लिखना सीखो!", "fw_pencil", BerryContainer, BerryPurple),
+        FirstWordItem("fw_act_play", FirstWordCategory.ACTIONS, "Play", "खेलना", "Play nicely with friends.", "Play! Let's play!", "खेलना! दोस्तों के साथ प्यार से खेलो!", "play_toys", CoralContainer, CoralBerry),
+        FirstWordItem("fw_act_jump", FirstWordCategory.ACTIONS, "Jump", "कूदना", "Jump high like a bunny!", "Jump! Hop, hop!", "कूदना! प्यारे खरगोश की तरह ऊँचा कूदो!", "fw_action_jump", LeafContainer, LeafGreen),
+        FirstWordItem("fw_act_dance", FirstWordCategory.ACTIONS, "Dance", "नाचना", "Dance to happy music!", "Dance! Twirl and smile!", "नाचना! मीठे संगीत पर खुशी से नाचो!", "fw_action_dance", SunnyContainer, SunnyGold)
     )
 
     val simpleSentences: List<SimpleSentenceItem> = listOf(

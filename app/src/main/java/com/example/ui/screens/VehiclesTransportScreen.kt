@@ -328,16 +328,24 @@ fun VehiclesTransportScreen(
                                             color = colors.textPrimary,
                                             textAlign = TextAlign.Center
                                         )
-                                        Text(
-                                            text = vehicle.hindiName,
-                                            style = MaterialTheme.typography.headlineMedium.copy(
-                                                fontFamily = DevanagariFontFamily,
-                                                fontSize = 24.sp
-                                            ),
-                                            color = vAccent,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center
-                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = colors.surface.copy(alpha = 0.94f),
+                                            border = BorderStroke(1.25.dp, vAccent.copy(alpha = 0.40f))
+                                        ) {
+                                            Text(
+                                                text = vehicle.hindiName,
+                                                style = MaterialTheme.typography.headlineMedium.copy(
+                                                    fontFamily = DevanagariFontFamily,
+                                                    fontSize = 23.sp,
+                                                    lineHeight = 32.sp
+                                                ),
+                                                color = colors.textPrimary,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                                            )
+                                        }
                                         Text(
                                             text = vehicle.funFact,
                                             style = MaterialTheme.typography.bodyLarge,

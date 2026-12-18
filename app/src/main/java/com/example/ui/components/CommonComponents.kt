@@ -192,7 +192,9 @@ fun ToddlerTopBar(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = fontFamilyFor(title, FredokaFontFamily),
                         fontSize = 16.sp,
+                        lineHeight = if (title.containsDevanagari()) 23.sp else 20.sp,
                         fontWeight = FontWeight.Bold
                     ),
                     color = colors.textPrimary,
@@ -230,15 +232,18 @@ fun ToddlerTopBar(
                         }
                     }
 
+                    val topTitleSize = when {
+                        windowInfo.isSmallPhone -> 18.sp
+                        windowInfo.isTv -> 26.sp
+                        windowInfo.isTabletWidth -> 25.sp
+                        else -> 22.sp
+                    }
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = when {
-                                windowInfo.isSmallPhone -> 18.sp
-                                windowInfo.isTv -> 26.sp
-                                windowInfo.isTabletWidth -> 25.sp
-                                else -> 22.sp
-                            }
+                            fontFamily = fontFamilyFor(title, FredokaFontFamily),
+                            fontSize = topTitleSize,
+                            lineHeight = topTitleSize * (if (title.containsDevanagari()) 1.38f else 1.24f)
                         ),
                         color = colors.textPrimary,
                         modifier = Modifier
@@ -387,9 +392,13 @@ fun MascotSpeechBanner(
                     )
                 }
                 AnimatedContent(targetState = message, label = "mascot_msg") { text ->
+                    val hasDeva = text.containsDevanagari()
                     Text(
                         text = text,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = if (hasDeva) DevanagariFontFamily else NunitoFontFamily,
+                            lineHeight = if (hasDeva) 21.sp else 18.sp
+                        ),
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center
                     )
@@ -417,15 +426,20 @@ fun MascotSpeechBanner(
                         fontWeight = FontWeight.ExtraBold
                     )
                     AnimatedContent(targetState = message, label = "mascot_msg") { text ->
+                        val hasDeva = text.containsDevanagari()
+                        val baseStyle = if (compact || windowInfo.isSmallPhone) {
+                            MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = if (windowInfo.isSmallPhone) 14.sp else 16.sp
+                            )
+                        } else {
+                            MaterialTheme.typography.titleMedium
+                        }
                         Text(
                             text = text,
-                            style = if (compact || windowInfo.isSmallPhone) {
-                                MaterialTheme.typography.bodyLarge.copy(
-                                    fontSize = if (windowInfo.isSmallPhone) 14.sp else 16.sp
-                                )
-                            } else {
-                                MaterialTheme.typography.titleMedium
-                            },
+                            style = baseStyle.copy(
+                                fontFamily = if (hasDeva) DevanagariFontFamily else baseStyle.fontFamily,
+                                lineHeight = baseStyle.fontSize * (if (hasDeva) 1.44f else 1.32f)
+                            ),
                             color = colors.textPrimary
                         )
                     }

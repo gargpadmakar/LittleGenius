@@ -44,6 +44,7 @@ import com.example.domain.model.LearningStage
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class ReusableOptionItem(
     val id: String,
@@ -67,7 +68,8 @@ data class ReusableQuizPrompt(
     val showIllustrationOnPrompt: Boolean = true,
     val correctOptionId: String,
     val options: List<ReusableOptionItem>,
-    val gentleHintText: String
+    val gentleHintText: String,
+    val isHindiPrompt: Boolean = false
 )
 
 data class ReusableMatchPair(
@@ -226,18 +228,25 @@ fun ReusableListenCard(
             )
 
             if (hindiTitle.isNotBlank()) {
-                val hindiTitleSize = if (windowInfo.isSmallPhone) 20.sp else 24.sp
-                Text(
-                    text = hindiTitle,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = DevanagariFontFamily,
-                        fontSize = hindiTitleSize,
-                        lineHeight = hindiTitleSize * 1.40f
-                    ),
-                    color = cardAccent,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
+                val hindiTitleSize = if (windowInfo.isSmallPhone) 19.sp else 23.sp
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.surface.copy(alpha = 0.94f),
+                    border = BorderStroke(1.25.dp, cardAccent.copy(alpha = 0.42f))
+                ) {
+                    Text(
+                        text = "हिन्दी: $hindiTitle",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = DevanagariFontFamily,
+                            fontSize = hindiTitleSize,
+                            lineHeight = hindiTitleSize * 1.44f
+                        ),
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
             }
 
             if (subtitle.isNotBlank()) {
@@ -461,7 +470,11 @@ fun ReusableQuizBoard(
                 audioEngine.playVehicleSound(currentPrompt.vehicleSfxKey)
                 delay(650L)
             }
-            audioEngine.speakEnglish(currentPrompt.spokenPrompt)
+            if (currentPrompt.isHindiPrompt) {
+                audioEngine.speakHindiAlwaysIfVoiceOn(currentPrompt.spokenPrompt)
+            } else {
+                audioEngine.speakAuto(currentPrompt.spokenPrompt)
+            }
         }
     }
 
@@ -542,8 +555,10 @@ fun ReusableQuizBoard(
                     audioEngine.playTap()
                     if (currentPrompt.vehicleSfxKey != null) {
                         audioEngine.playVehicleSound(currentPrompt.vehicleSfxKey)
+                    } else if (currentPrompt.isHindiPrompt) {
+                        audioEngine.speakHindiAlwaysIfVoiceOn(currentPrompt.spokenPrompt)
                     } else {
-                        audioEngine.speakEnglish(currentPrompt.spokenPrompt)
+                        audioEngine.speakAuto(currentPrompt.spokenPrompt)
                     }
                 },
                 shape = RoundedCornerShape(LittleGeniusRadii.heroCard),
@@ -564,10 +579,13 @@ fun ReusableQuizBoard(
                             shape = RoundedCornerShape(50),
                             color = colors.primaryContainer
                         ) {
+                            val badgeSize = if (windowInfo.isWearOs) 30.sp else if (windowInfo.isSmallPhone) 38.sp else 46.sp
                             Text(
                                 text = currentPrompt.promptBadge,
                                 style = MaterialTheme.typography.displayMedium.copy(
-                                    fontSize = if (windowInfo.isWearOs) 30.sp else if (windowInfo.isSmallPhone) 38.sp else 46.sp
+                                    fontFamily = fontFamilyFor(currentPrompt.promptBadge, FredokaFontFamily),
+                                    fontSize = badgeSize,
+                                    lineHeight = badgeSize * (if (currentPrompt.promptBadge.containsDevanagari()) 1.38f else 1.18f)
                                 ),
                                 color = colors.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = if (windowInfo.isWearOs) 16.dp else 24.dp, vertical = 6.dp)
@@ -581,19 +599,28 @@ fun ReusableQuizBoard(
                             modifier = Modifier.size(if (windowInfo.isWearOs) 76.dp else if (windowInfo.isSmallPhone) 98.dp else 120.dp)
                         )
                     }
+                    val pTitleSize = if (windowInfo.isWearOs) 17.sp else if (windowInfo.isSmallPhone) 20.sp else 24.sp
+                    val pTitleDeva = currentPrompt.promptTitle.containsDevanagari()
                     Text(
                         text = currentPrompt.promptTitle,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = if (windowInfo.isWearOs) 17.sp else if (windowInfo.isSmallPhone) 20.sp else 24.sp
+                            fontFamily = if (pTitleDeva) DevanagariFontFamily else FredokaFontFamily,
+                            fontSize = pTitleSize,
+                            lineHeight = pTitleSize * (if (pTitleDeva) 1.40f else 1.24f)
                         ),
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center
                     )
                     if (currentPrompt.promptSubtitle.isNotBlank()) {
+                        val pSubDeva = currentPrompt.promptSubtitle.containsDevanagari()
+                        val pSubStyle = if (windowInfo.isWearOs) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
                         Text(
                             text = currentPrompt.promptSubtitle,
-                            style = if (windowInfo.isWearOs) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                            color = colors.textSecondary,
+                            style = pSubStyle.copy(
+                                fontFamily = if (pSubDeva) DevanagariFontFamily else pSubStyle.fontFamily,
+                                lineHeight = pSubStyle.fontSize * (if (pSubDeva) 1.44f else 1.30f)
+                            ),
+                            color = if (pSubDeva) colors.textPrimary.copy(alpha = 0.88f) else colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -646,9 +673,14 @@ fun ReusableQuizBoard(
                                     onCelebrateChange(true)
                                     onQuizAttempt(currentPrompt.targetItemId, category, true)
                                     audioEngine.playStar()
-                                    val praise = "Yay! ${opt.title}!"
+                                    val praise = if (currentPrompt.isHindiPrompt) {
+                                        val label = if (opt.subtitle.containsDevanagari()) opt.subtitle else opt.title
+                                        "शाबाश! $label!"
+                                    } else {
+                                        "Yay! ${opt.title}!"
+                                    }
                                     onMascotFeedback(praise, true)
-                                    audioEngine.speakEnglish(praise)
+                                    audioEngine.speakAuto(praise)
                                     scope.launch {
                                         delay(1450L)
                                         onCelebrateChange(false)
@@ -667,7 +699,7 @@ fun ReusableQuizBoard(
                                     hintedIds = hintedIds + opt.id
                                     onQuizAttempt(currentPrompt.targetItemId, category, false)
                                     onMascotFeedback(currentPrompt.gentleHintText, false)
-                                    audioEngine.speakEnglish(currentPrompt.gentleHintText)
+                                    audioEngine.speakAuto(currentPrompt.gentleHintText)
                                 }
                             }
                         },
@@ -714,7 +746,9 @@ fun ReusableQuizBoard(
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = opt.badgeText,
-                                            style = MaterialTheme.typography.titleLarge,
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontFamily = fontFamilyFor(opt.badgeText, FredokaFontFamily)
+                                            ),
                                             color = optAccent,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -722,22 +756,29 @@ fun ReusableQuizBoard(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
+                                val optTitleSize = if (windowInfo.isWearOs) 16.sp else if (windowInfo.isSmallPhone) 18.sp else 21.sp
+                                val optTitleDeva = opt.title.containsDevanagari()
                                 Text(
                                     text = opt.title,
                                     style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = if (windowInfo.isWearOs) 16.sp else if (windowInfo.isSmallPhone) 18.sp else 21.sp
+                                        fontFamily = if (optTitleDeva) DevanagariFontFamily else FredokaFontFamily,
+                                        fontSize = optTitleSize,
+                                        lineHeight = optTitleSize * (if (optTitleDeva) 1.38f else 1.24f)
                                     ),
                                     color = colors.textPrimary,
                                     fontWeight = FontWeight.Bold
                                 )
                                 if (opt.subtitle.isNotBlank()) {
+                                    val optSubDeva = opt.isHindiSubtitle || opt.subtitle.containsDevanagari()
+                                    val optSubSize = if (windowInfo.isWearOs) 13.sp else 16.sp
                                     Text(
                                         text = opt.subtitle,
                                         style = MaterialTheme.typography.bodyLarge.copy(
-                                            fontFamily = if (opt.isHindiSubtitle) DevanagariFontFamily else NunitoFontFamily,
-                                            fontSize = if (windowInfo.isWearOs) 13.sp else 16.sp
+                                            fontFamily = if (optSubDeva) DevanagariFontFamily else NunitoFontFamily,
+                                            fontSize = optSubSize,
+                                            lineHeight = optSubSize * (if (optSubDeva) 1.44f else 1.30f)
                                         ),
-                                        color = colors.textSecondary
+                                        color = if (optSubDeva) colors.textPrimary.copy(alpha = 0.88f) else colors.textSecondary
                                     )
                                 }
                             }
@@ -1130,11 +1171,20 @@ fun ReusableCategorySortingBoard(
                     accentColor = colors.flashcardAccent(currentItem.accentColor),
                     modifier = Modifier.size(if (windowInfo.isSmallPhone) 98.dp else 118.dp)
                 )
-                Text(
-                    text = "${currentItem.title} · ${currentItem.hindiTitle}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = DevanagariFontFamily),
-                    color = colors.textSecondary
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = colors.surface.copy(alpha = 0.92f)
+                ) {
+                    Text(
+                        text = "${currentItem.title} · ${currentItem.hindiTitle}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = DevanagariFontFamily,
+                            lineHeight = 26.sp
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 
@@ -1204,8 +1254,11 @@ fun ReusableCategorySortingBoard(
                             if (bucket.hindiLabel.isNotBlank()) {
                                 Text(
                                     text = bucket.hindiLabel,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DevanagariFontFamily),
-                                    color = colors.textSecondary,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = DevanagariFontFamily,
+                                        lineHeight = 21.sp
+                                    ),
+                                    color = colors.textPrimary.copy(alpha = 0.88f),
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -1303,16 +1356,23 @@ fun ReusableRevisionDeck(
                     textAlign = TextAlign.Center
                 )
                 if (item.hindiTitle.isNotBlank()) {
-                    Text(
-                        text = item.hindiTitle,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = DevanagariFontFamily,
-                            lineHeight = 30.sp
-                        ),
-                        color = accent,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surface.copy(alpha = 0.94f),
+                        border = BorderStroke(1.25.dp, accent.copy(alpha = 0.40f))
+                    ) {
+                        Text(
+                            text = "हिन्दी: ${item.hindiTitle}",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = DevanagariFontFamily,
+                                lineHeight = 31.sp
+                            ),
+                            color = colors.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
+                    }
                 }
                 if (item.detailHint.isNotBlank()) {
                     Text(
@@ -1560,7 +1620,11 @@ fun ReusableVoiceActivityBoard(
     onSuccess: (itemId: String, category: LearningCategory) -> Unit,
     onNextItem: () -> Unit,
     testTagPrefix: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hindiTitle: String = "",
+    spokenHindi: String = "",
+    expectedHindiWords: List<String> = emptyList(),
+    practiceInHindi: Boolean = false
 ) {
     val windowInfo = rememberWindowAdaptiveInfo()
     val context = LocalContext.current
@@ -1568,6 +1632,10 @@ fun ReusableVoiceActivityBoard(
     val helper = remember(context) { VoiceRecognitionHelper(context) }
     val listenState by helper.state.collectAsState()
     var showParentMicDisclosure by remember { mutableStateOf(false) }
+
+    val useHindiRecognition = practiceInHindi && expectedHindiWords.isNotEmpty()
+    val activeExpectedWords = if (useHindiRecognition) expectedHindiWords else expectedVoiceWords
+    val activeListenLocale = if (useHindiRecognition) Locale("hi", "IN") else Locale.US
 
     val hasPermission = remember {
         mutableStateOf(
@@ -1581,7 +1649,7 @@ fun ReusableVoiceActivityBoard(
     ) { granted ->
         hasPermission.value = granted
         if (granted) {
-            helper.startListening(expectedWords = expectedVoiceWords)
+            helper.startListening(expectedWords = activeExpectedWords, locale = activeListenLocale)
         }
     }
 
@@ -1596,11 +1664,19 @@ fun ReusableVoiceActivityBoard(
         if (current is VoiceListenState.Result) {
             if (current.isMatch) {
                 audioEngine.playStar()
-                audioEngine.speakEnglish("Wonderful! You said ${expectedVoiceWords.firstOrNull().orEmpty()}!")
+                if (useHindiRecognition) {
+                    audioEngine.speakHindiAlwaysIfVoiceOn("शाबाश! आपने ${activeExpectedWords.firstOrNull().orEmpty()} बिल्कुल सही बोला!")
+                } else {
+                    audioEngine.speakEnglish("Wonderful! You said ${activeExpectedWords.firstOrNull().orEmpty()}!")
+                }
                 onSuccess(promptItemId, category)
             } else {
                 audioEngine.playGentleHint()
-                audioEngine.speakEnglish("Good try! Let's say ${expectedVoiceWords.firstOrNull().orEmpty()} together!")
+                if (useHindiRecognition) {
+                    audioEngine.speakHindiAlwaysIfVoiceOn("अच्छी कोशिश! आइए साथ में ${activeExpectedWords.firstOrNull().orEmpty()} बोलें!")
+                } else {
+                    audioEngine.speakEnglish("Good try! Let's say ${activeExpectedWords.firstOrNull().orEmpty()} together!")
+                }
             }
         }
     }
@@ -1656,13 +1732,35 @@ fun ReusableVoiceActivityBoard(
             )
             Text(
                 text = promptTitle,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = fontFamilyFor(promptTitle, FredokaFontFamily),
+                    lineHeight = if (promptTitle.containsDevanagari()) 36.sp else 32.sp
+                ),
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
 
+            if (hindiTitle.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.secondaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, colors.secondary.copy(alpha = 0.35f))
+                ) {
+                    Text(
+                        text = "हिन्दी: $hindiTitle",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = DevanagariFontFamily,
+                            lineHeight = 26.sp
+                        ),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
             BouncyPillButton(
-                text = if (isSpeaking) "Listening..." else "Hear Word First",
+                text = if (isSpeaking) "Listening..." else "Hear English Word",
                 icon = Icons.AutoMirrored.Rounded.VolumeUp,
                 containerColor = colors.primaryContainer,
                 contentColor = colors.onPrimaryContainer,
@@ -1674,10 +1772,29 @@ fun ReusableVoiceActivityBoard(
                 testTag = "${testTagPrefix}_hear_word"
             )
 
+            if (spokenHindi.isNotBlank()) {
+                BouncyPillButton(
+                    text = "हिन्दी सुनें",
+                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                    containerColor = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer,
+                    onClick = {
+                        audioEngine.playTap()
+                        audioEngine.speakHindiAlwaysIfVoiceOn(spokenHindi)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "${testTagPrefix}_hear_hindi"
+                )
+            }
+
             if (voiceActivitiesEnabled) {
                 val isListening = listenState is VoiceListenState.Listening
                 BouncyPillButton(
-                    text = if (isListening) "Listening... Tap to Stop" else "Tap Mic & Say It!",
+                    text = when {
+                        isListening -> "Listening... Tap to Stop"
+                        useHindiRecognition -> "माइक दबाएँ और बोलें!"
+                        else -> "Tap Mic & Say It!"
+                    },
                     icon = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
                     containerColor = if (isListening) colors.highlight else accent,
                     contentColor = colors.contrastContentOn(if (isListening) colors.highlight else accent),
@@ -1685,7 +1802,7 @@ fun ReusableVoiceActivityBoard(
                         if (isListening) {
                             helper.stopListening()
                         } else if (hasPermission.value) {
-                            helper.startListening(expectedVoiceWords)
+                            helper.startListening(expectedWords = activeExpectedWords, locale = activeListenLocale)
                         } else {
                             showParentMicDisclosure = true
                         }

@@ -45,6 +45,7 @@ fun VoiceLearningScreen(
     val isSpeaking by audioEngine.isSpeaking.collectAsState()
 
     var activeTab by remember { mutableStateOf(VoiceLearningTab.LISTEN_SELECT) }
+    var hindiVoiceMode by remember { mutableStateOf(false) }
     var celebrate by remember { mutableStateOf(false) }
     var mascotMessage by remember { mutableStateOf("Tap Hear Word, listen closely, and play with cheerful voices!") }
     var refreshKey by remember { mutableIntStateOf(0) }
@@ -54,60 +55,62 @@ fun VoiceLearningScreen(
         onDispose { audioEngine.stopSpeaking() }
     }
 
-    val listenPrompts = remember(refreshKey, colors) {
+    val listenPrompts = remember(refreshKey, colors, hindiVoiceMode) {
         val sample = CurriculumCatalog.animalsAndBirds.shuffled().take(4)
         sample.map { card ->
             val distractors = CurriculumCatalog.animalsAndBirds.filter { it.id != card.id }.shuffled().take(2)
             val opts = (listOf(card) + distractors).shuffled().map {
                 ReusableOptionItem(
                     id = it.id,
-                    title = it.title,
-                    subtitle = it.hindiTitle,
+                    title = if (hindiVoiceMode) it.hindiTitle else it.title,
+                    subtitle = if (hindiVoiceMode) it.title else it.hindiTitle,
                     illustrationKey = it.illustrationKey,
                     accentColor = colors.flashcardAccent(it.accentColor),
                     cardColor = colors.flashcardTint(it.cardColor, it.accentColor),
-                    isHindiSubtitle = true
+                    isHindiSubtitle = !hindiVoiceMode
                 )
             }
             ReusableQuizPrompt(
                 targetItemId = card.id,
-                promptTitle = "Listen & Pick the Picture!",
-                promptSubtitle = "Tap Hear Question, then tap the matching friend",
-                spokenPrompt = "Can you find the ${card.title}?",
+                promptTitle = if (hindiVoiceMode) "सुनें और चित्र चुनें!" else "Listen & Pick the Picture!",
+                promptSubtitle = if (hindiVoiceMode) "सुनने के लिए दबाएँ, फिर सही दोस्त चुनें" else "Tap Hear Question, then tap the matching friend",
+                spokenPrompt = if (hindiVoiceMode) card.spokenHindi else "Can you find the ${card.title}?",
                 promptIllustrationKey = null,
                 showIllustrationOnPrompt = false,
                 correctOptionId = card.id,
                 options = opts,
-                gentleHintText = "Listen again! We are looking for ${card.title}!"
+                gentleHintText = if (hindiVoiceMode) "फिर से सुनें! हमें ${card.hindiTitle} ढूँढना है!" else "Listen again! We are looking for ${card.title}!",
+                isHindiPrompt = hindiVoiceMode
             )
         }
     }
 
-    val audioQuizPrompts = remember(refreshKey, colors) {
+    val audioQuizPrompts = remember(refreshKey, colors, hindiVoiceMode) {
         val sample = CurriculumCatalog.fruitsAndVeggies.shuffled().take(4)
         sample.map { card ->
             val distractors = CurriculumCatalog.fruitsAndVeggies.filter { it.id != card.id }.shuffled().take(2)
             val opts = (listOf(card) + distractors).shuffled().map {
                 ReusableOptionItem(
                     id = it.id,
-                    title = it.title,
-                    subtitle = it.hindiTitle,
+                    title = if (hindiVoiceMode) it.hindiTitle else it.title,
+                    subtitle = if (hindiVoiceMode) it.title else it.hindiTitle,
                     illustrationKey = it.illustrationKey,
                     accentColor = colors.flashcardAccent(it.accentColor),
                     cardColor = colors.flashcardTint(it.cardColor, it.accentColor),
-                    isHindiSubtitle = true
+                    isHindiSubtitle = !hindiVoiceMode
                 )
             }
             ReusableQuizPrompt(
                 targetItemId = card.id,
-                promptTitle = "Yummy Audio Quiz!",
-                promptSubtitle = "Tap to hear which yummy fruit or veggie to pick!",
-                spokenPrompt = "Tap the ${card.title}!",
+                promptTitle = if (hindiVoiceMode) "सुनकर फल या सब्ज़ी चुनें!" else "Yummy Audio Quiz!",
+                promptSubtitle = if (hindiVoiceMode) "सुनने के लिए दबाएँ, फिर सही चित्र चुनें!" else "Tap to hear which yummy fruit or veggie to pick!",
+                spokenPrompt = if (hindiVoiceMode) card.spokenHindi else "Tap the ${card.title}!",
                 promptIllustrationKey = null,
                 showIllustrationOnPrompt = false,
                 correctOptionId = card.id,
                 options = opts,
-                gentleHintText = "That's okay! Listen for ${card.title}!"
+                gentleHintText = if (hindiVoiceMode) "कोई बात नहीं! ${card.hindiTitle} को ध्यान से सुनें!" else "That's okay! Listen for ${card.title}!",
+                isHindiPrompt = hindiVoiceMode
             )
         }
     }
@@ -118,39 +121,86 @@ fun VoiceLearningScreen(
 
     @Composable
     fun VoiceTabsRow() {
-        FlowRow(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = windowInfo.maxReadableWidth)
                 .padding(horizontal = if (scrollChrome) 0.dp else windowInfo.horizontalPadding, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            VoiceLearningTab.entries.forEach { tab ->
-                val selected = tab == activeTab
-                Surface(
-                    onClick = {
-                        audioEngine.playTap()
-                        activeTab = tab
-                    },
-                    shape = RoundedCornerShape(50),
-                    color = if (selected) colors.primary else colors.surface,
-                    border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
-                    modifier = Modifier
-                        .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
-                        .platformFocusRing(colors.primary, RoundedCornerShape(50))
-                        .testTag("voice_tab_${tab.id}")
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                VoiceLearningTab.entries.forEach { tab ->
+                    val selected = tab == activeTab
+                    Surface(
+                        onClick = {
+                            audioEngine.playTap()
+                            activeTab = tab
+                        },
+                        shape = RoundedCornerShape(50),
+                        color = if (selected) colors.primary else colors.surface,
+                        border = BorderStroke(1.5.dp, if (selected) colors.primary else colors.outline),
+                        modifier = Modifier
+                            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
+                            .platformFocusRing(colors.primary, RoundedCornerShape(50))
+                            .testTag("voice_tab_${tab.id}")
                     ) {
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) colors.onPrimary else colors.textPrimary,
-                            textAlign = TextAlign.Center
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) colors.onPrimary else colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Bilingual Voice Selector (English vs Clear Hindi Voice)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(false to "English Voice", true to "हिन्दी आवाज़").forEach { (isHindi, label) ->
+                    val selected = hindiVoiceMode == isHindi
+                    Surface(
+                        onClick = {
+                            audioEngine.playTap()
+                            hindiVoiceMode = isHindi
+                            mascotMessage = if (isHindi) {
+                                "हिन्दी आवाज़ चालू है! सुनें और सही चित्र चुनें।"
+                            } else {
+                                "Tap Hear Word, listen closely, and play with cheerful voices!"
+                            }
+                        },
+                        shape = RoundedCornerShape(50),
+                        color = if (selected) colors.secondary else colors.surface,
+                        border = BorderStroke(1.5.dp, if (selected) colors.secondary else colors.outline),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag(if (isHindi) "voice_lang_hindi" else "voice_lang_english")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = fontFamilyFor(label, NunitoFontFamily)
+                                ),
+                                color = if (selected) colors.onSecondary else colors.textPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -218,7 +268,7 @@ fun VoiceLearningScreen(
                     isSpeaking = isSpeaking,
                     onMascotTap = {
                         audioEngine.playTap()
-                        audioEngine.speakEnglish(mascotMessage)
+                        audioEngine.speakAuto(mascotMessage)
                     }
                 )
 
@@ -255,7 +305,11 @@ fun VoiceLearningScreen(
                         ReusableVoiceActivityBoard(
                             promptItemId = activeSpeakWord.id,
                             category = LearningCategory.FIRST_WORDS,
-                            promptTitle = "Say: ${activeSpeakWord.englishWord}",
+                            promptTitle = if (hindiVoiceMode) {
+                                "बोलें: ${activeSpeakWord.hindiWord}"
+                            } else {
+                                "Say: ${activeSpeakWord.englishWord}"
+                            },
                             spokenTargetPhrase = "${activeSpeakWord.englishWord}! ${activeSpeakWord.examplePhrase}",
                             expectedVoiceWords = listOf(activeSpeakWord.englishWord),
                             illustrationKey = activeSpeakWord.illustrationKey,
@@ -266,13 +320,17 @@ fun VoiceLearningScreen(
                             onSuccess = { id, cat ->
                                 onQuizAttempt(id, cat, true)
                                 celebrate = true
-                                mascotMessage = "Super speaking, Little Star!"
+                                mascotMessage = if (hindiVoiceMode) "शाबाश! बहुत बढ़िया बोला!" else "Super speaking, Little Star!"
                             },
                             onNextItem = {
                                 celebrate = false
                                 spokenIndex = (spokenIndex + 1) % speakWords.size
                             },
-                            testTagPrefix = "voice_spoken"
+                            testTagPrefix = "voice_spoken",
+                            hindiTitle = activeSpeakWord.hindiWord,
+                            spokenHindi = activeSpeakWord.spokenHindi,
+                            expectedHindiWords = listOf(activeSpeakWord.hindiWord),
+                            practiceInHindi = hindiVoiceMode
                         )
                     }
                 }

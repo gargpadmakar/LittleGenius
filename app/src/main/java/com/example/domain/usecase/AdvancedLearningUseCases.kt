@@ -191,16 +191,17 @@ class SmartRevisionUseCase {
             list += SmartRevisionQuestion(
                 itemId = card.id,
                 category = LearningCategory.HINDI_SWAR,
-                promptTitle = "Which letter is ${card.character}?",
+                promptTitle = "अक्षर ${card.character} पहचानो!",
                 promptSubtitle = "${card.character} से ${card.word} (${card.wordEnglish})",
-                spokenPrompt = "Find Hindi letter ${card.transliteration} for ${card.wordEnglish}!",
+                spokenPrompt = card.spokenHindi,
                 illustrationKey = card.illustrationKey,
                 correctOptionId = card.id,
                 optionIds = opts.map { it.id },
                 optionTitles = opts.map { "${it.character} – ${it.word}" },
                 optionSubtitles = opts.map { it.wordEnglish },
                 optionIllustrations = opts.map { it.illustrationKey },
-                gentleHint = "Look for ${card.character} (${card.word})!"
+                gentleHint = "${card.character}! ${card.character} से ${card.word} ढूँढो!",
+                isHindiPrompt = true
             )
         }
 

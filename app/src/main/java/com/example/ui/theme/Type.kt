@@ -24,8 +24,15 @@ val NunitoFontFamily = FontFamily(
 
 val DevanagariFontFamily = FontFamily(
     Font(R.font.noto_sans_devanagari, FontWeight.Normal),
-    Font(R.font.noto_sans_devanagari, FontWeight.Bold)
+    Font(R.font.noto_sans_devanagari, FontWeight.Medium),
+    Font(R.font.noto_sans_devanagari_bold, FontWeight.SemiBold),
+    Font(R.font.noto_sans_devanagari_bold, FontWeight.Bold)
 )
+
+fun String.containsDevanagari(): Boolean = any { it in '\u0900'..'\u097F' }
+
+fun fontFamilyFor(text: String, fallback: FontFamily = NunitoFontFamily): FontFamily =
+    if (text.containsDevanagari()) DevanagariFontFamily else fallback
 
 val AppTypography = Typography(
     displayLarge = TextStyle(

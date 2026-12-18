@@ -441,16 +441,39 @@ private fun SentenceBuilderCard(
                 textAlign = TextAlign.Center
             )
             val hindiSentSize = if (windowInfo.isWearOs) 15.sp else if (windowInfo.isSmallPhone) 17.sp else 19.sp
-            Text(
-                text = sentence.hindiTranslation,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = DevanagariFontFamily,
-                    fontSize = hindiSentSize,
-                    lineHeight = hindiSentSize * 1.44f
-                ),
-                color = accent,
-                textAlign = TextAlign.Center
-            )
+            Surface(
+                onClick = {
+                    audioEngine.playTap()
+                    audioEngine.speakHindiAlwaysIfVoiceOn(sentence.spokenHindi)
+                },
+                shape = RoundedCornerShape(14.dp),
+                color = colors.surface.copy(alpha = 0.94f),
+                border = BorderStroke(1.25.dp, accent.copy(alpha = 0.45f)),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = "हिन्दी सुनें",
+                        tint = colors.secondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "हिन्दी: ${sentence.hindiTranslation}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = DevanagariFontFamily,
+                            fontSize = hindiSentSize,
+                            lineHeight = hindiSentSize * 1.46f
+                        ),
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
 
             // Answer slot preview
             Surface(
@@ -552,21 +575,41 @@ private fun SentenceBuilderCard(
                     modifier = btnModifier
                 )
             }
+            val hearHindiSentenceBtn: @Composable (Modifier) -> Unit = { btnModifier ->
+                BouncyPillButton(
+                    text = "हिन्दी सुनें",
+                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                    containerColor = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer,
+                    onClick = {
+                        audioEngine.playTap()
+                        audioEngine.speakHindiAlwaysIfVoiceOn(sentence.spokenHindi)
+                    },
+                    modifier = btnModifier
+                )
+            }
             if (windowInfo.isUltraCompact) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    resetBtn(Modifier.fillMaxWidth())
                     hearSentenceBtn(Modifier.fillMaxWidth())
+                    hearHindiSentenceBtn(Modifier.fillMaxWidth())
+                    resetBtn(Modifier.fillMaxWidth())
                 }
             } else {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    resetBtn(Modifier.weight(1f))
-                    hearSentenceBtn(Modifier.weight(1.25f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        hearSentenceBtn(Modifier.weight(1f))
+                        hearHindiSentenceBtn(Modifier.weight(1f))
+                    }
+                    resetBtn(Modifier.fillMaxWidth())
                 }
             }
         }

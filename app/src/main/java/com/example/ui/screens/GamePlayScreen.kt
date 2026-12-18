@@ -298,12 +298,13 @@ private fun QuestionPromptStage(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            val promptDeva = question.isHindiPrompt || question.promptText.containsDevanagari()
             Text(
                 text = question.promptText,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontFamily = if (question.isHindiPrompt) DevanagariFontFamily else FredokaFontFamily,
+                    fontFamily = if (promptDeva) DevanagariFontFamily else FredokaFontFamily,
                     fontSize = promptFontSize,
-                    lineHeight = promptFontSize * 1.25f
+                    lineHeight = promptFontSize * (if (promptDeva) 1.38f else 1.25f)
                 ),
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
@@ -456,23 +457,26 @@ private fun GameOptionButton(
                     Alignment.CenterHorizontally
                 }
             ) {
+                val labelDeva = option.isHindiText || option.label.containsDevanagari()
                 Text(
                     text = option.label,
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = if (option.isHindiText) DevanagariFontFamily else FredokaFontFamily,
+                        fontFamily = if (labelDeva) DevanagariFontFamily else FredokaFontFamily,
                         fontSize = labelSize,
-                        lineHeight = labelSize * 1.25f
+                        lineHeight = labelSize * (if (labelDeva) 1.38f else 1.25f)
                     ),
                     color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 if (option.subLabel.isNotEmpty()) {
+                    val subDeva = option.isHindiText || option.subLabel.containsDevanagari()
                     Text(
                         text = option.subLabel,
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = if (option.isHindiText) DevanagariFontFamily else NunitoFontFamily
+                            fontFamily = if (subDeva) DevanagariFontFamily else NunitoFontFamily,
+                            lineHeight = if (subDeva) 24.sp else 20.sp
                         ),
-                        color = colors.textSecondary
+                        color = if (subDeva) colors.textPrimary.copy(alpha = 0.88f) else colors.textSecondary
                     )
                 }
             }

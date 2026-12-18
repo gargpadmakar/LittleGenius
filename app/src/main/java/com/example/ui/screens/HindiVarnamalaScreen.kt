@@ -293,7 +293,7 @@ fun HindiVarnamalaScreen(
                                             objectTapCount++
                                             mascotMood = MascotMood.CELEBRATING
                                             audioEngine.playStar()
-                                            audioEngine.speakHindiAlwaysIfVoiceOn(card.word)
+                                            audioEngine.speakHindiAlwaysIfVoiceOn(if (card.word.contains("खाली")) card.spokenHindi else card.word)
                                         }
                                 ) {
                                     Box(
@@ -357,7 +357,7 @@ fun HindiVarnamalaScreen(
                                     style = MaterialTheme.typography.displayMedium.copy(
                                         fontFamily = DevanagariFontFamily,
                                         fontSize = wordFontSize,
-                                        lineHeight = wordFontSize * 1.25f
+                                        lineHeight = wordFontSize * 1.40f
                                     ),
                                     color = colors.textPrimary,
                                     textAlign = TextAlign.Center
@@ -365,12 +365,13 @@ fun HindiVarnamalaScreen(
 
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = colors.surface.copy(alpha = 0.9f)
+                                    color = colors.surface.copy(alpha = 0.94f),
+                                    border = BorderStroke(1.dp, cardAccent.copy(alpha = 0.35f))
                                 ) {
                                     Text(
                                         text = "${card.wordEnglish} • \"${card.transliteration}\"",
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = cardAccent,
+                                        color = colors.textPrimary,
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                                     )
                                 }
@@ -432,7 +433,7 @@ fun HindiVarnamalaScreen(
                                         objectTapCount++
                                         mascotMood = MascotMood.CELEBRATING
                                         audioEngine.playStar()
-                                        audioEngine.speakHindiAlwaysIfVoiceOn(card.word)
+                                        audioEngine.speakHindiAlwaysIfVoiceOn(if (card.word.contains("खाली")) card.spokenHindi else card.word)
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
@@ -449,7 +450,7 @@ fun HindiVarnamalaScreen(
                                 style = MaterialTheme.typography.displayMedium.copy(
                                     fontFamily = DevanagariFontFamily,
                                     fontSize = wordFontSize,
-                                    lineHeight = wordFontSize * 1.25f
+                                    lineHeight = wordFontSize * 1.40f
                                 ),
                                 color = colors.textPrimary,
                                 textAlign = TextAlign.Center
@@ -457,12 +458,13 @@ fun HindiVarnamalaScreen(
 
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = colors.surface.copy(alpha = 0.9f)
+                                color = colors.surface.copy(alpha = 0.94f),
+                                border = BorderStroke(1.dp, cardAccent.copy(alpha = 0.35f))
                             ) {
                                 Text(
                                     text = "${card.wordEnglish} • \"${card.transliteration}\"",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = cardAccent,
+                                    color = colors.textPrimary,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                                 )
                             }
@@ -549,8 +551,11 @@ private fun HindiCardHeaderRow(
         ) {
             Text(
                 text = badgeText,
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
-                color = colors.textSecondary,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = DevanagariFontFamily,
+                    lineHeight = 22.sp
+                ),
+                color = colors.textPrimary.copy(alpha = 0.88f),
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }

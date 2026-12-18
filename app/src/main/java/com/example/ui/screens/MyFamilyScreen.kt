@@ -443,25 +443,36 @@ private fun FamilyMemberDetailsBlock(
         color = colors.textPrimary,
         textAlign = align
     )
-    Text(
-        text = member.hindiName,
-        style = MaterialTheme.typography.headlineMedium.copy(
-            fontFamily = DevanagariFontFamily,
-            fontSize = 26.sp
-        ),
-        color = memberAccent,
-        fontWeight = FontWeight.Bold,
-        textAlign = align
-    )
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.25.dp, memberAccent.copy(alpha = 0.40f))
+    ) {
+        Text(
+            text = member.hindiName,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontFamily = DevanagariFontFamily,
+                fontSize = 25.sp,
+                lineHeight = 34.sp
+            ),
+            color = colors.textPrimary,
+            fontWeight = FontWeight.Bold,
+            textAlign = align,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+    }
     Surface(
         shape = RoundedCornerShape(LittleGeniusRadii.button),
-        color = colors.surface.copy(alpha = 0.85f),
+        color = colors.surface.copy(alpha = 0.92f),
         border = BorderStroke(1.dp, memberAccent.copy(alpha = 0.35f))
     ) {
         Text(
             text = member.hindiVariationsNote,
-            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = DevanagariFontFamily),
-            color = colors.textSecondary,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontFamily = DevanagariFontFamily,
+                lineHeight = 24.sp
+            ),
+            color = colors.textPrimary.copy(alpha = 0.90f),
             textAlign = align,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )

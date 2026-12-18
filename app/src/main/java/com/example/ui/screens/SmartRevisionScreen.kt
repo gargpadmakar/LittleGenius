@@ -76,10 +76,13 @@ fun SmartRevisionScreen(
                         illustrationKey = q.optionIllustrations[idx],
                         accentColor = palette[idx % palette.size],
                         cardColor = tints[idx % tints.size],
-                        isHindiSubtitle = q.category == LearningCategory.HINDI_SWAR
+                        isHindiSubtitle = q.optionSubtitles[idx].containsDevanagari() ||
+                            q.category == LearningCategory.HINDI_SWAR ||
+                            q.category == LearningCategory.HINDI_VYANJAN
                     )
                 },
-                gentleHintText = q.gentleHint
+                gentleHintText = q.gentleHint,
+                isHindiPrompt = q.isHindiPrompt
             )
         }
     }
