@@ -10,7 +10,7 @@
 [![DI](https://img.shields.io/badge/DI-Koin%204.0.2-FF6F00)](https://insert-koin.io)
 [![Persistence](https://img.shields.io/badge/Persistence-Room%202.7%20%2B%20DataStore-00897B)](https://developer.android.com/training/data-storage)
 
-> **Little Genius** is an enterprise-grade, offline-first **Android toddler and preschool learning application** (ages 2–4) built with **Kotlin, Jetpack Compose, Material Design 3, Clean MVVM Architecture, Koin, Room WAL, and DataStore Preferences**. Designed with a Montessori-inspired pastel visual identity, bilingual **English + Hindi (Devanagari)** voice and visual curriculum, custom animated **3D clay-style Canvas illustrations**, **zero-lag 60/120fps rendering**, adaptive support across **Phones, Tablets/Foldables, Wear OS, Android TV, Car, and Android XR**, and a full **multi-theme Light/Dark Design System**.
+> **Little Genius** is an enterprise-grade, offline-first **Android toddler and preschool learning application** (ages 2–4) built with **Kotlin, Jetpack Compose, Material Design 3, Clean MVVM Architecture, Koin, Room WAL, and DataStore Preferences**. Designed with glossy BYJU'S-inspired 3D clay-style icon medallions, dedicated **A–B–C** & Devanagari **अ–क** visual blocks, bilingual **English + Hindi** voice and curriculum support, **Good Touch & Bad Touch** child body-safety education, **Baby Eye Comfort** low-blue-light mode, **zero-lag 60/120fps rendering**, and adaptive layouts across **Phones, Tablets/Foldables, Wear OS, Android TV, Car, and Android XR**.
 
 **Developed by [Padmakar Garg](https://gargpadmakar.github.io/)**
 
@@ -42,11 +42,11 @@
   <table>
     <tr>
       <td align="center" width="25%">
-        <img src="docs/screenshots/home_screen.jpg" alt="Little Genius Phone Home Screen featuring Bobo Mascot and Montessori Learning Cards" width="200" />
+        <img src="docs/screenshots/home_screen.jpg" alt="Little Genius Phone Home Screen featuring Bobo Mascot, 2x2 Quick Shortcuts, and Glossy 3D Learning Tiles" width="200" />
         <br />
         <strong>Home &amp; Bobo Mascot</strong>
         <br />
-        <sub>Montessori grid, quick shortcuts &amp; Eye Comfort toggle</sub>
+        <sub>Glossy squircle icons, 2×2 quick shortcuts &amp; uniform grid</sub>
       </td>
       <td align="center" width="25%">
         <img src="docs/screenshots/learning_flashcards.jpg" alt="Little Genius English ABCD Flashcard Learning Screen" width="200" />
@@ -83,21 +83,21 @@
         <br />
         <strong>Phone</strong>
         <br />
-        <sub>Portrait 2-column tactile grid &amp; bottom-friendly controls</sub>
+        <sub>Single-row utility header, 2×2 shortcuts &amp; A–B–C / अ–क 3D cards</sub>
       </td>
       <td align="center" width="33%">
         <img src="docs/screenshots/tablet_large_screen.jpg" alt="Little Genius on Android Tablet and Large Screens" height="190" />
         <br />
         <strong>Tablet &amp; Foldables</strong>
         <br />
-        <sub>3-column hub, two-pane flashcards &amp; side-by-side layouts</sub>
+        <sub>3-column uniform hub, side-by-side hero &amp; two-pane flashcards</sub>
       </td>
       <td align="center" width="33%">
         <img src="docs/screenshots/wear_os_round.jpg" alt="Little Genius on Wear OS Round Watch" height="190" />
         <br />
         <strong>Wear OS</strong>
         <br />
-        <sub>Round-inset safe padding, 1-column cards &amp; compact mascot</sub>
+        <sub>Round-bezel safe insets, 1-column cards &amp; cozy dark twilight UI</sub>
       </td>
     </tr>
     <tr>
@@ -152,7 +152,7 @@ Early childhood mobile education requires zero visual clutter, oversized tactile
 | **Fruits & Vegetables** | Curated healthy produce (`10` items) | Tabbed explorer (`Fruits` / `Vegetables`), English & Hindi names, colorful clay illustrations |
 | **Animals & Birds** | Friendly wildlife & birds (`12` items) | Tabbed explorer (`Animals` / `Birds`), playful animal sound labels & audio cues (*Meow, Woof, Moo, Quack, Hoot*) |
 | **Colors & Shapes** | **8 Colors** + **5 Shapes** (`13` items) | Color splash visuals, geometric clay shapes (*Circle, Square, Triangle, Rectangle, Star*), English & Hindi vocabulary |
-| **My Body** | **20 External Body Parts** + **10 Face Parts** (`24` unique) | Interactive child-safe human body & face explorer, highlight rings, English & Hindi meanings, *"Touch Your..."* interactive challenge & visual quiz |
+| **My Body & Safe Touch** | **20 Body Parts**, **10 Face Parts** (`24` unique) + **7 Swimsuit Zones**, **3 Rules** & **8 Good/Bad Touch Scenarios** | Interactive body & face canvas explorer with highlight rings, **Safe / Ask First / Private No-Touch** zone badges, *"Say No • Run Away • Tell Trusted Adult"* bilingual safety rules & *"Good Touch vs Bad Touch"* interactive quiz |
 | **Multiplication Tables** | **Tables 1 to 10** (scalable to `1–20`) | Visual grouping dots, step-by-step spoken recitation (*"Two threes are six"*), gentle missing-product quiz |
 | **My Family** | **10 Family Relationships** (*Mother, Father, Brother, Sister, Baby, Grandmother, Grandfather, Uncle, Aunt, Family*) | One-at-a-time spotlight + selector strip, Hindi relationship variations (*दादी/नानी, दादा/नाना, चाचा/मामा, चाची/बुआ/मौसी*), *"Who is this?"* identification quiz & memory match |
 | **Vehicles & Transport** | **16 Vehicles** across **Road (8), Air (3), Water (3), Railway (2)** | Transport filter tabs, synthesized low-volume vehicle sound effects, *"Which vehicle makes this sound?"* quiz, category sorting & memory match |
@@ -162,7 +162,7 @@ Early childhood mobile education requires zero visual clutter, oversized tactile
 | **Draw & Trace Studio** | **105 Guided Templates** (`A–Z`, Hindi `स्वर & व्यंजन`, `0–20`, `Shapes`, `Drawings`) + **Free Draw** | Finger/stylus Canvas drawing with dotted trace paths, directional stroke guide dots, Undo/Retry, pastel color & brush size pickers, completion celebration & audio praise |
 | **Maths & Basic Operations** | **0–20 Recognition** + **Counting, Addition (`+`), Subtraction (`−`), Comparison (`> < =`), Missing `#`, Groups** | Visual object counting apples/stars/ducks/balls/flowers, interactive take-away visuals, non-punitive gentle hints & celebratory feedback |
 | **Story Time** | **6 Offline Bilingual Picture Stories** (*The Thirsty Crow*, *The Lion and the Mouse*, *The Clever Rabbit*, *The Honest Woodcutter*, *The Greedy Dog*, *The Little Bedtime Cloud*) | English / Hindi / Both reading switch, Play/Pause/Replay TTS narration, mid-story comprehension check-ins, Favorites & reading progress tracking |
-| **First Words & Sentences** | **Everyday Vocabulary** (*Home, School, Food, Clothes, Toys, Places* + all **10 Action Words**) + **Sentence Builder** | Word flashcards, interactive word-tile Sentence Builder (*"This is a cat."*, *"I like apples."*), Word-to-Picture Match & Smart Revision deck |
+| **First Words & Sentences** | **Everyday Vocabulary** (*Home, School, Food, Clothes, Toys, Places* + all **10 Action Words**) + **Sentence Builder** | Word flashcards with zero-overlap bilingual English/Hindi layout, adaptive audio button stacking, interactive word-tile Sentence Builder (*"This is a cat."*, *"I like apples."*), row-matched Word-to-Picture Match & Smart Revision deck |
 | **Voice Learning (Optional)** | **3 Child-Safe Voice Modes** (*Listen & Pick Picture*, *Audio Quiz*, *Speak & Practice*) | Privacy-first on-demand Android `SpeechRecognizer`, clear parental mic disclosure before requesting `RECORD_AUDIO`, touch-only fallback always present |
 | **Learning Games Hub** | **6** Interactive Mini-Games | *Find the Letter*, *Picture Match*, *Color Explorer*, *Count With Me*, *Animal Sounds*, and *Hindi अक्षर* |
 | **Daily Journey, Smart Revision & Garden** | **5-Step Daily Path**, **Adaptive Revision**, **9 Garden Rewards** & **13 Stickers** | Flexible suggested daily checklist, non-repetitive revision session prioritizing missed/unrevised concepts, collectible flowers, garden friends & milestone badges |
@@ -198,13 +198,14 @@ Little Genius implements a centralized, token-driven **Material 3 Theme Manageme
 
 ## Responsive Multi-Device Architecture
 
-All learning, game, dashboard, and theme screens adapt dynamically via `ProvideAdaptiveWindowInfo` and `WindowAdaptiveInfo` (`WindowInfo.kt` / `rememberWindowAdaptiveInfo()`):
+All learning, game, dashboard, and theme screens adapt dynamically via `ProvideAdaptiveWindowInfo`, `WindowAdaptiveInfo` (`WindowInfo.kt`), and `BoxWithConstraints` font-scale-aware uniform grids:
 
-- **Phones (`Small < 360dp`, `Standard 360dp–599dp`)**: Single-column compact layout on small phones; balanced 2-column home & game grids on standard phones with bottom-friendly flashcard navigation and minimum `48dp–52dp` targets.
-- **Tablets & Foldables (`600dp–839dp`, `840dp+`) & Landscape**: Balanced 3-column home grid, intentional **two-pane learning layouts** (illustration pane paired side-by-side with typography/controls), centered readable max-width containers (`widthIn`), `56dp+` touch targets, and two-pane Theme Settings layout (`>= 720dp`).
-- **Wear OS (`UI_MODE_TYPE_WATCH` / `< 280dp`)**: Automatic round-bezel safe insets (`18dp` horizontal & vertical round padding), 1-column full-width tactile cards, compact mascot (`48dp`), and condensed typography with `SingleLine` overflow safety.
-- **Television (`Android TV / Google TV`)**: `FEATURE_LEANBACK` launcher support with custom `tv_banner.xml`, `48dp` horizontal / `24dp` vertical overscan safe margins, `1240dp` max width, and `60dp` D-pad friendly touch/focus targets.
-- **Car (`Android Automotive OS`)**: `UI_MODE_TYPE_CAR` / `FEATURE_AUTOMOTIVE` detection with `32dp` margins, extra-large `64dp` minimum touch targets, and audio-forward card legibility.
+- **Uniform Responsive Grids & Glossy Badges (`PlayfulGridIconBadge`)**: `BoxWithConstraints` computes exact per-column cell dimensions (`tileHeight`, `tileIllustrationSize`) plus `LocalDensity.fontScale` padding compensation so tiles stay crisp, equal-height, and overlap-free across **Phones, Tablets, Watches, TV, Car, and XR**—featuring dedicated **A–B–C** toy blocks (`english_abcd_hero`), Devanagari **अ–क** slates (`hindi_varnamala_hero`), and **`Hi!`** word bubbles (`first_words_hero`).
+- **Phones (`Small < 360dp`, `Standard 360dp–599dp`)**: Single-row `HomeUtilityHeader` on phones (`>= 280dp`), 2×2 Quick Shortcuts row with `IntrinsicSize.Max` height parity, 1–2 column Home grid, and `48dp–52dp` minimum touch targets.
+- **Tablets & Foldables (`600dp–839dp`, `840dp+`) & Landscape**: Balanced 3-column home grid, intentional **two-pane learning layouts** (illustration pane paired side-by-side with typography/controls), centered readable max-width containers (`widthIn`), `56dp+` touch targets, and two-pane Theme Settings & Safe Touch layouts.
+- **Wear OS (`UI_MODE_TYPE_WATCH` / `< 280dp`)**: Automatic round-bezel safe insets (`18dp` horizontal & vertical round padding), 1-column full-width tactile cards, compact mascot (`48dp`), and condensed typography with overflow protection.
+- **Television (`Android TV / Google TV`)**: `FEATURE_LEANBACK` launcher support with custom `tv_banner.xml`, `48dp` horizontal / `24dp` vertical overscan safe margins, `1240dp` max width, and `60dp` D-pad focus-ring targets.
+- **Car (`Android Automotive OS`)**: `UI_MODE_TYPE_CAR` / `FEATURE_AUTOMOTIVE` detection with `32dp` margins, extra-large `64dp` minimum touch targets, slim left navigation rail (`width >= 720dp`), and audio-forward card legibility.
 - **Android XR (`Spatial`)**: Spatial feature detection (`android.software.xr.api.spatial`), wide `1100dp` spatial pane framing, `28dp` breathing padding, and `56dp` gaze/pinch targets.
 - **Edge-to-Edge & Zero-Lag Frame Pacing**: Uses `enableEdgeToEdge()`, `WindowInsets.safeDrawing`, **Room Write-Ahead Logging (WAL)**, `Dispatchers.Default` background Flow aggregation with `@Immutable` UI models, strictly route-scoped `StateFlow` collectors inside `LittleGeniusNavHost`, a **fast-path static Canvas branch** in `CartoonIllustration` (eliminating per-tile animation states in grids), pre-allocated `Path` reuse in `BabyElephantMascot` & `DrawTraceScreen` for smooth 60/120fps finger drawing, and cached `TextToSpeech` voice lookup.
 
@@ -398,17 +399,21 @@ The workflow at `.github/workflows/android-ci.yml` automatically:
 
 ## Testing & Quality Assurance
 
-Run the JVM unit test suite (`26` tests covering all `18` learning categories, Eye Comfort low-blue-light theme safety, tracing, maths operations, offline stories, first words, voice matching, Smart Revision, Achievement Garden, Daily Journey, responsive breakpoints, theme parsing, and WCAG light/dark contrast safety):
+Run all **36 automated unit & Robolectric Compose UI tests** covering all `18` learning categories, Good Touch / Bad Touch safety catalog, Eye Comfort low-blue-light theme safety, tracing, maths operations, offline stories, first words, voice matching, Smart Revision, Achievement Garden, Daily Journey, responsive breakpoints, Wear OS round displays (`220dp`), Android TV (`1280x720` with `1.4x` font scale), and WCAG light/dark contrast safety:
 
 ```bash
+# Run JVM unit tests only
 ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"
-```
 
-Run the full unit test suite (requires Maven Central / Robolectric SDK cache when running Robolectric tests):
-
-```bash
+# Run full unit + Robolectric Compose UI suite across form factors
 ./gradlew :app:testDebugUnitTest
 ```
+
+### How to Test All Form Factors (Tablet, Watch, TV, Car & XR)
+
+- **Automated Multi-Form-Factor Verification (Included)**: `ExampleRobolectricTest.kt` and `ExampleUnitTest.kt` automatically render and verify Compose layouts on **Phone**, **Tablet**, **Wear OS Round Watch (`w220dp-h220dp-round`)**, **Android TV (`w1280dp-h720dp-television`, `fontScale = 1.4f`)**, **Automotive (`Car`)**, and **Android XR** configurations during every CI run.
+- **AI Studio Browser Preview**: The built-in AI Studio Streaming Emulator displays the **Phone** form factor (`1` active preview viewport).
+- **Interactive Testing on Real Tablet, Watch, TV, Car & XR Emulators**: Export the project to **GitHub** or download the per-platform APK artifacts from **GitHub Actions** (`little-genius-tablet-debug.apk`, `little-genius-wear-os-debug.apk`, `little-genius-android-tv-debug.apk`, `little-genius-android-car-debug.apk`, `little-genius-android-xr-debug.apk`), then open the project in **Android Studio → Device Manager** and install/run on **Resizable Tablet**, **Wear OS Round Watch**, **Android TV**, **Automotive (AAOS)**, or **Android XR** virtual/physical devices.
 
 ---
 
