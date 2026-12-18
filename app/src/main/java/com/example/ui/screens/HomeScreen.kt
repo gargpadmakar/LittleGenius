@@ -3,12 +3,10 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -532,7 +531,7 @@ fun HomeScreen(
                     ) {
                         WelcomeMascotCard(
                             mascotMood = mascotMood,
-                            mascotSize = windowInfo.mascotHeaderSize,
+                            mascotSize = if (windowInfo.widthTier == WindowWidthTier.STANDARD_PHONE && !isCompactHero) 88.dp else windowInfo.mascotHeaderSize,
                             audioEngine = audioEngine,
                             isSmallPhone = windowInfo.isSmallPhone,
                             isUltraCompact = windowInfo.isUltraCompact,
@@ -566,120 +565,60 @@ fun HomeScreen(
                     span = { GridItemSpan(columns) },
                     contentType = "quick_adventures"
                 ) {
-                    if (windowInfo.isWearOs) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            quickShortcuts.forEach { shortcut ->
-                                Surface(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        shortcut.onClick()
-                                    },
-                                    shape = RoundedCornerShape(LittleGeniusRadii.card),
-                                    color = shortcut.containerColor,
-                                    border = BorderStroke(1.5.dp, shortcut.accentColor.copy(alpha = 0.45f)),
-                                    shadowElevation = LittleGeniusElevation.subtle,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 52.dp)
-                                        .platformFocusRing(shortcut.accentColor)
-                                        .testTag("home_shortcut_${shortcut.id}")
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = colors.surface.copy(alpha = 0.9f),
-                                            modifier = Modifier.size(30.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = shortcut.icon,
-                                                    contentDescription = null,
-                                                    tint = shortcut.accentColor,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = shortcut.title,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = colors.textPrimary,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = shortcut.subtitle,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = colors.textSecondary
-                                            )
-                                        }
-                                    }
+                    when {
+                        windowInfo.isWearOs -> {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                quickShortcuts.forEach { shortcut ->
+                                    QuickShortcutCard(
+                                        shortcut = shortcut,
+                                        compact = true,
+                                        isCompactHero = isCompactHero,
+                                        audioEngine = audioEngine,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
                             }
                         }
-                    } else {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(quickShortcuts, key = { it.id }) { shortcut ->
-                                Surface(
-                                    onClick = {
-                                        audioEngine.playTap()
-                                        shortcut.onClick()
-                                    },
-                                    shape = RoundedCornerShape(LittleGeniusRadii.card),
-                                    color = shortcut.containerColor,
-                                    border = BorderStroke(1.5.dp, shortcut.accentColor.copy(alpha = 0.45f)),
-                                    shadowElevation = LittleGeniusElevation.subtle,
-                                    modifier = Modifier
-                                        .heightIn(min = if (isCompactHero) 54.dp else 66.dp)
-                                        .widthIn(max = 260.dp)
-                                        .platformFocusRing(shortcut.accentColor)
-                                        .testTag("home_shortcut_${shortcut.id}")
-                                ) {
+                        windowInfo.useTwoPane -> {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                quickShortcuts.forEach { shortcut ->
+                                    QuickShortcutCard(
+                                        shortcut = shortcut,
+                                        compact = false,
+                                        isCompactHero = isCompactHero,
+                                        audioEngine = audioEngine,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                quickShortcuts.chunked(2).forEach { pair ->
                                     Row(
-                                        modifier = Modifier.padding(
-                                            horizontal = if (isCompactHero) 12.dp else 14.dp,
-                                            vertical = if (isCompactHero) 8.dp else 10.dp
-                                        ),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = colors.surface.copy(alpha = 0.9f),
-                                            modifier = Modifier.size(if (isCompactHero) 34.dp else 38.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = shortcut.icon,
-                                                    contentDescription = null,
-                                                    tint = shortcut.accentColor,
-                                                    modifier = Modifier.size(if (isCompactHero) 18.dp else 20.dp)
-                                                )
-                                            }
+                                        pair.forEach { shortcut ->
+                                            QuickShortcutCard(
+                                                shortcut = shortcut,
+                                                compact = true,
+                                                isCompactHero = isCompactHero,
+                                                audioEngine = audioEngine,
+                                                modifier = Modifier.weight(1f)
+                                            )
                                         }
-                                        Column {
-                                            Text(
-                                                text = shortcut.title,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = colors.textPrimary,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Text(
-                                                text = shortcut.subtitle,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = colors.textSecondary
-                                            )
+                                        if (pair.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
                                         }
                                     }
                                 }
@@ -894,6 +833,78 @@ private fun CarRailButton(
     }
 }
 
+@Composable
+private fun QuickShortcutCard(
+    shortcut: QuickAdventureShortcut,
+    compact: Boolean,
+    isCompactHero: Boolean,
+    audioEngine: AudioEngine,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    Surface(
+        onClick = {
+            audioEngine.playTap()
+            shortcut.onClick()
+        },
+        shape = RoundedCornerShape(LittleGeniusRadii.card),
+        color = shortcut.containerColor,
+        border = BorderStroke(1.5.dp, shortcut.accentColor.copy(alpha = 0.45f)),
+        shadowElevation = LittleGeniusElevation.subtle,
+        modifier = modifier
+            .heightIn(min = if (compact || isCompactHero) 54.dp else 66.dp)
+            .platformFocusRing(shortcut.accentColor)
+            .testTag("home_shortcut_${shortcut.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = if (compact) 10.dp else 14.dp,
+                    vertical = if (compact || isCompactHero) 8.dp else 10.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = colors.surface.copy(alpha = 0.9f),
+                modifier = Modifier.size(if (compact || isCompactHero) 32.dp else 38.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = shortcut.icon,
+                        contentDescription = null,
+                        tint = shortcut.accentColor,
+                        modifier = Modifier.size(if (compact || isCompactHero) 17.dp else 20.dp)
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = shortcut.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = if (compact) 14.sp else 16.sp
+                    ),
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = shortcut.subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (compact) 12.sp else 13.sp
+                    ),
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeUtilityHeader(
@@ -907,52 +918,53 @@ private fun HomeUtilityHeader(
     onParentClick: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val buttonSize = windowInfo.minTouchTarget
-    val isCompact = windowInfo.isSmallPhone || windowInfo.isUltraCompact
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Surface(
-            onClick = onStarsClick,
-            shape = RoundedCornerShape(50),
-            color = colors.highlightContainer,
-            border = BorderStroke(1.5.dp, colors.highlight.copy(alpha = 0.6f)),
-            shadowElevation = LittleGeniusElevation.subtle,
-            modifier = Modifier
-                .heightIn(min = buttonSize)
-                .platformFocusRing(colors.highlight, RoundedCornerShape(50))
-                .testTag("home_stars_pill")
-        ) {
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = if (isCompact) 10.dp else 14.dp,
-                    vertical = 8.dp
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val singleRow = !windowInfo.isWearOs && maxWidth >= 280.dp
+        val tightPhone = maxWidth < 430.dp
+        val ultraTight = maxWidth < 312.dp
+        val buttonSize = if (windowInfo.isWearOs || tightPhone) 48.dp else windowInfo.minTouchTarget
+        val hPillPad = if (windowInfo.isWearOs || tightPhone) 10.dp else 14.dp
+        val actionGap = if (windowInfo.isWearOs || tightPhone) 6.dp else 8.dp
+
+        @Composable
+        fun StarsPill() {
+            Surface(
+                onClick = onStarsClick,
+                shape = RoundedCornerShape(50),
+                color = colors.highlightContainer,
+                border = BorderStroke(1.5.dp, colors.highlight.copy(alpha = 0.6f)),
+                shadowElevation = LittleGeniusElevation.subtle,
+                modifier = Modifier
+                    .heightIn(min = buttonSize)
+                    .platformFocusRing(colors.highlight, RoundedCornerShape(50))
+                    .testTag("home_stars_pill")
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Star,
-                    contentDescription = "My Learning Stars",
-                    tint = colors.highlight,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = if (isCompact) "$starsCount" else "$starsCount Stars",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = if (isCompact) 15.sp else 17.sp
-                    ),
-                    color = colors.textPrimary
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = hPillPad, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = "My Learning Stars",
+                        tint = colors.highlight,
+                        modifier = Modifier.size(if (tightPhone) 18.dp else 20.dp)
+                    )
+                    Text(
+                        text = if (windowInfo.isWearOs || ultraTight) "$starsCount" else "$starsCount Stars",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = if (windowInfo.isWearOs || tightPhone) 14.sp else 17.sp
+                        ),
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        @Composable
+        fun EyeButton() {
             Surface(
                 onClick = onToggleEyeComfort,
                 shape = CircleShape,
@@ -975,11 +987,15 @@ private fun HomeUtilityHeader(
                         } else {
                             "Enable Baby Eye Comfort Theme"
                         },
-                        tint = if (isEyeComfortActive) colors.tertiary else colors.textSecondary
+                        tint = if (isEyeComfortActive) colors.tertiary else colors.textSecondary,
+                        modifier = Modifier.size(if (tightPhone) 21.dp else 24.dp)
                     )
                 }
             }
+        }
 
+        @Composable
+        fun AudioButton() {
             Surface(
                 onClick = onToggleVoice,
                 shape = CircleShape,
@@ -1002,11 +1018,15 @@ private fun HomeUtilityHeader(
                             Icons.AutoMirrored.Rounded.VolumeOff
                         },
                         contentDescription = "Toggle audio",
-                        tint = if (voiceEnabled) colors.textPrimary else colors.textSecondary
+                        tint = if (voiceEnabled) colors.textPrimary else colors.textSecondary,
+                        modifier = Modifier.size(if (tightPhone) 21.dp else 24.dp)
                     )
                 }
             }
+        }
 
+        @Composable
+        fun ParentsPill() {
             Surface(
                 onClick = onParentClick,
                 shape = RoundedCornerShape(50),
@@ -1019,27 +1039,57 @@ private fun HomeUtilityHeader(
                     .testTag("parent_dashboard_button")
             ) {
                 Row(
-                    modifier = Modifier.padding(
-                        horizontal = if (isCompact) 10.dp else 14.dp,
-                        vertical = 8.dp
-                    ),
+                    modifier = Modifier.padding(horizontal = hPillPad, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = "Parent Dashboard",
                         tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(if (tightPhone) 16.dp else 18.dp)
                     )
-                    if (!windowInfo.isWearOs) {
+                    if (!windowInfo.isWearOs && !ultraTight) {
                         Text(
                             text = "Parents",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.textSecondary
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = if (tightPhone) 13.sp else 14.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
+            }
+        }
+
+        if (singleRow) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StarsPill()
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(actionGap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    EyeButton()
+                    AudioButton()
+                    ParentsPill()
+                }
+            }
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StarsPill()
+                EyeButton()
+                AudioButton()
+                ParentsPill()
             }
         }
     }
@@ -1139,11 +1189,11 @@ private fun WelcomeMascotCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        horizontal = if (isSmallPhone) 12.dp else 16.dp,
-                        vertical = if (isCompactHero) 10.dp else 14.dp
+                        horizontal = if (isSmallPhone) 12.dp else 14.dp,
+                        vertical = if (isCompactHero) 10.dp else 12.dp
                     ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 BabyElephantMascot(
                     mood = mascotMood,
@@ -1155,20 +1205,20 @@ private fun WelcomeMascotCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (isCompactHero) 3.dp else 5.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHero) 3.dp else 4.dp)
                 ) {
                     Text(
                         text = stringResource(id = R.string.home_welcome_title),
                         style = MaterialTheme.typography.headlineLarge.copy(
-                            fontSize = if (isSmallPhone || isCompactHero) 21.sp else 26.sp,
-                            lineHeight = if (isSmallPhone || isCompactHero) 26.sp else 32.sp
+                            fontSize = if (isSmallPhone || isCompactHero) 20.sp else 22.sp,
+                            lineHeight = if (isSmallPhone || isCompactHero) 25.sp else 28.sp
                         ),
                         color = colors.textPrimary
                     )
                     Text(
                         text = stringResource(id = R.string.home_welcome_subtitle),
                         style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = if (isSmallPhone || isCompactHero) 14.sp else 16.sp
+                            fontSize = if (isSmallPhone || isCompactHero) 14.sp else 15.sp
                         ),
                         color = colors.textSecondary
                     )
