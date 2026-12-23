@@ -23,9 +23,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -238,80 +240,63 @@ fun StoryTimeScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         val narrationControls: @Composable () -> Unit = {
-                            if (windowInfo.isUltraCompact) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    BouncyPillButton(
-                                        text = if (isPlayingNarration || isSpeaking) "Pause Story" else "Read Aloud",
-                                        icon = if (isPlayingNarration || isSpeaking) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                        containerColor = storyAccent,
-                                        contentColor = colors.contrastContentOn(storyAccent),
-                                        onClick = {
-                                            if (isPlayingNarration || isSpeaking) {
-                                                isPlayingNarration = false
-                                                audioEngine.stopSpeaking()
-                                            } else {
-                                                speakPage()
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        testTag = "story_play_pause"
-                                    )
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playTap()
+                            val fontScale = LocalDensity.current.fontScale
+                            val playBtn: @Composable (Modifier) -> Unit = { m ->
+                                BouncyPillButton(
+                                    text = if (isPlayingNarration || isSpeaking) "Pause Story" else "Read Aloud",
+                                    icon = if (isPlayingNarration || isSpeaking) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    containerColor = storyAccent,
+                                    contentColor = colors.contrastContentOn(storyAccent),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    onClick = {
+                                        if (isPlayingNarration || isSpeaking) {
+                                            isPlayingNarration = false
+                                            audioEngine.stopSpeaking()
+                                        } else {
                                             speakPage()
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                            .platformFocusRing(storyAccent, RoundedCornerShape(50))
-                                            .testTag("story_replay")
-                                    ) {
-                                        Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Replay", textAlign = TextAlign.Center)
-                                    }
+                                        }
+                                    },
+                                    modifier = m,
+                                    testTag = "story_play_pause"
+                                )
+                            }
+                            val replayBtn: @Composable (Modifier) -> Unit = { m ->
+                                OutlinedButton(
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        speakPage()
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m
+                                        .heightIn(min = 48.dp)
+                                        .platformFocusRing(storyAccent, RoundedCornerShape(50))
+                                        .testTag("story_replay")
+                                ) {
+                                    Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Replay", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    BouncyPillButton(
-                                        text = if (isPlayingNarration || isSpeaking) "Pause Story" else "Read Aloud",
-                                        icon = if (isPlayingNarration || isSpeaking) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                        containerColor = storyAccent,
-                                        contentColor = colors.contrastContentOn(storyAccent),
-                                        onClick = {
-                                            if (isPlayingNarration || isSpeaking) {
-                                                isPlayingNarration = false
-                                                audioEngine.stopSpeaking()
-                                            } else {
-                                                speakPage()
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1.25f),
-                                        testTag = "story_play_pause"
-                                    )
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            speakPage()
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .platformFocusRing(storyAccent, RoundedCornerShape(50))
-                                            .testTag("story_replay")
+                            }
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val stackNarration = windowInfo.isUltraCompact || maxWidth < 310.dp || fontScale > 1.2f
+                                if (stackNarration) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Replay", textAlign = TextAlign.Center)
+                                        playBtn(Modifier.fillMaxWidth())
+                                        replayBtn(Modifier.fillMaxWidth())
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        playBtn(Modifier.weight(1.3f))
+                                        replayBtn(Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -638,86 +623,74 @@ fun StoryTimeScreen(
                     }
 
                     // Page-by-page navigation
-                    if (windowInfo.isUltraCompact) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                    val navFontScale = LocalDensity.current.fontScale
+                    val prevPageBtn: @Composable (Modifier) -> Unit = { m ->
+                        OutlinedButton(
+                            onClick = {
+                                isPlayingNarration = false
+                                audioEngine.stopSpeaking()
+                                audioEngine.playNext()
+                                if (pageIndex > 0) pageIndex-- else activeStory = null
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            modifier = m
+                                .heightIn(min = 48.dp)
+                                .testTag("story_prev_page")
                         ) {
-                            OutlinedButton(
-                                onClick = {
-                                    isPlayingNarration = false
-                                    audioEngine.stopSpeaking()
-                                    audioEngine.playNext()
-                                    if (pageIndex > 0) pageIndex-- else activeStory = null
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("story_prev_page")
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(if (pageIndex > 0) "Prev Page" else "Library", textAlign = TextAlign.Center)
-                            }
-
-                            FilledTonalButton(
-                                onClick = {
-                                    isPlayingNarration = false
-                                    audioEngine.stopSpeaking()
-                                    audioEngine.playNext()
-                                    if (!isLastPage) {
-                                        pageIndex++
-                                    } else {
-                                        activeStory = null
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("story_next_page")
-                            ) {
-                                Text(if (!isLastPage) "Next Page →" else "Finish Story ★", textAlign = TextAlign.Center)
-                            }
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = if (pageIndex > 0) "Prev Page" else "Library",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
                         }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    }
+                    val nextPageBtn: @Composable (Modifier) -> Unit = { m ->
+                        FilledTonalButton(
+                            onClick = {
+                                isPlayingNarration = false
+                                audioEngine.stopSpeaking()
+                                audioEngine.playNext()
+                                if (!isLastPage) {
+                                    pageIndex++
+                                } else {
+                                    activeStory = null
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            modifier = m
+                                .heightIn(min = 48.dp)
+                                .testTag("story_next_page")
                         ) {
-                            OutlinedButton(
-                                onClick = {
-                                    isPlayingNarration = false
-                                    audioEngine.stopSpeaking()
-                                    audioEngine.playNext()
-                                    if (pageIndex > 0) pageIndex-- else activeStory = null
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("story_prev_page")
+                            Text(
+                                text = if (!isLastPage) "Next Page →" else "Finish Story ★",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val stackPageNav = windowInfo.isUltraCompact || maxWidth < 315.dp || navFontScale > 1.2f
+                        if (stackPageNav) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(if (pageIndex > 0) "Prev Page" else "Library", textAlign = TextAlign.Center)
+                                prevPageBtn(Modifier.fillMaxWidth())
+                                nextPageBtn(Modifier.fillMaxWidth())
                             }
-
-                            FilledTonalButton(
-                                onClick = {
-                                    isPlayingNarration = false
-                                    audioEngine.stopSpeaking()
-                                    audioEngine.playNext()
-                                    if (!isLastPage) {
-                                        pageIndex++
-                                    } else {
-                                        activeStory = null
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("story_next_page")
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(if (!isLastPage) "Next Page →" else "Finish Story ★", textAlign = TextAlign.Center)
+                                prevPageBtn(Modifier.weight(1f))
+                                nextPageBtn(Modifier.weight(1f))
                             }
                         }
                     }

@@ -548,6 +548,7 @@ private fun SentenceBuilderCard(
             }
 
             val minTouch = windowInfo.minTouchTarget.coerceAtLeast(48.dp)
+            val fontScale = LocalDensity.current.fontScale
             val resetBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                 OutlinedButton(
                     onClick = {
@@ -555,11 +556,12 @@ private fun SentenceBuilderCard(
                         selectedIndices = emptyList()
                         solved = false
                     },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = btnModifier.heightIn(min = minTouch)
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Reset", textAlign = TextAlign.Center)
+                    Text("Reset", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
             val hearSentenceBtn: @Composable (Modifier) -> Unit = { btnModifier ->
@@ -568,6 +570,9 @@ private fun SentenceBuilderCard(
                     icon = Icons.AutoMirrored.Rounded.VolumeUp,
                     containerColor = accent,
                     contentColor = colors.contrastContentOn(accent),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    maxLines = 1,
+                    softWrap = false,
                     onClick = {
                         audioEngine.playTap()
                         audioEngine.speakEnglish(sentence.spokenEnglish)
@@ -581,6 +586,9 @@ private fun SentenceBuilderCard(
                     icon = Icons.AutoMirrored.Rounded.VolumeUp,
                     containerColor = colors.secondaryContainer,
                     contentColor = colors.onSecondaryContainer,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    maxLines = 1,
+                    softWrap = false,
                     onClick = {
                         audioEngine.playTap()
                         audioEngine.speakHindiAlwaysIfVoiceOn(sentence.spokenHindi)
@@ -588,26 +596,23 @@ private fun SentenceBuilderCard(
                     modifier = btnModifier
                 )
             }
-            if (windowInfo.isUltraCompact) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackAudioBtns = windowInfo.isUltraCompact || maxWidth < 330.dp || fontScale > 1.15f
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    hearSentenceBtn(Modifier.fillMaxWidth())
-                    hearHindiSentenceBtn(Modifier.fillMaxWidth())
-                    resetBtn(Modifier.fillMaxWidth())
-                }
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        hearSentenceBtn(Modifier.weight(1f))
-                        hearHindiSentenceBtn(Modifier.weight(1f))
+                    if (stackAudioBtns) {
+                        hearSentenceBtn(Modifier.fillMaxWidth())
+                        hearHindiSentenceBtn(Modifier.fillMaxWidth())
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            hearSentenceBtn(Modifier.weight(1.1f))
+                            hearHindiSentenceBtn(Modifier.weight(1f))
+                        }
                     }
                     resetBtn(Modifier.fillMaxWidth())
                 }

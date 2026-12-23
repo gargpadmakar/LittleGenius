@@ -20,9 +20,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -653,28 +655,53 @@ fun MyBodyScreen(
                                         color = colors.textSecondary,
                                         textAlign = TextAlign.Center
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        FilledTonalButton(
-                                            onClick = {
-                                                audioEngine.playTap()
-                                                audioEngine.speakEnglish(target.touchPrompt)
-                                            },
-                                            modifier = Modifier.heightIn(min = 48.dp)
-                                        ) {
-                                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null)
-                                            Spacer(Modifier.width(6.dp))
-                                            Text("Hear Prompt")
+                                    val fontScale = LocalDensity.current.fontScale
+                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                        val stackTouchBtns = maxWidth < 310.dp || fontScale > 1.2f
+                                        val hearBtn: @Composable (Modifier) -> Unit = { m ->
+                                            FilledTonalButton(
+                                                onClick = {
+                                                    audioEngine.playTap()
+                                                    audioEngine.speakEnglish(target.touchPrompt)
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                modifier = m.heightIn(min = 48.dp)
+                                            ) {
+                                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text("Hear Prompt", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                            }
                                         }
-                                        OutlinedButton(
-                                            onClick = {
-                                                audioEngine.playNext()
-                                                touchHintMessage = null
-                                                touchSolved = false
-                                                touchStepIndex = (touchStepIndex + 1) % touchChallenges.size
-                                            },
-                                            modifier = Modifier.heightIn(min = 48.dp)
-                                        ) {
-                                            Text("Next Part")
+                                        val nextBtn: @Composable (Modifier) -> Unit = { m ->
+                                            OutlinedButton(
+                                                onClick = {
+                                                    audioEngine.playNext()
+                                                    touchHintMessage = null
+                                                    touchSolved = false
+                                                    touchStepIndex = (touchStepIndex + 1) % touchChallenges.size
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                                modifier = m.heightIn(min = 48.dp)
+                                            ) {
+                                                Text("Next Part", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                            }
+                                        }
+                                        if (stackTouchBtns) {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                hearBtn(Modifier.fillMaxWidth())
+                                                nextBtn(Modifier.fillMaxWidth())
+                                            }
+                                        } else {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                hearBtn(Modifier.weight(1.2f))
+                                                nextBtn(Modifier.weight(1f))
+                                            }
                                         }
                                     }
                                 }

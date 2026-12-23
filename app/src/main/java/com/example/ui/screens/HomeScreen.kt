@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -466,7 +467,10 @@ fun HomeScreen(
                 else -> (cellWidth * 0.40f).coerceIn(60.dp, 86.dp)
             }
 
+            val gridState = rememberLazyGridState()
+            val shortcutHeight = (if (isCompactHero) 60.dp else 68.dp) + ((fontScaleBoost - 1f) * 26f).dp
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Fixed(columns),
                 contentPadding = PaddingValues(
                     start = hStart,
@@ -481,6 +485,7 @@ fun HomeScreen(
                     .widthIn(max = windowInfo.maxReadableWidth)
             ) {
                 item(
+                    key = "header",
                     span = { GridItemSpan(columns) },
                     contentType = "header"
                 ) {
@@ -507,6 +512,7 @@ fun HomeScreen(
 
                 if (windowInfo.useTwoPane) {
                     item(
+                        key = "hero",
                         span = { GridItemSpan(columns) },
                         contentType = "hero"
                     ) {
@@ -545,6 +551,7 @@ fun HomeScreen(
                     }
                 } else {
                     item(
+                        key = "hero_mascot",
                         span = { GridItemSpan(columns) },
                         contentType = "hero_mascot"
                     ) {
@@ -564,6 +571,7 @@ fun HomeScreen(
                         )
                     }
                     item(
+                        key = "hero_spotlight",
                         span = { GridItemSpan(columns) },
                         contentType = "hero_spotlight"
                     ) {
@@ -581,6 +589,7 @@ fun HomeScreen(
                 }
 
                 item(
+                    key = "quick_adventures",
                     span = { GridItemSpan(columns) },
                     contentType = "quick_adventures"
                 ) {
@@ -604,9 +613,7 @@ fun HomeScreen(
                         windowInfo.useTwoPane -> {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(IntrinsicSize.Max)
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 quickShortcuts.forEach { shortcut ->
                                     QuickShortcutCard(
@@ -616,7 +623,7 @@ fun HomeScreen(
                                         audioEngine = audioEngine,
                                         modifier = Modifier
                                             .weight(1f)
-                                            .fillMaxHeight()
+                                            .height(shortcutHeight + 4.dp)
                                     )
                                 }
                             }
@@ -629,9 +636,7 @@ fun HomeScreen(
                                 quickShortcuts.chunked(2).forEach { pair ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(IntrinsicSize.Max)
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
                                         pair.forEach { shortcut ->
                                             QuickShortcutCard(
@@ -641,7 +646,7 @@ fun HomeScreen(
                                                 audioEngine = audioEngine,
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .fillMaxHeight()
+                                                    .height(shortcutHeight)
                                             )
                                         }
                                         if (pair.size == 1) {
@@ -655,6 +660,7 @@ fun HomeScreen(
                 }
 
                 item(
+                    key = "section_title",
                     span = { GridItemSpan(columns) },
                     contentType = "section_title"
                 ) {
@@ -720,6 +726,7 @@ fun HomeScreen(
                 }
 
                 item(
+                    key = "bottom_spacer",
                     span = { GridItemSpan(columns) },
                     contentType = "spacer"
                 ) {
@@ -869,7 +876,7 @@ private fun QuickShortcutCard(
         shape = RoundedCornerShape(LittleGeniusRadii.card),
         color = shortcut.containerColor,
         border = BorderStroke(1.5.dp, shortcut.accentColor.copy(alpha = 0.45f)),
-        shadowElevation = LittleGeniusElevation.subtle,
+        shadowElevation = if (colors.isDark) 0.dp else 1.dp,
         modifier = modifier
             .heightIn(min = if (compact || isCompactHero) 54.dp else 66.dp)
             .platformFocusRing(shortcut.accentColor)
@@ -1410,7 +1417,7 @@ private fun MontessoriTileCard(
         shape = RoundedCornerShape(LittleGeniusRadii.card),
         color = Color.Transparent,
         border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.48f)),
-        shadowElevation = LittleGeniusElevation.card,
+        shadowElevation = if (colors.isDark) 0.dp else 1.dp,
         modifier = modifier
             .platformFocusRing(accentColor)
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
@@ -1430,7 +1437,6 @@ private fun MontessoriTileCard(
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = accentColor,
-                    shadowElevation = 2.dp,
                     modifier = Modifier.align(Alignment.TopEnd)
                 ) {
                     Text(
@@ -1528,7 +1534,7 @@ private fun MontessoriWideCard(
         shape = RoundedCornerShape(LittleGeniusRadii.card),
         color = Color.Transparent,
         border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.48f)),
-        shadowElevation = LittleGeniusElevation.card,
+        shadowElevation = if (colors.isDark) 0.dp else 1.dp,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 108.dp)
@@ -1569,7 +1575,6 @@ private fun MontessoriWideCard(
             Surface(
                 shape = CircleShape,
                 color = colors.surface.copy(alpha = 0.92f),
-                shadowElevation = 2.dp,
                 modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {

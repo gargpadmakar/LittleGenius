@@ -43,6 +43,8 @@ import kotlin.math.sin
 
 private val HopMotionKeys = setOf("rabbit", "apple", "mango")
 
+private val TextHeroKeys = setOf("english_abcd_hero", "hindi_varnamala_hero", "first_words_hero")
+
 /**
  * Unified Soft 3D Clay Illustration System for Little Genius.
  * Includes built-in subject motion (flying birds, hopping rabbits, swimming fish,
@@ -58,7 +60,8 @@ fun CartoonIllustration(
     animateSubject: Boolean = true,
     tapPulseTrigger: Int = 0
 ) {
-    val textMeasurer = rememberTextMeasurer()
+    val needsTextMeasurer = illustrationKey in TextHeroKeys
+    val textMeasurer = if (needsTextMeasurer) rememberTextMeasurer() else null
     if (!animateSubject && tapPulseTrigger == 0) {
         val resolvedSwatch = swatchColor ?: accentColor
         Canvas(modifier = modifier) {
@@ -216,7 +219,7 @@ private fun DrawScope.drawCartoonSubject(
     swatchColor: Color?,
     animationsActive: Boolean,
     phase: Float,
-    textMeasurer: TextMeasurer
+    textMeasurer: TextMeasurer?
 ) {
             val w = size.width
             val h = size.height
@@ -310,9 +313,9 @@ private fun DrawScope.drawCartoonSubject(
                 "queen" -> drawCrown(cx, cy, r)
                 "body_hero" -> drawBodyHero(cx, cy, r)
                 "math_blocks" -> drawMathBlocks(cx, cy, r)
-                "english_abcd_hero" -> drawEnglishAbcdHero(cx, cy, r, textMeasurer)
-                "hindi_varnamala_hero" -> drawHindiVarnamalaHero(cx, cy, r, textMeasurer)
-                "first_words_hero" -> drawFirstWordsHero(cx, cy, r, textMeasurer)
+                "english_abcd_hero" -> textMeasurer?.let { drawEnglishAbcdHero(cx, cy, r, it) }
+                "hindi_varnamala_hero" -> textMeasurer?.let { drawHindiVarnamalaHero(cx, cy, r, it) }
+                "first_words_hero" -> textMeasurer?.let { drawFirstWordsHero(cx, cy, r, it) }
 
                 else -> {
                     if (!drawExtendedIllustration(illustrationKey, cx, cy, r, animatedAccent, phase)) {

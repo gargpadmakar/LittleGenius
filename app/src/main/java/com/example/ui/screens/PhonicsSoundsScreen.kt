@@ -17,11 +17,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +38,7 @@ import com.example.ui.components.*
 import com.example.ui.theme.*
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhonicsSoundsScreen(
     initialIndex: Int = 0,
@@ -260,10 +263,10 @@ fun PhonicsSoundsScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Row(
+                                        FlowRow(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Surface(
                                                 shape = RoundedCornerShape(50),
@@ -273,6 +276,9 @@ fun PhonicsSoundsScreen(
                                                     text = "Letter ${item.uppercase} • Sound ${item.ipaSymbol}",
                                                     style = MaterialTheme.typography.labelLarge,
                                                     color = pAccent,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                                 )
                                             }
@@ -284,28 +290,61 @@ fun PhonicsSoundsScreen(
                                                     text = item.phonemeLabel,
                                                     style = MaterialTheme.typography.labelLarge,
                                                     color = colors.textPrimary,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                                 )
                                             }
                                         }
 
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceEvenly
-                                        ) {
-                                            Text(
-                                                text = "${item.uppercase} ${item.lowercase}",
-                                                style = MaterialTheme.typography.displayLarge.copy(
-                                                    fontSize = if (windowInfo.isSmallPhone) 54.sp else 66.sp
-                                                ),
-                                                color = pAccent
-                                            )
-                                            CartoonIllustration(
-                                                illustrationKey = item.illustrationKey,
-                                                accentColor = pAccent,
-                                                modifier = Modifier.size(if (windowInfo.isSmallPhone) 118.dp else 144.dp)
-                                            )
+                                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                            val stackVisuals = windowInfo.isUltraCompact || maxWidth < 250.dp
+                                            val letterSize = when {
+                                                stackVisuals -> 48.sp
+                                                windowInfo.isSmallPhone || maxWidth < 310.dp -> 50.sp
+                                                else -> 64.sp
+                                            }
+                                            val illuSize = when {
+                                                stackVisuals -> 104.dp
+                                                windowInfo.isSmallPhone || maxWidth < 310.dp -> 108.dp
+                                                else -> 144.dp
+                                            }
+                                            if (stackVisuals) {
+                                                Column(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "${item.uppercase} ${item.lowercase}",
+                                                        style = MaterialTheme.typography.displayLarge.copy(fontSize = letterSize),
+                                                        color = pAccent
+                                                    )
+                                                    CartoonIllustration(
+                                                        illustrationKey = item.illustrationKey,
+                                                        accentColor = pAccent,
+                                                        modifier = Modifier.size(illuSize)
+                                                    )
+                                                }
+                                            } else {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                                ) {
+                                                    Text(
+                                                        text = "${item.uppercase} ${item.lowercase}",
+                                                        style = MaterialTheme.typography.displayLarge.copy(fontSize = letterSize),
+                                                        color = pAccent
+                                                    )
+                                                    CartoonIllustration(
+                                                        illustrationKey = item.illustrationKey,
+                                                        accentColor = pAccent,
+                                                        modifier = Modifier.size(illuSize)
+                                                    )
+                                                }
+                                            }
                                         }
 
                                         // Highlighted starting letter in example word
@@ -337,79 +376,111 @@ fun PhonicsSoundsScreen(
                                         )
 
                                         val minTouch = windowInfo.minTouchTarget.coerceAtLeast(52.dp)
-                                        val playSoundBtn: @Composable (Modifier) -> Unit = { btnModifier ->
-                                            Surface(
-                                                onClick = {
-                                                    audioEngine.playTap()
-                                                    audioEngine.speakEnglish(item.phonemeSpoken)
-                                                },
-                                                shape = RoundedCornerShape(LittleGeniusRadii.button),
-                                                color = pAccent,
-                                                modifier = btnModifier
-                                                    .heightIn(min = minTouch)
-                                                    .testTag("phonics_play_sound_${item.uppercase}")
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                                                    horizontalArrangement = Arrangement.Center,
-                                                    verticalAlignment = Alignment.CenterVertically
+                                        val fontScale = LocalDensity.current.fontScale
+                                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                            val stackButtons = windowInfo.isUltraCompact || maxWidth < 310.dp || fontScale > 1.15f
+                                            val btnFontSize = if (maxWidth < 360.dp) 15.sp else 16.sp
+                                            val playSoundBtn: @Composable (Modifier) -> Unit = { btnModifier ->
+                                                Surface(
+                                                    onClick = {
+                                                        audioEngine.playTap()
+                                                        audioEngine.speakEnglish(item.phonemeSpoken)
+                                                    },
+                                                    shape = RoundedCornerShape(LittleGeniusRadii.button),
+                                                    color = pAccent,
+                                                    modifier = btnModifier
+                                                        .heightIn(min = minTouch)
+                                                        .testTag("phonics_play_sound_${item.uppercase}")
                                                 ) {
-                                                    Icon(Icons.Rounded.MusicNote, contentDescription = "Play phoneme sound", tint = btnContent)
-                                                    Spacer(Modifier.width(6.dp))
-                                                    Text(
-                                                        text = "Play Sound",
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        color = btnContent,
-                                                        textAlign = TextAlign.Center
-                                                    )
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.MusicNote,
+                                                            contentDescription = "Play phoneme sound",
+                                                            tint = btnContent,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(
+                                                            text = "Play Sound",
+                                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                                fontSize = btnFontSize,
+                                                                lineHeight = 20.sp
+                                                            ),
+                                                            color = btnContent,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            textAlign = TextAlign.Center
+                                                        )
+                                                    }
                                                 }
                                             }
-                                        }
-                                        val playWordBtn: @Composable (Modifier) -> Unit = { btnModifier ->
-                                            Surface(
-                                                onClick = {
-                                                    audioEngine.playTap()
-                                                    audioEngine.speakEnglish(item.exampleWord)
-                                                },
-                                                shape = RoundedCornerShape(LittleGeniusRadii.button),
-                                                color = colors.surface,
-                                                border = BorderStroke(1.5.dp, pAccent),
-                                                modifier = btnModifier
-                                                    .heightIn(min = minTouch)
-                                                    .testTag("phonics_play_word_${item.uppercase}")
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                                                    horizontalArrangement = Arrangement.Center,
-                                                    verticalAlignment = Alignment.CenterVertically
+                                            val playWordBtn: @Composable (Modifier) -> Unit = { btnModifier ->
+                                                Surface(
+                                                    onClick = {
+                                                        audioEngine.playTap()
+                                                        audioEngine.speakEnglish(item.exampleWord)
+                                                    },
+                                                    shape = RoundedCornerShape(LittleGeniusRadii.button),
+                                                    color = colors.surface,
+                                                    border = BorderStroke(1.5.dp, pAccent),
+                                                    modifier = btnModifier
+                                                        .heightIn(min = minTouch)
+                                                        .testTag("phonics_play_word_${item.uppercase}")
                                                 ) {
-                                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Play example word", tint = pAccent)
-                                                    Spacer(Modifier.width(6.dp))
-                                                    Text(
-                                                        text = "Play Word",
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        color = colors.textPrimary,
-                                                        textAlign = TextAlign.Center
-                                                    )
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                                                        horizontalArrangement = Arrangement.Center,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                                            contentDescription = "Play example word",
+                                                            tint = pAccent,
+                                                            modifier = Modifier.size(20.dp)
+                                                        )
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(
+                                                            text = "Play Word",
+                                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                                fontSize = btnFontSize,
+                                                                lineHeight = 20.sp
+                                                            ),
+                                                            color = colors.textPrimary,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            textAlign = TextAlign.Center
+                                                        )
+                                                    }
                                                 }
                                             }
-                                        }
 
-                                        if (windowInfo.isUltraCompact) {
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                playSoundBtn(Modifier.fillMaxWidth())
-                                                playWordBtn(Modifier.fillMaxWidth())
-                                            }
-                                        } else {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                playSoundBtn(Modifier.weight(1f))
-                                                playWordBtn(Modifier.weight(1f))
+                                            if (stackButtons) {
+                                                Column(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    playSoundBtn(Modifier.fillMaxWidth())
+                                                    playWordBtn(Modifier.fillMaxWidth())
+                                                }
+                                            } else {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    playSoundBtn(Modifier.weight(1f))
+                                                    playWordBtn(Modifier.weight(1f))
+                                                }
                                             }
                                         }
                                     }

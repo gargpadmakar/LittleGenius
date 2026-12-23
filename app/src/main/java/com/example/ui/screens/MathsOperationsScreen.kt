@@ -16,9 +16,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -227,39 +229,65 @@ fun MathsOperationsScreen(
                                     color = colors.textPrimary,
                                     textAlign = TextAlign.Center
                                 )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakEnglish(if (currentNumberValue == 0) "Zero! Zero means none." else "$currentNumberValue! ${numberCard?.englishWord.orEmpty()}")
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Speak number in English", tint = cardAccent)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("English")
+                                val fontScale = LocalDensity.current.fontScale
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val stackLangBtns = maxWidth < 290.dp || fontScale > 1.2f
+                                    val engBtn: @Composable (Modifier) -> Unit = { m ->
+                                        FilledTonalButton(
+                                            onClick = {
+                                                audioEngine.playTap()
+                                                audioEngine.speakEnglish(if (currentNumberValue == 0) "Zero! Zero means none." else "$currentNumberValue! ${numberCard?.englishWord.orEmpty()}")
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                            modifier = m.heightIn(min = 48.dp)
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Speak number in English", tint = cardAccent, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("English", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                        }
                                     }
-                                    FilledTonalButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            val hindiSpeech = if (currentNumberValue == 0) {
-                                                "शून्य! शून्य मतलब कुछ नहीं!"
-                                            } else {
-                                                "${numberCard?.hindiWord.orEmpty()}! गिनती ${numberCard?.hindiWord.orEmpty()}!"
-                                            }
-                                            audioEngine.speakHindiAlwaysIfVoiceOn(hindiSpeech)
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "हिन्दी सुनें", tint = colors.secondary)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = "हिन्दी सुनें",
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily)
-                                        )
+                                    val hindiBtn: @Composable (Modifier) -> Unit = { m ->
+                                        FilledTonalButton(
+                                            onClick = {
+                                                audioEngine.playTap()
+                                                val hindiSpeech = if (currentNumberValue == 0) {
+                                                    "शून्य! शून्य मतलब कुछ नहीं!"
+                                                } else {
+                                                    "${numberCard?.hindiWord.orEmpty()}! गिनती ${numberCard?.hindiWord.orEmpty()}!"
+                                                }
+                                                audioEngine.speakHindiAlwaysIfVoiceOn(hindiSpeech)
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                            modifier = m.heightIn(min = 48.dp)
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "हिन्दी सुनें", tint = colors.secondary, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = "हिन्दी सुनें",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    if (stackLangBtns) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            engBtn(Modifier.fillMaxWidth())
+                                            hindiBtn(Modifier.fillMaxWidth())
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            engBtn(Modifier.weight(1f))
+                                            hindiBtn(Modifier.weight(1f))
+                                        }
                                     }
                                 }
                             }
@@ -369,28 +397,50 @@ fun MathsOperationsScreen(
                 }
 
                 if (activeTab != MathsTopicTab.RECOGNITION && tabProblems.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                audioEngine.playNext()
-                                problemIndex = if (problemIndex > 0) problemIndex - 1 else tabProblems.lastIndex
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                        ) { Text("← Previous") }
-                        FilledTonalButton(
-                            onClick = {
-                                audioEngine.playNext()
-                                problemIndex = (problemIndex + 1) % tabProblems.size
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                        ) { Text("Next Puzzle →") }
+                    val fontScale = LocalDensity.current.fontScale
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val stackNavBtns = maxWidth < 300.dp || fontScale > 1.2f
+                        val prevBtn: @Composable (Modifier) -> Unit = { m ->
+                            OutlinedButton(
+                                onClick = {
+                                    audioEngine.playNext()
+                                    problemIndex = if (problemIndex > 0) problemIndex - 1 else tabProblems.lastIndex
+                                },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                modifier = m.heightIn(min = 48.dp)
+                            ) {
+                                Text("← Previous", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        val nextBtn: @Composable (Modifier) -> Unit = { m ->
+                            FilledTonalButton(
+                                onClick = {
+                                    audioEngine.playNext()
+                                    problemIndex = (problemIndex + 1) % tabProblems.size
+                                },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                modifier = m.heightIn(min = 48.dp)
+                            ) {
+                                Text("Next Puzzle →", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (stackNavBtns) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                prevBtn(Modifier.fillMaxWidth())
+                                nextBtn(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                prevBtn(Modifier.weight(1f))
+                                nextBtn(Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
 

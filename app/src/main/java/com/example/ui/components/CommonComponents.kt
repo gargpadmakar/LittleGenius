@@ -26,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -36,11 +36,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -203,107 +205,120 @@ fun ToddlerTopBar(
                 )
             }
         } else {
+            val isPhoneBar = !windowInfo.useTwoPane
+            val barBtnSize = if (isPhoneBar) 48.dp else windowInfo.minTouchTarget
+            val rightGap = if (isPhoneBar) 6.dp else 8.dp
+            val topTitleSize = when {
+                windowInfo.isSmallPhone -> 16.sp
+                windowInfo.widthDp < 440.dp -> 18.sp
+                windowInfo.isTv -> 25.sp
+                windowInfo.isTabletWidth -> 23.sp
+                else -> 20.sp
+            }
+            val titleIsDeva = title.containsDevanagari()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = windowInfo.maxReadableWidth)
                     .padding(horizontal = hPadding, vertical = vPadding),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(if (isPhoneBar) 8.dp else 12.dp)
             ) {
+                Surface(
+                    onClick = onBackClick,
+                    shape = CircleShape,
+                    color = colors.surface,
+                    shadowElevation = if (colors.isDark) 0.dp else 1.dp,
+                    border = BorderStroke(1.5.dp, colors.outline),
+                    modifier = Modifier
+                        .size(barBtnSize)
+                        .platformFocusRing(colors.primary, CircleShape)
+                        .testTag("top_back_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(if (isPhoneBar) 22.dp else 26.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = fontFamilyFor(title, FredokaFontFamily),
+                        fontSize = topTitleSize,
+                        lineHeight = topTitleSize * (if (titleIsDeva) 1.38f else 1.24f),
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = if (isPhoneBar) TextAlign.Start else TextAlign.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = if (isPhoneBar) 2.dp else 8.dp)
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(rightGap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Surface(
-                        onClick = onBackClick,
-                        shape = CircleShape,
-                        color = colors.surface,
-                        shadowElevation = LittleGeniusElevation.subtle,
-                        border = BorderStroke(1.5.dp, colors.outline),
+                        onClick = { onStarsClick?.invoke() },
+                        enabled = onStarsClick != null,
+                        shape = RoundedCornerShape(50),
+                        color = colors.highlightContainer,
+                        border = BorderStroke(1.5.dp, colors.highlight.copy(alpha = 0.6f)),
+                        shadowElevation = if (colors.isDark) 0.dp else 1.dp,
                         modifier = Modifier
-                            .size(buttonSize)
-                            .platformFocusRing(colors.primary, CircleShape)
-                            .testTag("top_back_button")
+                            .heightIn(min = barBtnSize)
+                            .platformFocusRing(colors.highlight, RoundedCornerShape(50))
+                            .testTag("top_stars_badge")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Row(
+                            modifier = Modifier.padding(
+                                horizontal = if (isPhoneBar) 9.dp else 12.dp,
+                                vertical = 6.dp
+                            ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Back",
-                                tint = colors.textPrimary,
-                                modifier = Modifier.size(if (windowInfo.isSmallPhone) 22.dp else 26.dp)
+                                imageVector = Icons.Rounded.Star,
+                                contentDescription = "Stars earned",
+                                tint = colors.highlight,
+                                modifier = Modifier.size(if (isPhoneBar) 17.dp else 20.dp)
+                            )
+                            Text(
+                                text = starsCount.toString(),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = if (isPhoneBar) 14.sp else 16.sp
+                                ),
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
 
-                    val topTitleSize = when {
-                        windowInfo.isSmallPhone -> 18.sp
-                        windowInfo.isTv -> 26.sp
-                        windowInfo.isTabletWidth -> 25.sp
-                        else -> 22.sp
-                    }
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = fontFamilyFor(title, FredokaFontFamily),
-                            fontSize = topTitleSize,
-                            lineHeight = topTitleSize * (if (title.containsDevanagari()) 1.38f else 1.24f)
+                    Surface(
+                        onClick = onToggleVoice,
+                        shape = CircleShape,
+                        color = if (voiceEnabled) colors.infoContainer else colors.surfaceElevated,
+                        border = BorderStroke(
+                            1.5.dp,
+                            if (voiceEnabled) colors.info.copy(alpha = 0.55f) else colors.outline
                         ),
-                        color = colors.textPrimary,
+                        shadowElevation = if (colors.isDark) 0.dp else 1.dp,
                         modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp),
-                        textAlign = TextAlign.Center
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(if (windowInfo.isSmallPhone) 6.dp else 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .size(barBtnSize)
+                            .platformFocusRing(colors.info, CircleShape)
+                            .testTag("top_audio_toggle")
                     ) {
-                        Surface(
-                            onClick = { onStarsClick?.invoke() },
-                            enabled = onStarsClick != null,
-                            shape = RoundedCornerShape(50),
-                            color = colors.highlightContainer,
-                            border = BorderStroke(1.5.dp, colors.highlight.copy(alpha = 0.6f)),
-                            shadowElevation = LittleGeniusElevation.subtle,
-                            modifier = Modifier
-                                .heightIn(min = buttonSize)
-                                .platformFocusRing(colors.highlight, RoundedCornerShape(50))
-                                .testTag("top_stars_badge")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(
-                                    horizontal = if (windowInfo.isSmallPhone) 10.dp else 12.dp,
-                                    vertical = 6.dp
-                                ),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Star,
-                                    contentDescription = "Stars earned",
-                                    tint = colors.highlight,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = starsCount.toString(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary
-                                )
-                            }
-                        }
-
-                        Surface(
-                            onClick = onToggleVoice,
-                            shape = CircleShape,
-                            color = if (voiceEnabled) colors.infoContainer else colors.surfaceElevated,
-                            border = BorderStroke(
-                                1.5.dp,
-                                if (voiceEnabled) colors.info.copy(alpha = 0.55f) else colors.outline
-                            ),
-                            shadowElevation = LittleGeniusElevation.subtle,
-                            modifier = Modifier
-                                .size(buttonSize)
-                                .platformFocusRing(colors.info, CircleShape)
-                                .testTag("top_audio_toggle")
-                        ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (voiceEnabled) {
@@ -313,7 +328,7 @@ fun ToddlerTopBar(
                                 },
                                 contentDescription = if (voiceEnabled) "Mute voice" else "Unmute voice",
                                 tint = if (voiceEnabled) colors.textPrimary else colors.textSecondary,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(if (isPhoneBar) 20.dp else 22.dp)
                             )
                         }
                     }
@@ -471,7 +486,10 @@ fun BouncyPillButton(
     contentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    testTag: String = ""
+    testTag: String = "",
+    contentPadding: PaddingValues? = null,
+    maxLines: Int = 2,
+    softWrap: Boolean = maxLines > 1
 ) {
     val windowInfo = rememberWindowAdaptiveInfo()
     val interactionSource = remember { MutableInteractionSource() }
@@ -480,6 +498,14 @@ fun BouncyPillButton(
         targetValue = if (pressed) 0.95f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "pill_scale"
+    )
+    val resolvedPadding = contentPadding ?: PaddingValues(
+        horizontal = when {
+            windowInfo.isUltraCompact -> 10.dp
+            windowInfo.isSmallPhone -> 12.dp
+            else -> 18.dp
+        },
+        vertical = 10.dp
     )
 
     Button(
@@ -491,16 +517,9 @@ fun BouncyPillButton(
             contentColor = contentColor
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 1.dp),
-        contentPadding = PaddingValues(
-            horizontal = when {
-                windowInfo.isUltraCompact -> 10.dp
-                windowInfo.isSmallPhone -> 14.dp
-                else -> 20.dp
-            },
-            vertical = 10.dp
-        ),
+        contentPadding = resolvedPadding,
         modifier = modifier
-            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(52.dp))
+            .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(50.dp))
             .scale(scale)
             .platformFocusRing(containerColor, RoundedCornerShape(LittleGeniusRadii.button))
             .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
@@ -509,7 +528,7 @@ fun BouncyPillButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(if (windowInfo.isUltraCompact) 18.dp else 22.dp)
+                modifier = Modifier.size(if (windowInfo.isUltraCompact) 18.dp else 20.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
@@ -518,10 +537,13 @@ fun BouncyPillButton(
             style = MaterialTheme.typography.titleMedium,
             fontSize = when {
                 windowInfo.isUltraCompact -> 14.sp
-                windowInfo.isSmallPhone -> 16.sp
+                windowInfo.isSmallPhone -> 15.sp
                 windowInfo.isTv -> 19.sp
-                else -> 18.sp
+                else -> 17.sp
             },
+            maxLines = maxLines,
+            softWrap = softWrap,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
     }
@@ -614,6 +636,9 @@ fun FlashcardControlsBar(
                             text = "Prev",
                             style = MaterialTheme.typography.titleMedium.copy(fontSize = labelSize),
                             color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -675,6 +700,9 @@ fun FlashcardControlsBar(
                             text = "Repeat",
                             style = MaterialTheme.typography.titleMedium.copy(fontSize = labelSize),
                             color = repeatContentColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -722,6 +750,9 @@ fun FlashcardControlsBar(
                             text = "Next",
                             style = MaterialTheme.typography.titleMedium.copy(fontSize = labelSize),
                             color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -741,6 +772,7 @@ fun FlashcardControlsBar(
 /**
  * Adds a vibrant storybook-style gradient, subtle ambient bubbles, and a tactile 3D bottom lip
  * to learning grid cards (inspired by BYJU'S Early Learn tiles).
+ * Uses drawWithCache so brushes and geometry are allocated only when size/colors change.
  */
 @Composable
 fun Modifier.playfulGridCardBackdrop(
@@ -748,8 +780,9 @@ fun Modifier.playfulGridCardBackdrop(
     accentColor: Color
 ): Modifier {
     val isDark = AppTheme.colors.isDark
+    val elevatedSurface = AppTheme.colors.surfaceElevated
     val topColor = if (isDark) {
-        lerp(containerColor, AppTheme.colors.surfaceElevated, 0.28f)
+        lerp(containerColor, elevatedSurface, 0.28f)
     } else {
         lerp(containerColor, Color.White, 0.36f)
     }
@@ -758,36 +791,44 @@ fun Modifier.playfulGridCardBackdrop(
     val accentBubble = accentColor.copy(alpha = if (isDark) 0.14f else 0.11f)
     val lipTint = accentColor.copy(alpha = if (isDark) 0.38f else 0.26f)
 
-    return this.drawBehind {
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(topColor, containerColor, bottomColor)
-            )
+    return this.drawWithCache {
+        val gradient = Brush.verticalGradient(
+            colors = listOf(topColor, containerColor, bottomColor)
         )
-        // Soft ambient decorative circles
-        drawCircle(
-            color = accentBubble,
-            radius = size.minDimension * 0.34f,
-            center = Offset(size.width * 0.88f, size.height * 0.14f)
-        )
-        drawCircle(
-            color = bubbleTint,
-            radius = size.minDimension * 0.24f,
-            center = Offset(size.width * 0.12f, size.height * 0.78f)
-        )
-        // Tactile bottom toy-button lip
+        val topBubbleRadius = size.minDimension * 0.34f
+        val topBubbleCenter = Offset(size.width * 0.88f, size.height * 0.14f)
+        val bottomBubbleRadius = size.minDimension * 0.24f
+        val bottomBubbleCenter = Offset(size.width * 0.12f, size.height * 0.78f)
         val lipHeight = 4.dp.toPx()
-        drawRect(
-            color = lipTint,
-            topLeft = Offset(0f, size.height - lipHeight),
-            size = Size(size.width, lipHeight)
-        )
+        val lipTopLeft = Offset(0f, size.height - lipHeight)
+        val lipSize = Size(size.width, lipHeight)
+
+        onDrawBehind {
+            drawRect(brush = gradient)
+            drawCircle(
+                color = accentBubble,
+                radius = topBubbleRadius,
+                center = topBubbleCenter
+            )
+            drawCircle(
+                color = bubbleTint,
+                radius = bottomBubbleRadius,
+                center = bottomBubbleCenter
+            )
+            drawRect(
+                color = lipTint,
+                topLeft = lipTopLeft,
+                size = lipSize
+            )
+        }
     }
 }
 
 /**
  * Glossy 3D squircle medallion pedestal that frames grid illustrations with an outer aura,
  * crisp highlight sheen, and playful sparkle glint.
+ * Rendered with drawWithCache and flat border layering (no nested shadowElevation RenderNodes)
+ * so dense scrolling grids stay silky smooth.
  */
 @Composable
 fun PlayfulGridIconBadge(
@@ -800,101 +841,101 @@ fun PlayfulGridIconBadge(
     showSparkle: Boolean = true
 ) {
     val colors = AppTheme.colors
-    val outerGlow = accentColor.copy(alpha = if (colors.isDark) 0.24f else 0.18f)
+    val isDark = colors.isDark
+    val outerGlow = accentColor.copy(alpha = if (isDark) 0.22f else 0.16f)
     val cornerRadius = (badgeSize * 0.28f).coerceIn(14.dp, 26.dp)
-    val medallionTop = if (colors.isDark) {
+    val medallionTop = if (isDark) {
         lerp(colors.surfaceElevated, accentColor, 0.14f)
     } else {
         lerp(colors.surface, Color.White, 0.78f)
     }
-    val medallionBottom = if (colors.isDark) {
+    val medallionBottom = if (isDark) {
         lerp(colors.surface, accentColor, 0.24f)
     } else {
         lerp(colors.surface, accentColor, 0.14f)
     }
-    val rimColor = if (colors.isDark) {
+    val rimColor = if (isDark) {
         accentColor.copy(alpha = 0.45f)
     } else {
         Color.White.copy(alpha = 0.92f)
     }
+    val sheenColor = Color.White.copy(alpha = if (isDark) 0.10f else 0.56f)
+    val cushionColor = accentColor.copy(alpha = if (isDark) 0.22f else 0.14f)
+    val sparkleColor = accentColor.copy(alpha = 0.68f)
 
     Box(
-        modifier = modifier.size(badgeSize),
-        contentAlignment = Alignment.Center
-    ) {
-        // Outer ambient halo ring
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind {
+        modifier = modifier
+            .size(badgeSize)
+            .drawWithCache {
+                val radiusPx = cornerRadius.toPx()
+                val glowPadX = 3.dp.toPx()
+                val glowTopPad = 1.dp.toPx()
+                val glowBottomPad = 5.dp.toPx()
+                val rimStrokePx = 1.8.dp.toPx()
+                val glowCorner = CornerRadius(radiusPx + 4.dp.toPx())
+                val innerCorner = CornerRadius(radiusPx)
+                val gradient = Brush.verticalGradient(colors = listOf(medallionTop, medallionBottom))
+                val sheenTopLeft = Offset(size.width * 0.12f, size.height * 0.05f)
+                val sheenSize = Size(size.width * 0.76f, size.height * 0.34f)
+                val cushionTopLeft = Offset(size.width * 0.20f, size.height * 0.76f)
+                val cushionSize = Size(size.width * 0.60f, size.height * 0.14f)
+                val sparklePath = if (showSparkle) {
+                    val sx = size.width * 0.84f
+                    val sy = size.height * 0.18f
+                    val sr = size.minDimension * 0.068f
+                    Path().apply {
+                        moveTo(sx, sy - sr)
+                        quadraticTo(sx, sy, sx + sr, sy)
+                        quadraticTo(sx, sy, sx, sy + sr)
+                        quadraticTo(sx, sy, sx - sr, sy)
+                        quadraticTo(sx, sy, sx, sy - sr)
+                        close()
+                    }
+                } else {
+                    null
+                }
+                val rimStroke = Stroke(width = rimStrokePx)
+
+                onDrawBehind {
                     drawRoundRect(
                         color = outerGlow,
-                        topLeft = Offset(-3.dp.toPx(), -1.dp.toPx()),
-                        size = Size(size.width + 6.dp.toPx(), size.height + 6.dp.toPx()),
-                        cornerRadius = CornerRadius((cornerRadius + 4.dp).toPx())
+                        topLeft = Offset(-glowPadX, -glowTopPad),
+                        size = Size(size.width + glowPadX * 2f, size.height + glowTopPad + glowBottomPad),
+                        cornerRadius = glowCorner
+                    )
+                    drawRoundRect(
+                        brush = gradient,
+                        cornerRadius = innerCorner
+                    )
+                    drawOval(
+                        color = sheenColor,
+                        topLeft = sheenTopLeft,
+                        size = sheenSize
+                    )
+                    drawOval(
+                        color = cushionColor,
+                        topLeft = cushionTopLeft,
+                        size = cushionSize
+                    )
+                    if (sparklePath != null) {
+                        drawPath(path = sparklePath, color = sparkleColor)
+                    }
+                    drawRoundRect(
+                        color = rimColor,
+                        cornerRadius = innerCorner,
+                        style = rimStroke
                     )
                 }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        CartoonIllustration(
+            illustrationKey = illustrationKey,
+            accentColor = accentColor,
+            swatchColor = swatchColor,
+            animateSubject = animateSubject,
+            modifier = Modifier.fillMaxSize(0.84f)
         )
-
-        Surface(
-            shape = RoundedCornerShape(cornerRadius),
-            color = Color.Transparent,
-            border = BorderStroke(1.8.dp, rimColor),
-            shadowElevation = if (colors.isDark) 3.dp else 5.dp,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        // Base glossy radial/vertical gradient fill
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(medallionTop, medallionBottom)
-                            )
-                        )
-                        // Glossy upper glass sheen highlight
-                        drawOval(
-                            color = Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.56f),
-                            topLeft = Offset(size.width * 0.12f, size.height * 0.05f),
-                            size = Size(size.width * 0.76f, size.height * 0.34f)
-                        )
-                        // Subtle colored bottom cushion shadow
-                        drawOval(
-                            color = accentColor.copy(alpha = if (colors.isDark) 0.22f else 0.14f),
-                            topLeft = Offset(size.width * 0.20f, size.height * 0.76f),
-                            size = Size(size.width * 0.60f, size.height * 0.14f)
-                        )
-                        // Tiny 4-point sparkle glint
-                        if (showSparkle) {
-                            val sx = size.width * 0.84f
-                            val sy = size.height * 0.18f
-                            val sr = size.minDimension * 0.068f
-                            val sparklePath = Path().apply {
-                                moveTo(sx, sy - sr)
-                                quadraticTo(sx, sy, sx + sr, sy)
-                                quadraticTo(sx, sy, sx, sy + sr)
-                                quadraticTo(sx, sy, sx - sr, sy)
-                                quadraticTo(sx, sy, sx, sy - sr)
-                                close()
-                            }
-                            drawPath(
-                                path = sparklePath,
-                                color = accentColor.copy(alpha = 0.68f)
-                            )
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                CartoonIllustration(
-                    illustrationKey = illustrationKey,
-                    accentColor = accentColor,
-                    swatchColor = swatchColor,
-                    animateSubject = animateSubject,
-                    modifier = Modifier.fillMaxSize(0.84f)
-                )
-            }
-        }
     }
 }
 

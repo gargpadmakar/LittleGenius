@@ -3,7 +3,8 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -12,13 +13,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,9 +35,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -99,6 +104,7 @@ fun DrawTraceScreen(
     val activePath = remember(selectedGroup, selectedItemIndex) { Path() }
     var activeDrawTick by remember(selectedGroup, selectedItemIndex) { mutableIntStateOf(0) }
     var celebrate by remember { mutableStateOf(false) }
+    var scrollOnlyMode by remember { mutableStateOf(false) }
 
     val crayonColors = remember(colors) {
         listOf(
@@ -157,18 +163,24 @@ fun DrawTraceScreen(
     val brushColor = crayonColors[selectedCrayonIndex % crayonColors.size]
     val brushStrokeWidth = if (thickBrush) 26f else 14f
 
+    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+
     @Composable
-    fun CanvasPane(modifier: Modifier = Modifier) {
+    fun CanvasPane(
+        modifier: Modifier = Modifier,
+        fillRemainingCanvasHeight: Boolean = false,
+        showInlinePrevNext: Boolean = false
+    ) {
         val activeStrokeCount = drawnStrokes.size
         val guideStrokeCount = currentItem?.strokes?.size ?: 0
         val borderColor = currentItem?.let { colors.flashcardAccent(it.accentColor) } ?: colors.primary
 
         Column(
             modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Template Header + Audio
+            // Template Header + Audio (+ inline Prev/Next on phones so canvas stays pinned without scrolling)
             Surface(
                 shape = RoundedCornerShape(LittleGeniusRadii.card),
                 color = colors.surface,
@@ -176,26 +188,94 @@ fun DrawTraceScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    if (showInlinePrevNext && groupItems.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                audioEngine.playNext()
+                                selectedItemIndex = if (selectedItemIndex > 0) selectedItemIndex - 1 else groupItems.lastIndex
+                            },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("draw_prev_inline")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Previous item",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = if (showInlinePrevNext) 2.dp else 6.dp)
+                    ) {
                         Text(
                             text = if (selectedGroup == TraceGroup.FREE_DRAW) "Free Art Studio" else "Trace: ${currentItem?.label.orEmpty()}",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = if (windowInfo.isSmallPhone) 16.sp else 18.sp
+                            ),
                             color = colors.textPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        if (currentItem != null && currentItem.hindiLabel.isNotBlank()) {
-                            Text(
-                                text = "${currentItem.hindiLabel} · Step ${(activeGuideStrokeIndex + 1).coerceAtMost(maxOf(1, guideStrokeCount))} of ${maxOf(1, guideStrokeCount)}",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DevanagariFontFamily,
-                                    lineHeight = 22.sp
-                                ),
-                                color = colors.textPrimary.copy(alpha = 0.88f)
-                            )
+                        val subtitleText = when {
+                            scrollChrome && scrollOnlyMode -> "Scroll mode — drag freely"
+                            currentItem != null && currentItem.hindiLabel.isNotBlank() ->
+                                "${currentItem.hindiLabel} · Step ${(activeGuideStrokeIndex + 1).coerceAtMost(maxOf(1, guideStrokeCount))}/${maxOf(1, guideStrokeCount)}"
+                            else -> mascotMessage
+                        }
+                        Text(
+                            text = subtitleText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = fontFamilyFor(subtitleText, NunitoFontFamily),
+                                lineHeight = if (subtitleText.containsDevanagari()) 19.sp else 16.sp
+                            ),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    if (scrollChrome) {
+                        Surface(
+                            onClick = {
+                                audioEngine.playTap()
+                                scrollOnlyMode = !scrollOnlyMode
+                            },
+                            shape = RoundedCornerShape(50),
+                            color = if (scrollOnlyMode) colors.infoContainer else colors.surfaceElevated,
+                            border = BorderStroke(1.dp, if (scrollOnlyMode) colors.info else colors.outline),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("draw_scroll_lock_toggle")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (scrollOnlyMode) Icons.Rounded.PanTool else Icons.Rounded.Brush,
+                                    contentDescription = if (scrollOnlyMode) "Switch to draw mode" else "Switch to scroll mode",
+                                    tint = if (scrollOnlyMode) colors.info else borderColor,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (scrollOnlyMode) "Scroll" else "Draw",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
 
@@ -212,8 +292,28 @@ fun DrawTraceScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = "Hear tracing guide",
-                            tint = borderColor
+                            tint = borderColor,
+                            modifier = Modifier.size(22.dp)
                         )
+                    }
+
+                    if (showInlinePrevNext && groupItems.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                audioEngine.playNext()
+                                selectedItemIndex = (selectedItemIndex + 1) % groupItems.size
+                            },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("draw_next_inline")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = "Next item",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -222,75 +322,119 @@ fun DrawTraceScreen(
             val guideDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(22f, 18f), 0f) }
             val reusableGuidePath = remember { Path() }
 
-            // Interactive Drawing Canvas
-            Box(
-                modifier = Modifier
+            // Interactive Drawing Canvas (stationary inside non-scrolling layouts; multi-touch cancels accidental scroll strokes)
+            val canvasContainerModifier = if (fillRemainingCanvasHeight) {
+                Modifier
+                    .weight(1f)
                     .fillMaxWidth()
-                    .height(
-                        when {
-                            windowInfo.isWearOs -> 170.dp
-                            windowInfo.heightDp < 440.dp -> 205.dp
-                            windowInfo.isCompactHeight -> 240.dp
-                            windowInfo.isSmallPhone -> 255.dp
-                            windowInfo.isTabletWidth -> 355.dp
-                            else -> 315.dp
-                        }
-                    )
-                    .clip(RoundedCornerShape(LittleGeniusRadii.heroCard))
-                    .background(colors.surface)
-                    .testTag("draw_trace_canvas")
-                    .pointerInput(selectedGroup, selectedItemIndex, selectedCrayonIndex, thickBrush) {
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                activePoints.clear()
-                                activePoints.add(start)
-                                activePath.reset()
-                                activePath.moveTo(start.x, start.y)
-                                activeDrawTick++
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val pos = Offset(
-                                    change.position.x.coerceIn(0f, size.width.toFloat()),
-                                    change.position.y.coerceIn(0f, size.height.toFloat())
-                                )
-                                val prev = activePoints.lastOrNull()
-                                if (prev == null) {
-                                    activePoints.add(pos)
-                                    activePath.reset()
-                                    activePath.moveTo(pos.x, pos.y)
-                                    activeDrawTick++
-                                } else if ((pos - prev).getDistanceSquared() >= 16f) {
-                                    val mid = Offset((prev.x + pos.x) * 0.5f, (prev.y + pos.y) * 0.5f)
-                                    activePath.quadraticTo(prev.x, prev.y, mid.x, mid.y)
-                                    activePoints.add(pos)
-                                    activeDrawTick++
-                                }
-                            },
-                            onDragEnd = {
-                                if (activePoints.isNotEmpty()) {
-                                    drawnStrokes = drawnStrokes + DrawnStroke(
-                                        points = activePoints.toList(),
-                                        color = brushColor,
-                                        widthPx = brushStrokeWidth
-                                    )
-                                    activePoints.clear()
-                                    activePath.reset()
-                                    activeDrawTick++
-                                    if (currentItem != null && activeGuideStrokeIndex + 1 < currentItem.strokes.size) {
-                                        activeGuideStrokeIndex++
-                                        audioEngine.playTap()
+            } else {
+                Modifier.fillMaxWidth()
+            }
+            BoxWithConstraints(
+                modifier = canvasContainerModifier,
+                contentAlignment = Alignment.Center
+            ) {
+                val maxCanvasHeight = when {
+                    fillRemainingCanvasHeight -> maxHeight.coerceIn(160.dp, 460.dp)
+                    windowInfo.isWearOs -> 160.dp
+                    windowInfo.heightDp < 440.dp -> 190.dp
+                    else -> 280.dp
+                }
+                val canvasWidth = maxWidth.coerceAtMost(maxCanvasHeight * 1.28f).coerceAtMost(560.dp)
+                val canvasHeight = if (fillRemainingCanvasHeight) {
+                    maxCanvasHeight.coerceAtMost(canvasWidth * 1.15f).coerceAtLeast(160.dp)
+                } else {
+                    (canvasWidth * 0.85f).coerceIn(150.dp, maxCanvasHeight)
+                }
+                val drawingActive = !scrollChrome || !scrollOnlyMode
+
+                Box(
+                    modifier = Modifier
+                        .width(canvasWidth)
+                        .height(canvasHeight)
+                        .clip(RoundedCornerShape(LittleGeniusRadii.heroCard))
+                        .background(colors.surface)
+                        .testTag("draw_trace_canvas")
+                        .then(
+                            if (drawingActive) {
+                                Modifier.pointerInput(selectedGroup, selectedItemIndex, selectedCrayonIndex, thickBrush, drawingActive) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        val start = Offset(
+                                            down.position.x.coerceIn(0f, size.width.toFloat()),
+                                            down.position.y.coerceIn(0f, size.height.toFloat())
+                                        )
+                                        val primaryId = down.id
+                                        var canceledForMultiTouch = false
+                                        var startedStroke = false
+
+                                        down.consume()
+                                        activePoints.clear()
+                                        activePoints.add(start)
+                                        activePath.reset()
+                                        activePath.moveTo(start.x, start.y)
+                                        activeDrawTick++
+                                        startedStroke = true
+
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            val pressedCount = event.changes.count { it.pressed }
+                                            if (pressedCount > 1) {
+                                                // Two-finger scroll/gesture detected: cancel accidental line cleanly
+                                                canceledForMultiTouch = true
+                                                activePoints.clear()
+                                                activePath.reset()
+                                                activeDrawTick++
+                                                break
+                                            }
+                                            val primary = event.changes.firstOrNull { it.id == primaryId }
+                                            if (primary == null || !primary.pressed) {
+                                                break
+                                            }
+                                            primary.consume()
+                                            val pos = Offset(
+                                                primary.position.x.coerceIn(0f, size.width.toFloat()),
+                                                primary.position.y.coerceIn(0f, size.height.toFloat())
+                                            )
+                                            val prev = activePoints.lastOrNull()
+                                            if (prev == null) {
+                                                activePoints.add(pos)
+                                                activePath.reset()
+                                                activePath.moveTo(pos.x, pos.y)
+                                                activeDrawTick++
+                                            } else if ((pos - prev).getDistanceSquared() >= 16f) {
+                                                val mid = Offset((prev.x + pos.x) * 0.5f, (prev.y + pos.y) * 0.5f)
+                                                activePath.quadraticTo(prev.x, prev.y, mid.x, mid.y)
+                                                activePoints.add(pos)
+                                                activeDrawTick++
+                                            }
+                                        }
+
+                                        if (!canceledForMultiTouch && startedStroke && activePoints.isNotEmpty()) {
+                                            drawnStrokes = drawnStrokes + DrawnStroke(
+                                                points = activePoints.toList(),
+                                                color = brushColor,
+                                                widthPx = brushStrokeWidth
+                                            )
+                                            activePoints.clear()
+                                            activePath.reset()
+                                            activeDrawTick++
+                                            if (currentItem != null && activeGuideStrokeIndex + 1 < currentItem.strokes.size) {
+                                                activeGuideStrokeIndex++
+                                                audioEngine.playTap()
+                                            }
+                                        } else {
+                                            activePoints.clear()
+                                            activePath.reset()
+                                            activeDrawTick++
+                                        }
                                     }
                                 }
-                            },
-                            onDragCancel = {
-                                activePoints.clear()
-                                activePath.reset()
-                                activeDrawTick++
+                            } else {
+                                Modifier
                             }
                         )
-                    }
-            ) {
+                ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     // Read draw tick so pointer drags invalidate only DrawScope without recomposing surrounding UI
                     activeDrawTick
@@ -402,29 +546,61 @@ fun DrawTraceScreen(
                     border = BorderStroke(2.5.dp, borderColor.copy(alpha = 0.55f)),
                     modifier = Modifier.matchParentSize()
                 ) {}
+                }
             }
+
+            val fontScale = LocalDensity.current.fontScale
 
             // Crayon Palette & Brush Size Row
             val crayonStrip: @Composable (Modifier) -> Unit = { stripModifier ->
                 LazyRow(
                     modifier = stripModifier,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     itemsIndexed(crayonColors) { idx, c ->
                         val selected = idx == selectedCrayonIndex
-                        Surface(
-                            onClick = {
-                                audioEngine.playTap()
-                                selectedCrayonIndex = idx
-                            },
-                            shape = CircleShape,
-                            color = c,
-                            border = BorderStroke(if (selected) 3.5.dp else 1.5.dp, if (selected) colors.textPrimary else colors.outline),
-                            modifier = Modifier
-                                .size(if (selected) 44.dp else 38.dp)
-                                .platformFocusRing(c, CircleShape)
-                                .testTag("draw_color_$idx")
-                        ) {}
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Surface(
+                                onClick = {
+                                    audioEngine.playTap()
+                                    selectedCrayonIndex = idx
+                                },
+                                shape = CircleShape,
+                                color = Color.Transparent,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .platformFocusRing(c, CircleShape)
+                                    .testTag("draw_color_$idx")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(if (selected) 36.dp else 30.dp)
+                                            .clip(CircleShape)
+                                            .background(c)
+                                    )
+                                    if (selected) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color.Transparent,
+                                            border = BorderStroke(3.dp, colors.textPrimary),
+                                            modifier = Modifier.size(40.dp)
+                                        ) {}
+                                    } else {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color.Transparent,
+                                            border = BorderStroke(1.5.dp, colors.outline),
+                                            modifier = Modifier.size(30.dp)
+                                        ) {}
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -435,33 +611,44 @@ fun DrawTraceScreen(
                         audioEngine.playTap()
                         thickBrush = !thickBrush
                     },
-                    label = { Text(if (thickBrush) "Crayon" else "Pen") },
+                    label = {
+                        Text(
+                            text = if (thickBrush) "Crayon" else "Pen",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     leadingIcon = { Icon(Icons.Rounded.Brush, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     modifier = Modifier.heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
                 )
             }
-            if (windowInfo.isUltraCompact) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    crayonStrip(Modifier.fillMaxWidth())
-                    brushChip()
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    crayonStrip(Modifier.weight(1f))
-                    brushChip()
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackBrushChip = windowInfo.isUltraCompact || maxWidth < 330.dp || fontScale > 1.25f
+                if (stackBrushChip) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        crayonStrip(Modifier.fillMaxWidth())
+                        brushChip()
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        crayonStrip(Modifier.weight(1f))
+                        brushChip()
+                    }
                 }
             }
 
             // Canvas Tools: Undo, Clear/Retry, Complete!
             val minTouch = windowInfo.minTouchTarget.coerceAtLeast(48.dp)
+            val compactBtnPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
             val undoBtn: @Composable (Modifier) -> Unit = { btnModifier ->
                 OutlinedButton(
                     onClick = {
@@ -472,13 +659,20 @@ fun DrawTraceScreen(
                         }
                     },
                     enabled = drawnStrokes.isNotEmpty(),
+                    contentPadding = compactBtnPadding,
                     modifier = btnModifier
                         .heightIn(min = minTouch)
                         .testTag("draw_undo")
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Undo", textAlign = TextAlign.Center)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Undo",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
             val retryBtn: @Composable (Modifier) -> Unit = { btnModifier ->
@@ -491,13 +685,20 @@ fun DrawTraceScreen(
                         activeDrawTick++
                         activeGuideStrokeIndex = 0
                     },
+                    contentPadding = compactBtnPadding,
                     modifier = btnModifier
                         .heightIn(min = minTouch)
                         .testTag("draw_clear")
                 ) {
                     Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Retry", textAlign = TextAlign.Center)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Retry",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
             val doneBtn: @Composable (Modifier) -> Unit = { btnModifier ->
@@ -506,6 +707,9 @@ fun DrawTraceScreen(
                     icon = Icons.Rounded.CheckCircle,
                     containerColor = colors.success,
                     contentColor = colors.contrastContentOn(colors.success),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    maxLines = 1,
+                    softWrap = false,
                     onClick = {
                         if (activeStrokeCount > 0 || selectedGroup == TraceGroup.FREE_DRAW) {
                             celebrate = true
@@ -531,34 +735,52 @@ fun DrawTraceScreen(
                 )
             }
 
-            if (windowInfo.isUltraCompact) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        undoBtn(Modifier.weight(1f))
-                        retryBtn(Modifier.weight(1f))
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackAll = maxWidth < 230.dp || fontScale > 1.55f
+                val stackDoneRow = windowInfo.isUltraCompact || maxWidth < 430.dp || fontScale > 1.15f
+                when {
+                    stackAll -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            undoBtn(Modifier.fillMaxWidth())
+                            retryBtn(Modifier.fillMaxWidth())
+                            doneBtn(Modifier.fillMaxWidth())
+                        }
                     }
-                    doneBtn(Modifier.fillMaxWidth())
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    undoBtn(Modifier.weight(1f))
-                    retryBtn(Modifier.weight(1f))
-                    doneBtn(Modifier.weight(1.2f))
+                    stackDoneRow -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                undoBtn(Modifier.weight(1f))
+                                retryBtn(Modifier.weight(1f))
+                            }
+                            doneBtn(Modifier.fillMaxWidth())
+                        }
+                    }
+                    else -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            undoBtn(Modifier.weight(1f))
+                            retryBtn(Modifier.weight(1f))
+                            doneBtn(Modifier.weight(1.3f))
+                        }
+                    }
                 }
             }
         }
     }
 
-    val scrollChrome = windowInfo.isWearOs || windowInfo.heightDp < 440.dp
+
 
     Box(
         modifier = Modifier
@@ -660,28 +882,50 @@ fun DrawTraceScreen(
                             )
                         }
                         if (currentItem != null) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        audioEngine.playNext()
-                                        selectedItemIndex = if (selectedItemIndex > 0) selectedItemIndex - 1 else groupItems.lastIndex
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                ) { Text("← Prev") }
-                                FilledTonalButton(
-                                    onClick = {
-                                        audioEngine.playNext()
-                                        selectedItemIndex = (selectedItemIndex + 1) % groupItems.size
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                ) { Text("Next →") }
+                            val fontScale = LocalDensity.current.fontScale
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val stackNav = maxWidth < 250.dp || fontScale > 1.3f
+                                val prevBtn: @Composable (Modifier) -> Unit = { m ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            audioEngine.playNext()
+                                            selectedItemIndex = if (selectedItemIndex > 0) selectedItemIndex - 1 else groupItems.lastIndex
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                        modifier = m.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("← Prev", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                val nextBtn: @Composable (Modifier) -> Unit = { m ->
+                                    FilledTonalButton(
+                                        onClick = {
+                                            audioEngine.playNext()
+                                            selectedItemIndex = (selectedItemIndex + 1) % groupItems.size
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                        modifier = m.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("Next →", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                if (stackNav) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        prevBtn(Modifier.fillMaxWidth())
+                                        nextBtn(Modifier.fillMaxWidth())
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        prevBtn(Modifier.weight(1f))
+                                        nextBtn(Modifier.weight(1f))
+                                    }
+                                }
                             }
                         }
                     }
@@ -689,7 +933,9 @@ fun DrawTraceScreen(
                     CanvasPane(
                         modifier = Modifier
                             .weight(1.35f)
-                            .verticalScroll(rememberScrollState())
+                            .fillMaxHeight(),
+                        fillRemainingCanvasHeight = true,
+                        showInlinePrevNext = false
                     )
                 }
             } else {
@@ -700,25 +946,16 @@ fun DrawTraceScreen(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                    }).padding(horizontal = windowInfo.horizontalPadding, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    })
+                        .widthIn(max = windowInfo.maxReadableWidth)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(horizontal = windowInfo.horizontalPadding, vertical = if (scrollChrome) 6.dp else 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    MascotSpeechBanner(
-                        message = mascotMessage,
-                        mood = if (celebrate) MascotMood.CELEBRATING else MascotMood.HAPPY_JUMP,
-                        compact = true,
-                        isSpeaking = isSpeaking,
-                        onMascotTap = {
-                            audioEngine.playTap()
-                            audioEngine.speakEnglish(mascotMessage)
-                        }
-                    )
-
                     if (groupItems.isNotEmpty()) {
                         LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             itemsIndexed(groupItems) { idx, item ->
@@ -729,22 +966,23 @@ fun DrawTraceScreen(
                                         audioEngine.playTap()
                                         selectedItemIndex = idx
                                     },
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     color = if (selected) accent else colors.surface,
                                     border = BorderStroke(1.5.dp, if (selected) accent else colors.outline),
                                     modifier = Modifier
-                                        .heightIn(min = windowInfo.minTouchTarget.coerceAtLeast(48.dp))
-                                        .platformFocusRing(accent, RoundedCornerShape(16.dp))
+                                        .heightIn(min = 48.dp)
+                                        .platformFocusRing(accent, RoundedCornerShape(14.dp))
                                 ) {
                                     Box(
                                         contentAlignment = Alignment.Center,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = item.label,
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontFamily = fontFamilyFor(item.label, FredokaFontFamily),
-                                                lineHeight = if (item.label.containsDevanagari()) 26.sp else 22.sp
+                                                fontSize = 15.sp,
+                                                lineHeight = if (item.label.containsDevanagari()) 24.sp else 20.sp
                                             ),
                                             color = if (selected) colors.contrastContentOn(accent) else colors.textPrimary,
                                             fontWeight = FontWeight.Bold
@@ -755,34 +993,70 @@ fun DrawTraceScreen(
                         }
                     }
 
-                    CanvasPane(modifier = Modifier.fillMaxWidth())
+                    CanvasPane(
+                        modifier = if (scrollChrome) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        },
+                        fillRemainingCanvasHeight = !scrollChrome,
+                        showInlinePrevNext = !scrollChrome
+                    )
 
-                    if (groupItems.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    audioEngine.playNext()
-                                    selectedItemIndex = if (selectedItemIndex > 0) selectedItemIndex - 1 else groupItems.lastIndex
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) { Text("← Previous") }
-                            FilledTonalButton(
-                                onClick = {
-                                    audioEngine.playNext()
-                                    selectedItemIndex = (selectedItemIndex + 1) % groupItems.size
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                            ) { Text("Next →") }
+                    if (scrollChrome && groupItems.isNotEmpty()) {
+                        val fontScale = LocalDensity.current.fontScale
+                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                            val stackNav = maxWidth < 270.dp || fontScale > 1.25f
+                            val prevBtn: @Composable (Modifier) -> Unit = { m ->
+                                OutlinedButton(
+                                    onClick = {
+                                        audioEngine.playNext()
+                                        selectedItemIndex = if (selectedItemIndex > 0) selectedItemIndex - 1 else groupItems.lastIndex
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = 48.dp)
+                                ) {
+                                    Text("← Previous", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            val nextBtn: @Composable (Modifier) -> Unit = { m ->
+                                FilledTonalButton(
+                                    onClick = {
+                                        audioEngine.playNext()
+                                        selectedItemIndex = (selectedItemIndex + 1) % groupItems.size
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = 48.dp)
+                                ) {
+                                    Text("Next →", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (stackNav) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    prevBtn(Modifier.fillMaxWidth())
+                                    nextBtn(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    prevBtn(Modifier.weight(1f))
+                                    nextBtn(Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    if (scrollChrome) {
+                        Spacer(Modifier.height(10.dp))
+                    } else {
+                        Spacer(Modifier.height(4.dp))
+                    }
                 }
             }
         }

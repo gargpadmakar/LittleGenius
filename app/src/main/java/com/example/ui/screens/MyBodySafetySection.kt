@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,9 +43,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.audio.AudioEngine
@@ -254,76 +257,59 @@ fun SafeTouchLearningPane(
                                 color = colors.textPrimary.copy(alpha = 0.90f)
                             )
 
-                            if (windowInfo.isUltraCompact) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                            val ruleFontScale = LocalDensity.current.fontScale
+                            val hearRuleBtn: @Composable (Modifier) -> Unit = { m ->
+                                FilledTonalButton(
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        audioEngine.speakEnglish(zone.spokenEnglish)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = 48.dp)
                                 ) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakEnglish(zone.spokenEnglish)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Hear Rule", textAlign = TextAlign.Center)
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakHindiAlwaysIfVoiceOn(zone.spokenHindi)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = "हिन्दी सुनें",
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
+                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Hear Rule", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            }
+                            val hearHindiRuleBtn: @Composable (Modifier) -> Unit = { m ->
+                                OutlinedButton(
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        audioEngine.speakHindiAlwaysIfVoiceOn(zone.spokenHindi)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = 48.dp)
                                 ) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakEnglish(zone.spokenEnglish)
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
+                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "हिन्दी सुनें",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val stackBtns = windowInfo.isUltraCompact || maxWidth < 305.dp || ruleFontScale > 1.2f
+                                if (stackBtns) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Hear Rule", textAlign = TextAlign.Center)
+                                        hearRuleBtn(Modifier.fillMaxWidth())
+                                        hearHindiRuleBtn(Modifier.fillMaxWidth())
                                     }
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakHindiAlwaysIfVoiceOn(zone.spokenHindi)
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = "हिन्दी सुनें",
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
-                                            textAlign = TextAlign.Center
-                                        )
+                                        hearRuleBtn(Modifier.weight(1f))
+                                        hearHindiRuleBtn(Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -606,138 +592,108 @@ fun SafeTouchLearningPane(
                                 }
                             }
 
-                            if (windowInfo.isUltraCompact) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                            val scenarioFontScale = LocalDensity.current.fontScale
+                            val engScenarioBtn: @Composable (Modifier) -> Unit = { m ->
+                                FilledTonalButton(
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        audioEngine.speakEnglish("${item.spokenEnglish} ${item.actionAdvice}")
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = 48.dp)
                                 ) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakEnglish("${item.spokenEnglish} ${item.actionAdvice}")
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("English", textAlign = TextAlign.Center)
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakHindiAlwaysIfVoiceOn(item.spokenHindi)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = "हिन्दी",
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
+                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("English", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            }
+                            val hindiScenarioBtn: @Composable (Modifier) -> Unit = { m ->
+                                OutlinedButton(
+                                    onClick = {
+                                        audioEngine.playTap()
+                                        audioEngine.speakHindiAlwaysIfVoiceOn(item.spokenHindi)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = 48.dp)
                                 ) {
-                                    FilledTonalButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakEnglish("${item.spokenEnglish} ${item.actionAdvice}")
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
+                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "हिन्दी",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val stackLang = windowInfo.isUltraCompact || maxWidth < 290.dp || scenarioFontScale > 1.25f
+                                if (stackLang) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("English", textAlign = TextAlign.Center)
+                                        engScenarioBtn(Modifier.fillMaxWidth())
+                                        hindiScenarioBtn(Modifier.fillMaxWidth())
                                     }
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playTap()
-                                            audioEngine.speakHindiAlwaysIfVoiceOn(item.spokenHindi)
-                                        },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = "हिन्दी",
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = DevanagariFontFamily),
-                                            textAlign = TextAlign.Center
-                                        )
+                                        engScenarioBtn(Modifier.weight(1f))
+                                        hindiScenarioBtn(Modifier.weight(1f))
                                     }
                                 }
                             }
 
-                            if (windowInfo.isUltraCompact) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                            val prevScenarioBtn: @Composable (Modifier) -> Unit = { m ->
+                                OutlinedButton(
+                                    onClick = {
+                                        audioEngine.playNext()
+                                        val prev = if (scenarioIndex == 0) scenarios.lastIndex else scenarioIndex - 1
+                                        onScenarioIndexChanged(prev)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = windowInfo.minTouchTarget)
                                 ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playNext()
-                                            val prev = if (scenarioIndex == 0) scenarios.lastIndex else scenarioIndex - 1
-                                            onScenarioIndexChanged(prev)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = windowInfo.minTouchTarget)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous")
-                                        Text("Previous", textAlign = TextAlign.Center)
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playNext()
-                                            val next = if (scenarioIndex == scenarios.lastIndex) 0 else scenarioIndex + 1
-                                            onScenarioIndexChanged(next)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = windowInfo.minTouchTarget)
-                                    ) {
-                                        Text("Next", textAlign = TextAlign.Center)
-                                        Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next")
-                                    }
+                                    Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous")
+                                    Text("Previous", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                            }
+                            val nextScenarioBtn: @Composable (Modifier) -> Unit = { m ->
+                                OutlinedButton(
+                                    onClick = {
+                                        audioEngine.playNext()
+                                        val next = if (scenarioIndex == scenarios.lastIndex) 0 else scenarioIndex + 1
+                                        onScenarioIndexChanged(next)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = m.heightIn(min = windowInfo.minTouchTarget)
                                 ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playNext()
-                                            val prev = if (scenarioIndex == 0) scenarios.lastIndex else scenarioIndex - 1
-                                            onScenarioIndexChanged(prev)
-                                        },
-                                        modifier = Modifier.heightIn(min = windowInfo.minTouchTarget)
+                                    Text("Next", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                                    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next")
+                                }
+                            }
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val stackNav = windowInfo.isUltraCompact || maxWidth < 290.dp || scenarioFontScale > 1.25f
+                                if (stackNav) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous")
-                                        Text("Previous")
+                                        prevScenarioBtn(Modifier.fillMaxWidth())
+                                        nextScenarioBtn(Modifier.fillMaxWidth())
                                     }
-                                    OutlinedButton(
-                                        onClick = {
-                                            audioEngine.playNext()
-                                            val next = if (scenarioIndex == scenarios.lastIndex) 0 else scenarioIndex + 1
-                                            onScenarioIndexChanged(next)
-                                        },
-                                        modifier = Modifier.heightIn(min = windowInfo.minTouchTarget)
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text("Next")
-                                        Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next")
+                                        prevScenarioBtn(Modifier.weight(1f))
+                                        nextScenarioBtn(Modifier.weight(1f))
                                     }
                                 }
                             }
