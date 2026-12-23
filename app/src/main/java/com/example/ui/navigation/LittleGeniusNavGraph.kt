@@ -71,7 +71,8 @@ sealed interface AppRoute {
 @Composable
 fun LittleGeniusNavHost(
     sessionViewModel: AppSessionViewModel,
-    themeManager: ThemeManager
+    themeManager: ThemeManager,
+    splashFinished: Boolean = true
 ) {
     val navController = rememberNavController()
     val settings by sessionViewModel.settings.collectAsStateWithLifecycle()
@@ -224,7 +225,8 @@ fun LittleGeniusNavHost(
                         onOpenDailyJourney = { navController.navigate(AppRoute.DailyJourney) },
                         onOpenGames = { navController.navigate(AppRoute.GamesHub) },
                         onOpenMyStars = { navController.navigate(AppRoute.MyStars) },
-                        onOpenParentDashboard = { showParentGate = true }
+                        onOpenParentDashboard = { showParentGate = true },
+                        playGreeting = splashFinished
                     )
                 }
 

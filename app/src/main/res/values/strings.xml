@@ -9,4 +9,8 @@
     <string name="content_desc_mascot">Bobo the friendly baby elephant mascot</string>
     <string name="content_desc_home_banner">Montessori preschool sky and clouds</string>
     <string name="content_desc_celebration">Celebration stars and balloons</string>
+    <string name="splash_brand_title">LITTLE GENIUS</string>
+    <string name="splash_tagline_en">Play • Learn • Shine</string>
+    <string name="splash_tagline_hi">खेलें • सीखें • चमकें</string>
+    <string name="content_desc_splash">Little Genius welcome animation. Tap anywhere to continue.</string>
 </resources>

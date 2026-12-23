@@ -113,14 +113,16 @@ fun HomeScreen(
     onOpenDailyJourney: () -> Unit = {},
     onOpenGames: () -> Unit,
     onOpenMyStars: () -> Unit,
-    onOpenParentDashboard: () -> Unit
+    onOpenParentDashboard: () -> Unit,
+    playGreeting: Boolean = true
 ) {
     val windowInfo = rememberWindowAdaptiveInfo()
     val colors = AppTheme.colors
 
     var mascotMood by remember { mutableStateOf(MascotMood.WELCOME) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(playGreeting) {
+        if (!playGreeting) return@LaunchedEffect
         audioEngine.speakEnglish("Hello Little Star! What shall we learn today?")
         delay(1500L)
         if (mascotMood == MascotMood.WELCOME) {
