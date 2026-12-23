@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +29,27 @@ class ExampleRobolectricTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
 
+    private fun dismissSplashIfVisible() {
+        composeTestRule.waitForIdle()
+        if (composeTestRule.onAllNodesWithTag("splash_screen_root").fetchSemanticsNodes().isNotEmpty()) {
+            composeTestRule.onNodeWithTag("splash_screen_root").performClick()
+            composeTestRule.mainClock.advanceTimeBy(800L)
+            composeTestRule.waitForIdle()
+        }
+    }
+
+    @Test
+    fun `animated splash screen dismisses on tap to reveal home`() {
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("splash_screen_root").assertIsDisplayed().performClick()
+        composeTestRule.mainClock.advanceTimeBy(800L)
+        composeTestRule.waitForIdle()
+        assertTrue(
+            composeTestRule.onAllNodesWithTag("splash_screen_root").fetchSemanticsNodes().isEmpty()
+        )
+        composeTestRule.onNodeWithText("Hello Little Star!").assertIsDisplayed()
+    }
+
     @Test
     fun `read app_name from context`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -49,7 +71,7 @@ class ExampleRobolectricTest {
 
     @Test
     fun `home screen renders greeting and navigates to English ABCD`() {
-        composeTestRule.waitForIdle()
+        dismissSplashIfVisible()
         composeTestRule.onNodeWithText("Hello Little Star!").assertIsDisplayed()
         composeTestRule.onNodeWithTag("start_learning_button").assertIsDisplayed().performClick()
         composeTestRule.waitForIdle()
@@ -59,7 +81,7 @@ class ExampleRobolectricTest {
 
     @Test
     fun `my body screen displays good touch and bad touch interactive tabs`() {
-        composeTestRule.waitForIdle()
+        dismissSplashIfVisible()
         composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
             .performScrollToNode(hasTestTag("home_tile_my_body"))
         composeTestRule.waitForIdle()
@@ -86,7 +108,7 @@ class ExampleRobolectricTest {
     @Test
     @Config(sdk = [36], qualifiers = "w220dp-h220dp-round")
     fun `wear os round ultra-compact display renders home and english alphabet without truncation`() {
-        composeTestRule.waitForIdle()
+        dismissSplashIfVisible()
         composeTestRule.onNodeWithText("Hello Little Star!").performScrollTo().assertIsDisplayed()
         composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()
             .performScrollToNode(hasTestTag("home_tile_english_abcd"))
@@ -100,7 +122,7 @@ class ExampleRobolectricTest {
     @Test
     @Config(sdk = [36], qualifiers = "w1280dp-h720dp-television", fontScale = 1.4f)
     fun `television viewport with large font scale renders home and safe touch controls cleanly`() {
-        composeTestRule.waitForIdle()
+        dismissSplashIfVisible()
         composeTestRule.onNodeWithText("Hello Little Star!").assertIsDisplayed()
         composeTestRule.onNodeWithTag("start_learning_button").assertIsDisplayed()
         composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst()

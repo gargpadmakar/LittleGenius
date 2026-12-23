@@ -548,8 +548,8 @@ fun AnimatedSplashScreen(
                 )
 
                 SplashBokehOrbs.forEach { orb ->
-                    val driftX = sin((orbitPhase * 2f * PI + orb.phaseOffset).toDouble()).toFloat() * w * 0.03f
-                    val driftY = cos((orbitPhase * 2f * PI + orb.phaseOffset).toDouble()).toFloat() * h * 0.025f
+                    val driftX = sin(orbitPhase * 2f * PI + orb.phaseOffset).toFloat() * w * 0.03f
+                    val driftY = cos(orbitPhase * 2f * PI + orb.phaseOffset).toFloat() * h * 0.025f
                     val orbCenter = Offset(w * orb.xFraction + driftX, h * orb.yFraction + driftY)
                     val orbRadius = minOf(w, h) * orb.radiusFraction * (0.95f + 0.08f * pulsePhase)
                     drawCircle(
@@ -714,7 +714,7 @@ fun AnimatedSplashScreen(
                         }
 
                         // Golden star bouncing playfully around the outer round track
-                        val hopAngle = (orbitPhase * 2f * PI).toDouble()
+                        val hopAngle = orbitPhase * 2f * PI
                         val hopBounce = abs(sin(starJumpPhase * 4f * PI)).toFloat() * 14.dp.toPx()
                         val starDist = outerPx + hopBounce
                         val sx = c.x + cos(hopAngle).toFloat() * starDist

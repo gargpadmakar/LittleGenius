@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -62,11 +63,17 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Box(modifier = Modifier.fillMaxSize()) {
-                    LittleGeniusNavHost(
-                        sessionViewModel = sessionViewModel,
-                        themeManager = themeManager,
-                        splashFinished = !showSplash
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (showSplash) Modifier.clearAndSetSemantics {} else Modifier)
+                    ) {
+                        LittleGeniusNavHost(
+                            sessionViewModel = sessionViewModel,
+                            themeManager = themeManager,
+                            splashFinished = !showSplash
+                        )
+                    }
 
                     if (showSplash) {
                         AnimatedSplashScreen(
